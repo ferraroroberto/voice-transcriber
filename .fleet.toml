@@ -185,6 +185,7 @@ webkit_budget_check = { src = "scripts/tools/webkit_budget_check.py", sha = "48d
 request_budget_scan = { src = "scripts/request_budget_scan.py", sha = "5ba99b0a04b1b5d7b3689f8f7a59bd3fe625a9bc", dest = "scripts/request_budget_scan.py" }
 poll = { src = "app/webapp/static/_vendored/poll", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "app/webapp/static/_vendored/poll" }
 windows_only_ratchet = { src = "scripts/windows_only_ratchet.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/windows_only_ratchet.py" }
+probe_fake_ratchet = { src = "scripts/probe_fake_ratchet.py", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "scripts/probe_fake_ratchet.py" }
 request_timing = { src = "src/request_timing.py", sha = "4952ab7d1b1528548ebedaff72e2222fb0c27447", dest = "src/request_timing.py" }
 single_instance = { src = "app/tray/single_instance.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "app/tray/single_instance.py" }
 compression = { src = "src/compression.py", sha = "d930466848d17d47261261c490c4e9c1cce9399e", dest = "src/compression.py" }
@@ -428,6 +429,24 @@ baseline = ".ratchets/install-standard.json"
 [windows_only_ratchet]
 enabled  = true
 baseline = ".ratchets/windows-only.json"
+
+# [probe_fake_ratchet] -- scripts/probe_fake_ratchet.py fails when a process, port or
+# listener probe module named below has no test that fakes each platform's probe output
+# (Windows and macOS) beyond .ratchets/probe-fake.json, or when a branch changes a probe
+# with no change to a test that imports it (never baselined). A diff that touches a probe
+# prints MAC_NIGHTLY: unverified. The diff rule needs origin/main, so CI fetches full
+# history. Vendored scaffold copies stay out of `probes`: their fakes are the scaffold's.
+# Exit 3 (git or a file could not be read) fails the gate. Mechanism + limits:
+# project-scaffolding docs/probe-fake-ratchet.md.
+[probe_fake_ratchet]
+enabled  = true
+baseline = ".ratchets/probe-fake.json"
+probes   = [
+    "src/diagnostics.py",
+    "src/process_supervisor.py",
+    "src/whisper_server/manager.py",
+    "scripts/run_named_tunnel.py",
+]
 
 # [ci.nightly] -- the Mac Mini nightly's settings for this repo (project-scaffolding
 # docs/mac-runner.md, "The [ci.nightly] table"). `samples` seeds the gitignored

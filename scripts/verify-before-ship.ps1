@@ -27,7 +27,9 @@
 # unwatched loops, default-pool work or a missing timing middleware above
 # .request-budget-ratchet-baseline.json; exit 3 fails too), the windows-only ratchet (no
 # test that needs Windows lacks the windows_only marker or a platform guard, beyond
-# .windows-only-ratchet-baseline.json; exit 3 fails too), the install standard ratchet (no
+# .windows-only-ratchet-baseline.json; exit 3 fails too), the probe fake ratchet (no
+# process or port probe without a fake per platform beyond .ratchets/probe-fake.json, and
+# no probe changed without its test; exit 3 fails too), the install standard ratchet (no
 # installer module, migration table or playbook section missing beyond
 # .ratchets/install-standard.json; exit 3 fails too), the non-e2e pytest suite, then
 # the Playwright e2e suite (Chromium + WebKit/iPhone projections) against a
@@ -200,6 +202,15 @@ try {
     Write-Host "==> windows only ratchet (Windows-only tests carry the marker or a guard)..." -ForegroundColor Cyan
     & $python -m scripts.windows_only_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "windows only ratchet failed (an unmarked Windows-only test, or a test module could not be read or parsed)." }
+
+    # Probe fake ratchet: a process, port or listener probe with no per-platform fake, or
+    # changed with no change to a test reaching it. Call the wrapper, never
+    # scripts/probe_fake_ratchet.py: the wrapper maps exit 3 (git or a file could not be
+    # read) to a failure (tests/ratchets/test_ratchet_stages.py pins it). It diffs against
+    # origin/main, so CI checks out full history. Whole tree, never routed.
+    Write-Host "==> probe fake ratchet (process and port probes faked per platform)..." -ForegroundColor Cyan
+    & $python -m scripts.probe_fake_ratchet_gate
+    if ($LASTEXITCODE -ne 0) { Fail "probe fake ratchet failed (a probe lacks a platform fake, or git or a file could not be read)." }
 
     # Install standard ratchet: an installer module missing or behind the scaffold's, an
     # [install.migrate] that does not parse, or a docs/install.md without its Install,

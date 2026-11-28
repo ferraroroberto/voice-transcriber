@@ -28,7 +28,11 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
+      # Full history: the probe fake ratchet diffs against the merge base with
+      # origin/main, which a shallow checkout does not have.
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v6
         with:
