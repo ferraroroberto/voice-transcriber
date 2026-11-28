@@ -155,8 +155,10 @@ voice-transcriber/
 │   ├── install_standard_ratchet.py # vendored install standard ratchet (installer modules, migration table, playbook sections)
 │   ├── windows_only_ratchet.py    # vendored windows-only ratchet (tests that need Windows without the windows_only marker or a platform guard)
 │   ├── windows_only_ratchet_gate.py # the gate's wrapper around it: exit 3 (a test module could not be read or parsed) fails
+│   ├── probe_fake_ratchet.py      # vendored probe fake ratchet (process and port probes without a per-platform fake, or changed without one)
+│   ├── probe_fake_ratchet_gate.py # the gate's wrapper around it: exit 3 (git or a file could not be read) fails
 │   ├── e2e_route.py               # the gate's wrapper around classify_e2e.py: any unreadable verdict runs the full e2e suite
-│   └── verify-before-ship.ps1     # pre-ship gate: byte-compile, static, docs, structure, conventions, comment, instruction, doc references, dead code, UX surface, request budget and windows-only ratchets, pytest, diff-routed disposable-instance e2e
+│   └── verify-before-ship.ps1     # pre-ship gate: byte-compile, static, docs, structure, conventions, comment, instruction, doc references, dead code, UX surface, request budget, windows-only and probe fake ratchets, pytest, diff-routed disposable-instance e2e
 ├── archive/                       # gitignored runtime data — sessions
 └── vendor/                        # gitignored, populated by setup.bat
     └── whisper.cpp/
