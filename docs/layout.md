@@ -153,6 +153,7 @@ voice-transcriber/
 │   ├── request_budget_scan.py     # vendored JS and Python readers the request budget ratchet loads
 │   ├── request_budget_ratchet_gate.py # the gate's wrapper around it: exit 3 (a file could not be read or parsed) fails
 │   ├── install_standard_ratchet.py # vendored install standard ratchet (installer modules, migration table, playbook sections)
+│   ├── glossary_ratchet.py        # vendored glossary ratchet (words the glossaries avoid)
 │   ├── windows_only_ratchet.py    # vendored windows-only ratchet (tests that need Windows without the windows_only marker or a platform guard)
 │   ├── windows_only_ratchet_gate.py # the gate's wrapper around it: exit 3 (a test module could not be read or parsed) fails
 │   ├── probe_fake_ratchet.py      # vendored probe fake ratchet (process and port probes without a per-platform fake, or changed without one)
