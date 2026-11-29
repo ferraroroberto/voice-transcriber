@@ -151,7 +151,7 @@ instruction_ratchet = { src = "scripts/instruction_ratchet.py", sha = "48db2132d
 doc_refs_ratchet = { src = "scripts/doc_refs_ratchet.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "scripts/doc_refs_ratchet.py" }
 dead_code_ratchet = { src = "scripts/dead_code_ratchet.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/dead_code_ratchet.py" }
 structure_ratchet = { src = "scripts/structure_ratchet.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/structure_ratchet.py" }
-structure_layout = { src = "scripts/structure_layout.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "scripts/structure_layout.py" }
+structure_layout = { src = "scripts/structure_layout.py", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "scripts/structure_layout.py" }
 structure_band = { src = "scripts/structure_band.py", sha = "3b708fd3c54ab7b93b08d489406c405762c83c41", dest = "scripts/structure_band.py" }
 box_lock_gate = { src = "scripts/box_lock_gate.ps1", sha = "de5b351ecbc58f0908bc1cbdcdf76fd41f36005d", dest = "scripts/box_lock_gate.ps1" }
 base = { src = "app/webapp/static/_vendored/base", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "app/webapp/static/_vendored/base" }
@@ -219,6 +219,8 @@ installer_declaration = { src = "src/installer_declaration.py", sha = "1dfb7afd3
 installer_inplace = { src = "src/installer_inplace.py", sha = "1dfb7afd31a2e7e536c91729c559438037b99ef0", dest = "src/installer_inplace.py" }
 install_standard_ratchet = { src = "scripts/install_standard_ratchet.py", sha = "1dfb7afd31a2e7e536c91729c559438037b99ef0", dest = "scripts/install_standard_ratchet.py" }
 ps_script = { src = "src/ps_script.py", sha = "2d786d295c9b8d545aaf35703889638096f251ad", dest = "src/ps_script.py" }
+fleet_glossary = { src = "docs/fleet-glossary.md", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "docs/fleet-glossary.md" }
+glossary_ratchet = { src = "scripts/glossary_ratchet.py", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "scripts/glossary_ratchet.py" }
 
 [static_ratchet]
 enabled  = true
@@ -647,3 +649,11 @@ type   = "TAKE_STATES"
 # Rules and why: project-scaffolding docs/polling-budget.md.
 [request_budget]
 visible_requests_per_minute = 10
+
+# [glossary_ratchet] -- scripts/glossary_ratchet.py fails when a tracked file gains a word the
+# fleet glossary (docs/fleet-glossary.md) or GLOSSARY.md lists under _Avoid_, beyond
+# .ratchets/glossary.json, and on a malformed or contradicting glossary entry. Existing uses
+# are baselined and may only shrink. Exit 3 (not confirmed) fails the gate.
+[glossary_ratchet]
+enabled  = true
+baseline = ".ratchets/glossary.json"

@@ -222,6 +222,10 @@ try {
     if ($installExit -eq 3) { Fail "install standard ratchet NOT CONFIRMED (a piece of the install standard could not be checked)." }
     if ($installExit -ne 0) { Fail "install standard ratchet failed (a piece of the install standard is missing, or a bad table or baseline)." }
 
+    Write-Host "==> glossary ratchet (no new use of an avoided word)..." -ForegroundColor Cyan
+    & $python "scripts/glossary_ratchet.py"
+    if ($LASTEXITCODE -ne 0) { Fail "glossary ratchet failed or was NOT CONFIRMED." }
+
     # Runtime write probe, first half: what already sits untracked or ignored under the
     # code folders, so the probe after the test runs names only what they wrote.
     $runtimeSnapshot = Join-Path ([IO.Path]::GetTempPath()) "runtime-write-snapshot-$PID.json"

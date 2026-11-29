@@ -50,3 +50,7 @@ Before declaring any webapp-touching change done, run the pre-ship gate:
 
 - Workflow `.github/workflows/e2e.yml`, job `verify-before-ship`, on every PR and push to `main`: it runs the same `scripts/verify-before-ship.ps1` gate as the local run. **Advisory, not required** — the local gate is the contract.
 - Typical green run is ~2m35s; investigate at >6 min; the job self-caps at `timeout-minutes: 15`.
+
+## Naming
+
+Before naming anything, read the fleet glossary (`docs/fleet-glossary.md`) and this repo's `GLOSSARY.md`. The glossary ratchet (`scripts/glossary_ratchet.py`) in the gate fails a new use of a word either lists under _Avoid_.
