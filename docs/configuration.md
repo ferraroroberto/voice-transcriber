@@ -247,6 +247,12 @@ Only a recent NVIDIA driver is required for the CUDA path — no CUDA
 Toolkit install. `manager.py` prepends the binary's folder to `PATH` when
 spawning so the bundled DLLs load cleanly.
 
+**Reinstalling:** `--force` replaces the installed server and libraries with
+the downloaded ones, and keeps `models\`. A DLL the new build does not carry is
+removed, so a switch between the CUDA and CPU builds leaves nothing of the other
+one for the server to load. Stop the whisper server first: a running one is
+reported and nothing is replaced.
+
 **Override flags for `install_whisper_cpp.py`:**
 - `--cpu` — force the CPU build even if an NVIDIA GPU is detected
 - `--cuda 12.4.0` — prefer a specific CUDA version
