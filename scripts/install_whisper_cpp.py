@@ -8,6 +8,8 @@ if no, we fall back to the plain CPU build so it works on any PC including
 AMD/Intel-only laptops. Pass --cpu to force CPU mode regardless, or --from to
 copy a working install from another folder instead of downloading.
 
+A download replaces what is installed; `models/` is kept.
+
 Usage:
     python scripts/install_whisper_cpp.py
     python scripts/install_whisper_cpp.py --force
@@ -128,11 +130,19 @@ def main() -> int:
                 log.error("Downloaded %s %s. Nothing was extracted; rerun setup (setup.bat).", name, problem)
                 return 1
             log.info("Archive layout: %s", _archive_layout(archive))
-            log.info("Extracting into %s", VENDOR_DIR)
-            _extract(archive, VENDOR_DIR)
-
-        _flatten_if_nested(VENDOR_DIR)
-        _lift_binary_and_dlls(VENDOR_DIR)
+            # Unpacked apart from the install: flattening only works on a folder
+            # holding nothing but this download.
+            unpacked = Path(tmp) / "unpacked"
+            _extract(archive, unpacked)
+            wrappers = [p.name for p in unpacked.iterdir() if p.is_dir()]
+            _flatten_if_nested(unpacked)
+            _lift_binary_and_dlls(unpacked)
+            if not (unpacked / BINARY_NAME).is_file():
+                log.error("Downloaded %s holds no %s; nothing was replaced.", name, BINARY_NAME)
+                return 1
+            log.info("Installing into %s", VENDOR_DIR)
+            if not _replace_install(unpacked, VENDOR_DIR, wrappers):
+                return 1
 
     if not _already_installed():
         log.error("Post-install check failed — %s not runnable.", BINARY_NAME)
@@ -322,6 +332,45 @@ def _extract(archive: Path, dest: Path) -> None:
             tf.extractall(dest)
     else:
         raise RuntimeError(f"Unsupported archive format: {archive.name}")
+
+
+def _replace_install(unpacked: Path, root: Path, wrappers: Sequence[str]) -> bool:
+    """Move the unpacked build into `root`, replacing what is installed there.
+
+    `models/` and other files the download does not name stay, except libraries:
+    ggml loads the backend DLLs it finds beside the server, so one left from the
+    other build (CUDA, CPU) would still be picked up. `wrappers` are the folders
+    the archive nests its files under; a copy of one left in `root` is removed.
+    """
+    # The server goes first: Windows refuses to delete a running program, so a
+    # live server stops the replacement before anything has changed.
+    files = sorted(
+        (p for p in unpacked.rglob("*") if p.is_file() or p.is_symlink()),
+        key=lambda p: p.relative_to(unpacked).as_posix() != BINARY_NAME,
+    )
+    installed = {p.relative_to(unpacked).as_posix().lower() for p in files}
+    try:
+        for item in files:
+            target = root / item.relative_to(unpacked)
+            runtime_files.make_dirs(target.parent)
+            target.unlink(missing_ok=True)
+            runtime_files.move(item, target)
+        for library in root.glob("*.dll"):
+            if library.name.lower() not in installed:
+                log.info("Removing %s: not part of this build", library.name)
+                library.unlink()
+        for name in wrappers:
+            leftover = root / name
+            if name != "models" and leftover.is_dir() and not (unpacked / name).is_dir():
+                log.info("Removing leftover folder %s", leftover)
+                shutil.rmtree(leftover)
+    except PermissionError as exc:
+        log.error(
+            "Could not replace %s: %s. Stop the whisper server (scripts/server.bat stop, "
+            "or quit the tray), then rerun with --force.", exc.filename, exc.strerror,
+        )
+        return False
+    return True
 
 
 def _flatten_if_nested(root: Path) -> None:
