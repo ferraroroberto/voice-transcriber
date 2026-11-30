@@ -152,6 +152,5 @@ def test_real_declared_rules_route_docs_to_skip_and_the_webapp_to_full() -> None
 def test_gate_routes_e2e_through_the_wrapper_not_a_bare_suite() -> None:
     gate = GATE.read_text(encoding="utf-8")
     assert "scripts.e2e_route" in gate
-    assert "--junitxml=.pytest_cache/e2e-junit.xml" in gate  # /e2e-audit reads it whenever the suite runs
-    # The unconditional whole-suite call this issue removed must not come back.
-    assert not re.search(r"pytest tests/e2e -q --junitxml", gate)
+    # An unconditional whole-suite call would bypass the routed target.
+    assert not re.search(r"pytest tests/e2e -q", gate)

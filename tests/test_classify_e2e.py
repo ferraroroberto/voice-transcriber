@@ -56,6 +56,10 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("scripts/gen_token.py") == "skip"
     assert tier("docs/architecture.mmd") == "skip"
     assert tier("README.md") == "skip"
+    assert tier(".ignore") == "skip"
+    assert tier("LICENSE") == "skip"
+    # ...except the root conftest, which the browser suite loads too -> full.
+    assert tier("tests/conftest.py") == "full"
 
     # Vendored component READMEs are docs -> skip, but riding with the
     # component's own css/js they still force full (#216).
