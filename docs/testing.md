@@ -60,6 +60,10 @@ Every TCP connection a browser closes leaves its (ephemeral port, server port) p
 
 To measure, sample `netstat -ano -p tcp` every 200 ms during the run and count the distinct new loopback TIME_WAIT pairs whose server port is the disposable app's. A full run now leaves about 4 such pairs, down from about 20 with a fresh context per test; the host's other apps add their own ~3 pairs a second, so count only the app's port.
 
+### The e2e timing record
+
+The gate loads `tests/e2e/_progress_log.py` on its e2e run, which appends per-test START/DONE/FAILED lines, the routed tier and the exit status to `webapp/verify-progress.log` (`.fleet.toml [e2e] progress_log`, gitignored). The path is resolved against the **primary** checkout, so a run from a linked worktree outlives the worktree; the newest 20 runs are kept. `/e2e-audit` reads it for where the browser leg's time goes and for its red history. A bare `pytest tests/e2e` records nothing, nor does a run killed before the session ends, and a log that cannot be written prints `e2e timings NOT recorded` without changing the test result.
+
 ## Verifying changes before ship
 
 For any change touching the webapp, run the pre-ship gate before declaring it done:
@@ -121,6 +125,7 @@ still covers the same logic via the parity port in
 | `tests\install\test_asset_download.py` | Both fetch scripts with the network faked: an empty, truncated, bad-CRC or non-zip whisper.cpp archive extracts nothing and the error names it; an empty model is removed, and one already on disk is downloaded again |
 | `tests\install\test_whisper_cpp_asset.py` | `scripts/install_whisper_cpp.py` over a recorded upstream release list: an assetless `releases/latest` is walked past, both CUDA naming schemes are matched, a CPU-only PC never gets a CUDA zip, the chosen release and archive layout are reported, and `--from` copies a working install but nothing from a broken one |
 | `tests\install\test_whisper_cpp_replace.py` | `scripts/install_whisper_cpp.py --force` over an existing install, with a fake archive nested under `Release/`: the server and DLLs are replaced, a DLL the download does not carry and a stranded `Release/` are removed, `models/` is kept; a download with no server, or a server in use, replaces nothing |
+| `tests\e2e_harness\test_progress_log.py` | The gate's e2e timing record: a child pytest in a throwaway linked worktree writes it into the primary checkout without changing the run's verdict, only the newest runs are kept, a missing `[e2e] progress_log` is named, and the gate loads the plugin |
 | `tests\e2e_harness\test_port_pool.py` | The e2e harness names a drained loopback port pool: a failure carrying `ERR_ADDRESS_IN_USE` is relabelled `PORT POOL EXHAUSTED` and listed in its own terminal-summary section, an ordinary failure is not |
 | `tests\test_e2e_route.py` | The gate's e2e-routing stage never narrows on a verdict it can't read — a failing or unreadable classifier runs the full suite with the reason spelled out; a readable `skip` or `full` verdict is honoured |
 | `tests\test_e2e_spawn_isolation.py` | The e2e harness's spawned app writes activity/usage data only under the harness's own temp data root, never the real runtime-data folder |

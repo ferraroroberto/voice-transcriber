@@ -286,14 +286,15 @@ try {
             $e2eArgs += @("--browser", $b)
         }
         $env:VT_E2E_AUTOBOOT = "1"
+        $env:VT_E2E_ROUTE_TIER = $tier
         try {
-            # Per-test timing for /e2e-audit: the path is gitignored (.pytest_cache/)
-            # and mirrors `[e2e] junit_xml` in .fleet.toml.
-            & $python -m pytest @e2eArgs -q --junitxml=.pytest_cache/e2e-junit.xml
+            # The plugin appends this run's per-test timings to the primary
+            # checkout's `[e2e] progress_log` for /e2e-audit.
+            & $python -m pytest @e2eArgs -q -p tests.e2e._progress_log
             $e2eExit = $LASTEXITCODE
         }
         finally {
-            Remove-Item Env:\VT_E2E_AUTOBOOT -ErrorAction SilentlyContinue
+            Remove-Item Env:\VT_E2E_AUTOBOOT, Env:\VT_E2E_ROUTE_TIER -ErrorAction SilentlyContinue
         }
     }
     if ($e2eExit -ne 0) { Fail "Playwright e2e suite failed." }
