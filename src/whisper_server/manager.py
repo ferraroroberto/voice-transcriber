@@ -526,7 +526,15 @@ class WhisperServerManager:
             )
 
         self._validate_paths()
+        self._spawn()
 
+        if wait:
+            self._wait_until_ready()
+
+        return self.status()
+
+    def _spawn(self) -> None:
+        """Launch whisper.cpp, capturing its output, and record its PID."""
         cmd = self._build_command()
         logger.info(f"🚀 Starting whisper-server: {' '.join(str(c) for c in cmd)}")
 
@@ -565,11 +573,6 @@ class WhisperServerManager:
             log_handle.close()  # the child holds its own inherited handle
 
         self._write_pid_file(self._proc.pid)
-
-        if wait:
-            self._wait_until_ready()
-
-        return self.status()
 
     def _refuse_foreign_listener(self, current: ServerStatus) -> None:
         """Raise when the port is held by anything but speech recognition."""
