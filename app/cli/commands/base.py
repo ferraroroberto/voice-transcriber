@@ -65,25 +65,28 @@ class BaseCommand(ABC):
         manager = WhisperServerManager()
         spawned_here = False
         status = manager.status()
+        if not status.running and (args.start_server or self.config.auto_start_server):
+            try:
+                manager.start()
+                spawned_here = True
+            except RuntimeError as e:
+                logger.error(str(e))
+                return None
+            status = manager.status()
         if not status.running:
-            if args.start_server or self.config.auto_start_server:
-                try:
-                    manager.start()
-                    spawned_here = True
-                except RuntimeError as e:
-                    logger.error(str(e))
-                    return None
-                status = manager.status()
-            else:
-                # Hub-first transcription: the local server is only the
-                # fallback, so a reachable hub is enough to proceed.
-                reason = transcription_unavailable_reason(self.config, False)
-                if reason:
-                    logger.error(
-                        f"❌ {reason} (whisper-server expected at {status.base_url}). "
-                        "Pass --start-server or set auto_start_server:true in config."
-                    )
-                    return None
+            # Hub-first transcription: the local server is only the fallback,
+            # so a reachable hub is enough to proceed. `start()` leaves it
+            # stopped when the hub's ASR was chosen.
+            reason = transcription_unavailable_reason(self.config, False)
+            if reason:
+                hint = (
+                    "" if status.hub_asr
+                    else " Pass --start-server or set auto_start_server:true in config."
+                )
+                logger.error(
+                    f"❌ {reason} (whisper-server at {status.base_url}: {status.detail}).{hint}"
+                )
+                return None
         return manager, spawned_here, status
 
     def _release_server(self, manager: WhisperServerManager, spawned_here: bool) -> None:

@@ -21,7 +21,7 @@ cd voice-transcriber
 
 1. creates `.venv` when it is missing;
 2. installs `requirements.txt`, and later reinstalls only when that file changed (its hash is kept inside `.venv`);
-3. runs `scripts/setup_assets.py`, which fetches the whisper.cpp server and the ggml model into `vendor/whisper.cpp/`; it reruns only when that script or `config/whisper_server.yaml` changed, and each fetch returns at once when its file is already there, and a download that is missing, empty or corrupt is refused before it is opened, with an error naming it;
+3. runs `scripts/setup_assets.py`, which records whether a hub on this PC serves speech recognition ([the ASR choice](configuration.md#the-asr-choice-setup-records)) and fetches the whisper.cpp server and the ggml model into `vendor/whisper.cpp/`; it reruns only when that script or `config/whisper_server.yaml` changed, and each fetch returns at once when its file is already there, and a download that is missing, empty or corrupt is refused before it is opened, with an error naming it;
 4. creates each ignored config from its tracked sample when the config is missing (`config/webapp_config.json`, `vocabulary.json`, `snippets.json`, `speaker_blocklist.json`, `disfluencies.json`);
 5. ends with two lists: the required items, each `ok`, `missing` or `unknown`, and the optional features, each `available`, `off` or `unknown` with what it unlocks.
 
@@ -30,6 +30,7 @@ Setup has succeeded when it ends with `Setup complete` and exits 0; an optional 
 - **Sign-in password:** `.\.venv\Scripts\python.exe -m src.password set`. Only needed when the webapp is reachable from other devices ([remote access](remote-access.md)). The item reads the stored hash: `available` when a usable one (or the legacy `auth_password`) is there, `off` when none is, an empty or corrupt `config/app_password.json` included, and `unknown` when a file it needs cannot be read.
 - **HTTPS certificate:** `.\.venv\Scripts\python.exe scripts\gen_ssl_cert.py`. It writes `webapp/certificates/` and installs the CA into the Windows user trust store; restart the tray afterwards. A phone that trusted the old CA has to install the new profile again ([iPhone debugging](iphone-debugging.md)).
 - **ffmpeg:** run `winget install --id Gyan.FFmpeg --exact --source winget` in PowerShell. It converts the browser's webm or mp4 recordings; a take already in 16 kHz mono PCM WAV does not need it. A "failed to update the source" warning that winget prints first is harmless. The app never runs the command itself: while ffmpeg is missing the tray menu and the Record tab offer it to copy, and their **Check again** finds the install without a restart.
+- **Hub speech recognition:** `available` when setup chose the hub's ASR, `off` when the app uses its own whisper.cpp, `unknown` when the hub could not be asked. `.\.venv\Scripts\python.exe scripts\setup_assets.py` asks again ([the ASR choice](configuration.md#the-asr-choice-setup-records)).
 - **whisper.cpp server / ggml model:** `setup.bat` fetches both; if the checklist still says `off`, the fetch failed (read its output above the checklist), and `.\.venv\Scripts\python.exe scripts\setup_assets.py` retries it. When the PC cannot download it and already has a working copy, `.\.venv\Scripts\python.exe scripts\install_whisper_cpp.py --from <OTHER FOLDER>\vendor\whisper.cpp` copies that copy (and its models) in instead ([GPU / CPU compatibility](configuration.md#-gpu--cpu-compatibility)).
 
 Remote access is not part of `setup.bat`: it needs your Cloudflare account. Follow [Persistent URL via Cloudflare tunnel](remote-access.md#persistent-url-via-cloudflare-tunnel) to create `webapp/cloudflared.yml`; without that file the tray simply skips the tunnel.
@@ -55,7 +56,7 @@ git pull --ff-only
 
 The restart command exits non-zero unless a different process now serves `HEAD`; confirm with `GET http://127.0.0.1:8443/api/version` (`git_sha` matches `HEAD`). It leaves `:8090` and `:8091` (the shared whisper and translate servers) alone.
 
-`git pull` always fast-forwards: the app never rewrites a tracked file. `config/config.json`, `config/polish_prompts.json` and `config/whisper_server.yaml` are tracked and only read; everything the app writes (`config/webapp_config.json`, `config/app_password.json`, `archive/`, `webapp/`, the runtime database folder) is ignored. A tracked file you edited by hand is the one thing that can stop a pull: stash or revert it, pull, and re-apply the edit.
+`git pull` always fast-forwards: the app never rewrites a tracked file. `config/config.json`, `config/polish_prompts.json` and `config/whisper_server.yaml` are tracked and only read; everything the app and setup write (`config/webapp_config.json`, `config/app_password.json`, `config/asr_choice.json`, `archive/`, `webapp/`, the runtime database folder) is ignored. A tracked file you edited by hand is the one thing that can stop a pull: stash or revert it, pull, and re-apply the edit.
 
 `setup.bat` on a configured PC is safe, and it is how a new setting arrives:
 

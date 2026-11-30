@@ -60,6 +60,8 @@ Other knobs:
   whisper-server** the app already runs (the `:8090` it spawns/adopts), so
   dictation is never worse than the pre-hub direct path. Point it at
   `http://127.0.0.1:8090` to bypass the hub and go straight to local whisper.
+  When setup [chose the hub's ASR](#the-asr-choice-setup-records), that hub is
+  the endpoint instead of this value.
 - `translate_base_url` — the secondary whisper-server URL used when the
   🌐 Translate toggle is on. Defaults to the local-llm-hub's `:8091`
   contract. (Translate keeps its own proven whisper endpoint — it does not
@@ -134,7 +136,23 @@ A held port is not enough to be reused. The app asks the listener who it is (`GE
 | Something that answers as anything else | `not_asr` | Starts nothing and reports the port as held. |
 | No answer in `request_timeout_seconds`, a 503, or an `engine` whose `status` is not `ok` | `unconfirmed` | Starts nothing; try again once it has finished starting. |
 
-`GET /api/status` carries this in its `whisper` block: `listener`, `engine` and `model`. An external whisper.cpp does not report its model, so `model` is `null` for it. `running` is `true` only for `asr`. The check runs when the app starts its server and whenever status is read, so the start order of the hub and this app does not matter once either one is listening; a hub still loading its model has not taken the port yet, and the app then starts its own whisper.cpp on it.
+`GET /api/status` carries this in its `whisper` block: `listener`, `engine` and `model`. An external whisper.cpp does not report its model, so `model` is `null` for it. `running` is `true` only for `asr`. The check runs when the app starts its server and whenever status is read, so the start order of the hub and this app does not matter once either one is listening; a hub still loading its model has not taken the port yet, and the app then starts its own whisper.cpp on it unless setup [chose the hub's ASR](#the-asr-choice-setup-records).
+
+### The ASR choice setup records
+
+`setup.bat`'s dependency step asks the hub whether it serves speech recognition on this PC and writes the answer to the ignored `config/asr_choice.json`. The hub asked is `llm_hub_url` in `config/webapp_config.json`; with none named, the first of `:8000` and `:8020` on this PC that answers as a hub. It reads the `audio.transcribe` role (`GET /admin/api/roles`: its model and fallbacks) and the audio backends the hub serves on its own PC (`GET /v1/audio/health`, which lists one still loading).
+
+| `choice` | When | What the app does |
+|---|---|---|
+| `hub` | A `whisper` backend the hub serves here is the role's model or one of its fallbacks. | Sends transcription to that hub and never starts whisper.cpp on an empty port: it reports that it is waiting for the hub's ASR, or, when the hub's backend listens on another port, that the hub serves it there. A backend that appears on `host:port` is adopted as usual. |
+| `own` | No hub is configured or running; the configured hub is on another PC (not a loopback address); or the hub serves none of the role's models here. | As with no record: starts its own whisper.cpp on an empty port. |
+| `unknown` | The hub could not be asked, or did not say. | Same as `own`, so dictation still works, with a warning in the log; the setup checklist shows `unknown`. |
+
+The choice is a snapshot. After adding, moving or reconfiguring a hub, ask again and restart the tray:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\setup_assets.py
+```
 
 Switch by editing the top of `config/whisper_server.yaml`:
 

@@ -239,6 +239,15 @@ function serviceRow(alive, up, down) {
   return [alive, alive ? up : down];
 }
 
+// Setup chose the hub's ASR, so an empty fallback port is expected: named for
+// what it is and not tinted as down.
+const HUB_ASR_VALUES = { waiting: "Waiting for the hub's ASR", elsewhere: 'Left to the hub' };
+
+function fallbackRow(whisper) {
+  const chosen = whisper.running === false && HUB_ASR_VALUES[whisper.hub_asr];
+  return chosen ? [null, chosen] : serviceRow(whisper.running, 'Ready', 'Not running');
+}
+
 // Settings › Services: one row per probe, the value in plain words and only a
 // down probe toned (danger). Unknown (the poll failed, or a probe has not
 // answered yet) says so.
@@ -252,7 +261,7 @@ function renderServices(s) {
     rows = [
       ['svcTranscription', ...(route === null ? [null, 'Unknown']
         : [route, hub ? 'Ready' : route ? 'On the local fallback' : 'Down'])],
-      ['svcFallback', ...serviceRow(whisper, 'Ready', 'Not running')],
+      ['svcFallback', ...fallbackRow(s.whisper)],
       ['svcPolish', ...serviceRow(hub, 'Ready', 'Not reachable')],
       ['svcAudio', ...serviceRow(s.ffmpeg_present, 'Ready', 'Missing')],
     ];

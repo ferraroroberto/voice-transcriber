@@ -76,6 +76,8 @@ flowchart TB
     TRANSCLIENT["transcription_client.py\nHTTP → hub transcribe role,\nlocal whisper fallback"]
     DIAGNOSTICS["diagnostics.py\nlog ring + port-owner introspection"]
     POLISH["polish.py\nlocal-llm-hub client"]
+    HUBASR["hub_asr.py\nsetup asks the hub: does it serve\nspeech recognition on this PC"]
+    ASRCHOICE["asr_choice.py\nconfig/asr_choice.json: hub | own | unknown"]
     POLISHPROMPTS["polish_prompts.py\nstyle-library loader"]
     TASKOSCLIENT["task_os.py\nsend a take to task-os as a task"]
     ARCHIVE["archive.py\ndated session folders + 30-day cleanup"]
@@ -102,6 +104,9 @@ flowchart TB
     PROCSUP["process_supervisor.py\nshared adopt-or-spawn primitives: TCP probe,\nstop ladder, readiness poll — WHISPERMGR + WEBAPPMGR compose it"]
   end
   WHISPERMGR --> WHISPERYAML
+  HUBASR -->|writes| ASRCHOICE
+  APPCONFIG -->|hub choice: transcribe endpoint| ASRCHOICE
+  WHISPERMGR -->|hub choice: spawn nothing| ASRCHOICE
   WHISPERMGR --> PROCSUP
   WEBAPPMGR --> PROCSUP
   SVCSUP -.->|stop_popen(cloudflared)| PROCSUP
@@ -163,6 +168,7 @@ flowchart TB
   end
   TASKOSCLIENT -->|POST /api/tasks, loopback = owner| TASKOS
   POLISH -->|POST /v1/messages| LLMHUB
+  HUBASR -->|GET /admin/api/roles, /v1/audio/health at setup| LLMHUB
   TRANSCLIENT -->|POST /v1/audio/transcriptions :8000, role| LLMHUB
   TRANSCLIENT -->|translate_base_url, task=translate :8091| LLMHUB
   CLOUDFLARED --> CLOUDFLAREACCESS

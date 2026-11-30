@@ -16,6 +16,8 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from src.whisper_server import (
+    HUB_ASR_ELSEWHERE,
+    HUB_ASR_WAITING,
     LISTENER_NOT_ASR,
     LISTENER_UNCONFIRMED,
     OWNERSHIP_OURS,
@@ -82,13 +84,18 @@ class ServerPanel(ttk.Frame):
             self.status_var.set(f"🔴 port held, not ASR :{status.port}")
         elif status.listener == LISTENER_UNCONFIRMED:
             self.status_var.set(f"🔴 port held, unidentified :{status.port}")
+        elif status.hub_asr == HUB_ASR_WAITING:
+            self.status_var.set(f"⏳ waiting for the hub's ASR :{status.port}")
+        elif status.hub_asr == HUB_ASR_ELSEWHERE:
+            self.status_var.set("⚪ the hub serves speech recognition")
         else:
             self.status_var.set(f"🔴 not running :{status.port}")
 
         description = self.server.describe(status=status)
         self.model_var.set(f"🧠 {description.summary_line()}")
 
-        self.start_btn.state(["disabled"] if status.running else ["!disabled"])
+        # Start does nothing while the hub's ASR is chosen, so it is not offered.
+        self.start_btn.state(["disabled"] if status.running or status.hub_asr else ["!disabled"])
         self.stop_btn.state(
             ["!disabled"] if status.running and status.ownership == OWNERSHIP_OURS else ["disabled"]
         )

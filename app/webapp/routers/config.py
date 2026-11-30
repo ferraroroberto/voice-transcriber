@@ -105,6 +105,7 @@ def build_status_cache(app: FastAPI) -> ProbeCache:
             "listener": st.listener,
             "engine": st.engine,
             "model": st.model,
+            "hub_asr": st.hub_asr,
         }
 
     return ProbeCache({
@@ -123,7 +124,9 @@ def status(request: Request, recheck_ffmpeg: bool = False) -> Dict[str, Any]:
     ``null`` (unknown), never ``false``; ``age_seconds`` says how old each
     answer is. ``whisper.listener`` says what holds the ASR port; ``engine``
     and ``model`` are the ASR backend's own report (``model`` is null when it
-    gives none, as an external whisper.cpp does). ``recheck_ffmpeg`` drops the
+    gives none, as an external whisper.cpp does). ``whisper.hub_asr`` is set
+    while nothing listens because setup chose the hub's ASR: ``waiting`` for it
+    on this port, or served ``elsewhere``. ``recheck_ffmpeg`` drops the
     cached ffmpeg answer first (the "Check again" button after an install).
     """
     app = request.app
@@ -142,6 +145,7 @@ def status(request: Request, recheck_ffmpeg: bool = False) -> Dict[str, Any]:
             "listener": None,
             "engine": None,
             "model": None,
+            "hub_asr": None,
         }
     return {
         "whisper": whisper,

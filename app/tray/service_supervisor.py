@@ -109,8 +109,8 @@ class ServiceSupervisor:
 
     def start_server(self) -> None:
         try:
-            self.server.start()
-            self._notify("Whisper server", "✅ Running")
+            status = self.server.start()
+            self._notify("Whisper server", "✅ Running" if status.running else f"⏳ {status.detail}")
         except RuntimeError as e:
             self._notify("Server failed to start", str(e))
 

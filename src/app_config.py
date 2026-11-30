@@ -10,6 +10,8 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+from .asr_choice import FILE_NAME as ASR_CHOICE_FILE, load_asr_choice
+
 logger = logging.getLogger(__name__)
 
 # Full Whisper language map (99 entries) — ISO 639-1 (or 3-letter for haw/yue)
@@ -203,7 +205,11 @@ def _caster_for(default: Any) -> Callable[[Any], Any]:
 
 
 def load_app_config(path: Optional[Path] = None) -> AppConfig:
-    """Load `config/config.json` from next to this file (or an override)."""
+    """Load `config/config.json` from next to this file (or an override).
+
+    When the ``asr_choice.json`` beside it records the hub's ASR, that hub is
+    the transcription endpoint.
+    """
     if path is None:
         path = Path(__file__).resolve().parent.parent / "config" / "config.json"
     else:
@@ -211,7 +217,7 @@ def load_app_config(path: Optional[Path] = None) -> AppConfig:
 
     if not path.exists():
         logger.warning(f"📂 Config not found at {path}, using defaults")
-        return AppConfig()
+        return _with_asr_choice(AppConfig(), path.parent)
 
     raw = json.loads(path.read_text(encoding="utf-8"))
     _validate(raw)
@@ -229,7 +235,14 @@ def load_app_config(path: Optional[Path] = None) -> AppConfig:
         else:
             raw_value = raw.get(f.name, default)
         kwargs[f.name] = _caster_for(default)(raw_value)
-    return AppConfig(**kwargs)
+    return _with_asr_choice(AppConfig(**kwargs), path.parent)
+
+
+def _with_asr_choice(config: AppConfig, config_dir: Path) -> AppConfig:
+    choice = load_asr_choice(config_dir / ASR_CHOICE_FILE)
+    if choice is not None and choice.hub_asr_url:
+        config.transcribe_base_url = choice.hub_asr_url
+    return config
 
 
 def _validate(raw: Dict) -> None:

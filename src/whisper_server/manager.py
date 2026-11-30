@@ -5,6 +5,10 @@ The port is fixed, so the OS guarantees mutual exclusion. When someone else
 already holds it, the listener is identified first (`identity.py`): a
 speech-recognition backend is adopted, reported as EXTERNAL and never stopped;
 anything else is not "running", and `start()` refuses with the reason.
+
+When setup recorded that a hub on this PC serves speech recognition
+(`src/asr_choice.py`), an empty port is left empty: nothing is spawned, so the
+hub's backend can still bind it while its model loads.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ import requests
 import yaml
 
 from src import runtime_files
+from src.asr_choice import CHOICE_UNKNOWN, FILE_NAME as ASR_CHOICE_FILE, AsrChoice, load_asr_choice
 from src.process_supervisor import (
     OWNERSHIP_EXTERNAL,
     OWNERSHIP_NONE,
@@ -61,6 +66,10 @@ MODE_LOCAL = "local"        # we own the server — refuse if host:port is exter
 MODE_EXTERNAL = "external"  # reuse an already-running server if present, else spawn
 _VALID_MODES = (MODE_LOCAL, MODE_EXTERNAL)
 
+# `ServerStatus.hub_asr`, set only while nothing listens and the hub's ASR was chosen.
+HUB_ASR_WAITING = "waiting"      # its backend belongs on this port and is not there yet
+HUB_ASR_ELSEWHERE = "elsewhere"  # its backend listens on another port
+
 # Stop-ladder grace periods. Unmeasured estimates: a CUDA model unload plus
 # buffered-log flush can take several seconds, so terminate gets a generous
 # window before the hard kill; kill only waits for the OS to reap the process.
@@ -83,6 +92,7 @@ class ServerConfig:
     request_timeout_seconds: float
     project_root: Path
     mode: str = MODE_EXTERNAL
+    asr_choice: Optional[AsrChoice] = None  # None when setup never asked a hub
 
     @property
     def base_url(self) -> str:
@@ -109,6 +119,7 @@ class ServerStatus:
     listener: str = LISTENER_NONE  # LISTENER_* constant: what holds the port
     engine: Optional[str] = None  # of an ASR listener
     model: Optional[str] = None  # None when that listener does not report one
+    hub_asr: str = ""  # HUB_ASR_* constant, or empty
 
 
 @dataclass
@@ -359,6 +370,7 @@ def load_config(config_path: Optional[Path] = None) -> ServerConfig:
         request_timeout_seconds=float(health.get("request_timeout_seconds", 1.5)),
         project_root=project_root,
         mode=mode,
+        asr_choice=load_asr_choice(config_path.parent / ASR_CHOICE_FILE),
     )
 
 
@@ -404,12 +416,14 @@ class WhisperServerManager:
             )
 
         if not held:
+            hub_asr, detail = self._idle_state()
             return ServerStatus(
                 running=False,
                 ownership=ownership,
                 port=port,
                 base_url=base_url,
-                detail="not running",
+                detail=detail,
+                hub_asr=hub_asr,
             )
 
         found = identify_listener(
@@ -444,6 +458,22 @@ class WhisperServerManager:
             listener=found.kind,
         )
 
+    def _idle_state(self) -> tuple[str, str]:
+        """``(hub_asr, detail)`` for a port nothing listens on."""
+        choice = self.config.asr_choice
+        if choice is None or not choice.hub_asr_url:
+            return "", "not running"
+        port = self.config.port
+        if choice.asr_port not in (None, port):
+            return HUB_ASR_ELSEWHERE, (
+                f"not started: the hub at {choice.hub_asr_url} serves speech "
+                f"recognition on port {choice.asr_port}"
+            )
+        return HUB_ASR_WAITING, (
+            f"waiting for the hub's ASR on port {port} (setup chose the hub at "
+            f"{choice.hub_asr_url}, so whisper.cpp is not started)"
+        )
+
     # ------------------------------------------------------------------- start
 
     def start(self, wait: bool = True) -> ServerStatus:
@@ -455,6 +485,9 @@ class WhisperServerManager:
         - `mode=external`: reuse an already-running speech-recognition
           backend untouched; fall back to spawning our own when nothing is
           listening so the app still works without the sibling hub.
+
+        With the hub's ASR chosen by setup, an empty port is returned as it
+        is: nothing is spawned.
 
         In both modes a port held by anything that did not identify itself
         as speech recognition raises `RuntimeError`: nothing is spawned
@@ -479,6 +512,16 @@ class WhisperServerManager:
                 f"❌ Port {self.config.port} is already in use by another process "
                 f"(mode=local refuses to share). Stop the other server first, or "
                 f"switch `mode: external` in whisper_server.yaml to reuse it."
+            )
+
+        if current.hub_asr:
+            logger.info(f"⏳ Whisper server {current.detail}")
+            return current
+        choice = self.config.asr_choice
+        if choice is not None and choice.choice == CHOICE_UNKNOWN:
+            logger.warning(
+                f"⚠️  Speech recognition choice is unknown ({choice.reason}); starting "
+                "whisper.cpp. Rerun scripts/setup_assets.py once the hub is up."
             )
 
         self._validate_paths()

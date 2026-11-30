@@ -204,6 +204,22 @@ _BODY_PX = "parseFloat(getComputedStyle(document.body).fontSize)"
 _TITLE_PX = "parseFloat(getComputedStyle(document.querySelector('#paneSettings .settings-page-title')).fontSize)"
 
 
+def test_services_names_the_hub_asr_choice(authed_page: Page, base_url: str) -> None:
+    """When setup chose the hub's ASR, an empty fallback port reads as waiting
+    for it, not as a service that is down."""
+    page = authed_page
+    page.route("**/api/status", lambda route: route.fulfill(json={
+        "whisper": {"running": False, "hub_asr": "waiting"},
+        "llm_hub": {"reachable": True}, "ffmpeg_present": True,
+    }))
+    _navigate_collecting_errors(page, base_url)
+    page.click("#paneRecord .home-settings")
+    expect(page.locator("#svcFallbackValue")).to_have_text("Waiting for the hub's ASR")
+    expect(page.locator("#svcFallbackValue")).not_to_have_attribute("data-tone", "danger")
+    expect(page.locator("#svcTranscriptionValue")).to_have_text("Ready")
+    surface(page, "settings.services")
+
+
 def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     """Settings (#265): inset groups with no Save button; each control posts
     only its own field the moment it changes, and a refused save puts the
