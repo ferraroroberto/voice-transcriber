@@ -676,6 +676,9 @@ baseline = ".ratchets/glossary.json"
 # published to a team repo, so every rule is on. A term rule with no list is exit 3 "not
 # confirmed", never clean; CI declares an empty list and says the term rules were not checked.
 # Mechanism: project-scaffolding docs/personal-data-ratchet.md.
+# LICENSE is excluded: it names the copyright holder by decision, and the team copy drops the
+# file at publish, so the MIT licence and that name never reach the team repo.
 [personal_data_ratchet]
 enabled  = true
 baseline = ".ratchets/personal-data.json"
+exclude  = ["LICENSE"]
