@@ -31,7 +31,9 @@
 # process or port probe without a fake per platform beyond .ratchets/probe-fake.json, and
 # no probe changed without its test; exit 3 fails too), the install standard ratchet (no
 # installer module, migration table or playbook section missing beyond
-# .ratchets/install-standard.json; exit 3 fails too), the non-e2e pytest suite, then
+# .ratchets/install-standard.json; exit 3 fails too), the personal data ratchet (no
+# tracked file's personal-data count above .ratchets/personal-data.json; exit 3, which
+# includes a missing term list, fails too), the non-e2e pytest suite, then
 # the Playwright e2e suite (Chromium + WebKit/iPhone projections) against a
 # disposable webapp the script boots itself on a free port. The e2e stage is routed by the diff
 # (scripts/e2e_route.py over the .fleet.toml [e2e] rules): nothing for a
@@ -221,6 +223,16 @@ try {
     $installExit = $LASTEXITCODE
     if ($installExit -eq 3) { Fail "install standard ratchet NOT CONFIRMED (a piece of the install standard could not be checked)." }
     if ($installExit -ne 0) { Fail "install standard ratchet failed (a piece of the install standard is missing, or a bad table or baseline)." }
+
+    # Personal data ratchet: a local path, personal email, handle default or term-list word
+    # in a tracked file. The output names file, line and rule, never the matched text. Exit 3
+    # (no term list, or a file could not be read) is its own failure, never a pass or a skip.
+    # Whole tree, never routed.
+    Write-Host "==> personal data ratchet (no personal data in tracked files)..." -ForegroundColor Cyan
+    & $python "scripts/personal_data_ratchet.py"
+    $personalExit = $LASTEXITCODE
+    if ($personalExit -eq 3) { Fail "personal data ratchet NOT CONFIRMED (a term rule had no term list, or a file could not be read)." }
+    if ($personalExit -ne 0) { Fail "personal data ratchet failed (a file gained personal data, or a bad table, term list or baseline)." }
 
     Write-Host "==> glossary ratchet (no new use of an avoided word)..." -ForegroundColor Cyan
     & $python "scripts/glossary_ratchet.py"

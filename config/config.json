@@ -9,7 +9,7 @@
       "Micrófono (Realtek(R) Audio)",
       "Microphone (SplitCam Audio Mixer)"
     ],
-    "tower": [
+    "*": [
       "el gato wave XLR (Elgato Wave XLR)",
       "Wave Link Stream (Elgato Wave:XLR)"
     ]

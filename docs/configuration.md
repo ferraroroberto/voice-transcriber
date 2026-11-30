@@ -12,7 +12,7 @@ Two config files live under the repo: one for the app, one for the server. The m
   "preferred_mics": null,
   "machine_specific_mics": {
     "laptop": ["Micrófono (Realtek(R) Audio)"],
-    "tower":  ["el gato wave XLR (Elgato Wave XLR)"]
+    "*":      ["el gato wave XLR (Elgato Wave XLR)"]
   },
   "hotkey": "<F8>",
   "auto_copy": true,
@@ -38,6 +38,11 @@ name (`english`, `spanish`, `italian`, …) — narrowed to whatever
 
 Other knobs:
 
+- `preferred_mics` / `machine_specific_mics` — microphone names, matched as
+  substrings, first hit wins. A non-null `preferred_mics` applies everywhere.
+  Otherwise `machine_specific_mics` is keyed by the computer's hostname in
+  lower case, and the `"*"` entry serves a computer with no entry of its own.
+  With no match the first input device is used.
 - `auto_paste_after_hotkey` — when `true` (default), the tray simulates
   `Ctrl+V` into the focused window after a hotkey-driven transcription so
   the text lands at the caret instead of just on the clipboard. Tray menu
