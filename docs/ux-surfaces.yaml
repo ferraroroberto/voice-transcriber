@@ -504,6 +504,7 @@ surfaces:
       - "Transcription, Local fallback, Polish, Audio conversion, each with its state in words"
     states:
       - "Ready, Not running, Not reachable, Missing, On the local fallback, Down"
+      - "Local fallback reads Waiting for the hub's ASR, or Left to the hub, when setup chose the hub's speech recognition"
       - "Unknown while a probe has not answered or the poll failed"
       - "only a down probe is tinted"
   - id: settings.about

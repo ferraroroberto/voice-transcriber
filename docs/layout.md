@@ -14,6 +14,8 @@ voice-transcriber/
 │   ├── transcription_client.py    # HTTP → whisper server
 │   ├── diagnostics.py             # log ring + port-owner introspection
 │   ├── polish.py                  # local-llm-hub client (system-prompt-driven polish); finds the hub when none is configured
+│   ├── hub_asr.py                 # setup's question to the hub: does it serve speech recognition on this PC
+│   ├── asr_choice.py              # the recorded answer (config/asr_choice.json); stdlib-only, also the checklist probe
 │   ├── asset_check.py             # refuses a missing, empty or corrupt download before the fetch scripts open it
 │   ├── polish_prompts.py          # loader for the polish-style library
 │   ├── archive.py                 # dated session folders + audio/text retention cleanup
@@ -100,6 +102,7 @@ voice-transcriber/
 │   ├── whisper_server.yaml        # whisper-server mode, paths, port, CLI args
 │   ├── polish_prompts.json        # committed — polish-style library (system prompts)
 │   ├── webapp_config.json         # gitignored — polish model/style, retention, mic prefs
+│   ├── asr_choice.json            # gitignored — setup's ASR choice: hub, own or unknown
 │   └── webapp_config.sample.json  # committed schema example
 ├── docs/
 │   ├── install.md                 # install (with uninstall), update, migrate
@@ -125,7 +128,7 @@ voice-transcriber/
 │   ├── server.bat                 # raw whisper-server start|stop|status|logs
 │   ├── install_whisper_cpp.py     # download (or --from copy) a prebuilt whisper.cpp
 │   ├── download_model.py          # fetch ggml model from HF
-│   ├── setup_assets.py            # the installer's dependency step: both fetches in order
+│   ├── setup_assets.py            # the installer's dependency step: records the ASR choice, then both fetches
 │   ├── gen_ssl_cert.py            # self-signed CA + iOS .mobileconfig
 │   ├── gen_token.py               # generate/rotate/clear the bearer auth token
 │   ├── gen_app_icons.py           # regenerate PWA/favicon/Stream Deck icons from the fleet brand SVG

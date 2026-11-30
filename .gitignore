@@ -38,6 +38,8 @@ config/vocabulary.json
 config/snippets.json
 config/speaker_blocklist.json
 config/disfluencies.json
+# The ASR choice setup recorded for this PC (src/hub_asr.py)
+config/asr_choice.json
 # Backup the installer leaves beside a settings file it topped up (src/installer.py).
 config/*.bak-*
 

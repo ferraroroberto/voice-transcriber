@@ -8,3 +8,5 @@ This app's own words. Read it, and the fleet glossary (`docs/fleet-glossary.md`)
 _Avoid_: gizmo panel\
 _Spellings_: widget sheet
 -->
+
+**ASR choice**: Setup's record of who does speech recognition on this PC: `hub`, `own` (this app's whisper.cpp) or `unknown`.

@@ -4,7 +4,9 @@ Local, fast, always-on voice-to-text. Audio goes to the local-llm-hub
 first (parakeet with a whisper failover); a bundled
 [`whisper.cpp`](https://github.com/ggerganov/whisper.cpp) server is the
 fallback when the hub is unreachable (see `transcribe_base_url` in
-[configuration](docs/configuration.md)).
+[configuration](docs/configuration.md)). Setup asks a hub on this PC whether it
+serves speech recognition, and when it does the app starts no whisper.cpp of
+its own ([the ASR choice](docs/configuration.md#the-asr-choice-setup-records)).
 Designed as a drop-in WhisperFlow replacement: tray-resident app, global
 hotkey, instant record → transcribe → clipboard. CUDA on by default (via
 the CUDA prebuilt), falls back to CPU cleanly.
@@ -24,7 +26,8 @@ setup.bat                 :: creates .venv, installs deps, creates configs, fetc
 tray.bat                  :: system-tray mode, global hotkey F8 (tap = toggle, hold = push-to-talk)
 ```
 
-That's it. The tray launches and, if nothing is listening on `:8090` yet, spawns
+That's it. The tray launches and, if nothing is listening on `:8090` yet (and setup
+did not choose the hub's speech recognition), spawns
 the bundled `whisper-server` with the configured model. On exit it stops the
 server it started.
 

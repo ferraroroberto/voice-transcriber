@@ -44,8 +44,10 @@ requirements = "requirements.txt"
 samples      = ["config"]
 settings     = ["config/webapp_config.json"]
 
-# Fetches whisper.cpp and the ggml model into vendor/; the script returns at once
-# when both are there. It reruns when it or the server config (model path) changes.
+# Asks the hub on this PC whether it serves speech recognition (the answer goes to the
+# ignored config/asr_choice.json), then fetches whisper.cpp and the ggml model into vendor/;
+# each fetch returns at once when its file is there. It reruns when it or the server config
+# (model path) changes; running it by hand asks the hub again.
 [install.deps]
 command = ["{python}", "scripts/setup_assets.py"]
 inputs  = ["config/whisper_server.yaml", "scripts/setup_assets.py"]
@@ -80,6 +82,15 @@ level  = "optional"
 blocks = "transcription when the hub is down"
 paths  = ["vendor/whisper.cpp/models/ggml-large-v3-turbo.bin"]
 hint   = "run: .venv\\Scripts\\python.exe scripts\\setup_assets.py"
+
+# What the dependency step recorded: exit 0 the hub's ASR, 1 this app's own whisper.cpp,
+# 2 the hub could not be asked. It runs as a file for the same reason as the password probe.
+[[install.check]]
+name    = "Hub speech recognition"
+level   = "optional"
+blocks  = "using the hub's speech recognition instead of this app's whisper.cpp"
+command = ["{python}", "-P", "src/asr_choice.py"]
+hint    = "to ask the hub again, run: .venv\\Scripts\\python.exe scripts\\setup_assets.py"
 
 # The app only shows this command and copies it; the hint repeats src/ffmpeg_tool.py's
 # FFMPEG_INSTALL_COMMAND (a test holds them equal). -P keeps src/ off sys.path, where
