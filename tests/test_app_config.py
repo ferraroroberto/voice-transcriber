@@ -116,6 +116,16 @@ class TestResolvePreferredMics:
         )
         assert cfg.resolve_preferred_mics() == ["MicB"]
 
+    def test_any_machine_entry_covers_a_computer_with_no_entry(self, monkeypatch):
+        monkeypatch.setattr("src.app_config._machine_name", lambda: "other")
+        cfg = AppConfig(machine_specific_mics={"test-host": ["MicB"], "*": ["MicC"]})
+        assert cfg.resolve_preferred_mics() == ["MicC"]
+
+    def test_own_entry_beats_any_machine_entry(self, monkeypatch):
+        monkeypatch.setattr("src.app_config._machine_name", lambda: "test-host")
+        cfg = AppConfig(machine_specific_mics={"*": ["MicC"], "test-host": ["MicB"]})
+        assert cfg.resolve_preferred_mics() == ["MicB"]
+
     def test_empty_when_no_match(self, monkeypatch):
         monkeypatch.setattr("src.app_config._machine_name", lambda: "other")
         cfg = AppConfig(machine_specific_mics={"test-host": ["MicB"]})

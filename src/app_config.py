@@ -166,7 +166,9 @@ class AppConfig:
         if self.preferred_mics:
             return self.preferred_mics
         machine = _machine_name()
-        mapped = self.machine_specific_mics.get(machine)
+        # The "*" entry serves a computer with no entry of its own, so the
+        # tracked config can list mics without naming a computer.
+        mapped = self.machine_specific_mics.get(machine) or self.machine_specific_mics.get("*")
         if mapped:
             logger.info(f"🎙️  Using machine-specific mics for '{machine}': {mapped}")
             return mapped
