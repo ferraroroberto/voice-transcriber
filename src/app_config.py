@@ -10,7 +10,8 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from .asr_choice import FILE_NAME as ASR_CHOICE_FILE, load_asr_choice
+from .asr_choice import FILE_NAME as ASR_CHOICE_FILE
+from .asr_choice import load_asr_choice
 
 logger = logging.getLogger(__name__)
 

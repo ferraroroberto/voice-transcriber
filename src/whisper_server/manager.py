@@ -28,7 +28,8 @@ import requests
 import yaml
 
 from src import runtime_files
-from src.asr_choice import CHOICE_UNKNOWN, FILE_NAME as ASR_CHOICE_FILE, AsrChoice, load_asr_choice
+from src.asr_choice import CHOICE_UNKNOWN, AsrChoice, load_asr_choice
+from src.asr_choice import FILE_NAME as ASR_CHOICE_FILE
 from src.process_supervisor import (
     OWNERSHIP_EXTERNAL,
     OWNERSHIP_NONE,
