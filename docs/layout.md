@@ -27,6 +27,7 @@ voice-transcriber/
 │   ├── installer_migrate.py       # vendored: setup.bat -MigrateFrom (copy, install, start, verify)
 │   ├── installer_declaration.py   # vendored: reads [install.endpoint] and [install.migrate] from .fleet.toml
 │   ├── installer_inplace.py       # vendored: setup.bat -Replace / -InPlace (stop, rename to a backup, swap in a fresh clone, migrate)
+│   ├── ports_scan.py              # vendored: who listens on a TCP port; a failed or partial scan is unknown, never free
 │   ├── notify/                    # vendored: Telegram notifier (the guessing alert's transport)
 │   ├── webapp_config.py           # typed loader for config/webapp_config.json
 │   ├── vocabulary.py              # per-language vocab prompts + hot-reload
