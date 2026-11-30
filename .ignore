@@ -69,6 +69,7 @@
 /src/notify
 /src/password.py
 /src/pooled_http.py
+/src/ports_scan.py
 /src/ps_script.py
 /src/request_timing.py
 /src/restart_check.py
