@@ -33,17 +33,37 @@ export async function copyText(text, btn) {
     await writePlainText(plain);
     flashCopied(btn);
   } catch (err) {
-    // fallback: hidden textarea — execCommand('copy') always writes plain.
-    const ta = document.createElement('textarea');
-    ta.value = plain;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); } catch (_) {}
-    document.body.removeChild(ta);
+    copyBySelection(plain, document.body);
     showToast('Copied (fallback)');
   }
+}
+
+// A copy that says whether it happened: resolves once the text is on the
+// clipboard, rejects otherwise. `host` is where the plain-http fallback selects
+// from; under an open modal it must be that dialog, because the page behind it
+// is inert and a selection made there copies nothing.
+export async function writeClipboard(text, host) {
+  try {
+    await writePlainText(text);
+  } catch (err) {
+    if (!copyBySelection(text, host || document.body)) throw err;
+  }
+}
+
+// Hidden textarea + execCommand('copy'), which always writes plain text. False
+// when the textarea could not take focus or the browser refused the copy.
+function copyBySelection(text, host) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  host.appendChild(ta);
+  ta.select();
+  const selected = document.activeElement === ta;
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch (_) { copied = false; }
+  ta.remove();
+  return selected && copied;
 }
 
 export async function tryAutoCopy(text, btn) {

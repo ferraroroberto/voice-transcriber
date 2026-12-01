@@ -22,6 +22,7 @@ voice-transcriber/
 │   ├── activity_log.py            # SQLite events log, 365-day retention
 │   ├── analytics.py               # today's take count / wpm / time-saved
 │   ├── usage_log.py               # vendored: local view/tap usage log (router + SQLite)
+│   ├── schema_routes.py           # vendored: reads a SQLite file's tables and links, never a row
 │   ├── request_timing.py          # vendored: Server-Timing middleware and timed named pools (not yet wired in)
 │   ├── login_lockout.py           # vendored: per-client password lock-out + guessing alert
 │   ├── ps_script.py               # vendored: starts a PowerShell script under any execution policy; tray.bat uses it
@@ -72,7 +73,7 @@ voice-transcriber/
 │       ├── audio.py               # ffmpeg webm->wav transcode (PCM WAV copied as-is); locating it is src/ffmpeg_tool.py
 │       ├── partial_worker.py      # rolling ~2s partial transcription
 │       ├── event_loop.py          # selector event-loop shim (Windows :8443 wedge fix)
-│       ├── routers/               # sessions · auth · config · misc · activity · analytics
+│       ├── routers/               # sessions · auth · config · misc · activity · analytics · data_structure
 │       │   └── _helpers.py        # shared router helpers
 │       └── static/
 │           ├── index.html         # tabbed SPA (Record · History; Settings opens from the header gear), big-button mobile-first
@@ -93,7 +94,7 @@ voice-transcriber/
 │           ├── styles.css         # fleet design tokens (light + dark), recorder and shared rules
 │           ├── styles-views.css  # History, Settings and the wide layout; loaded after styles.css
 │           └── _vendored/         # fleet components, byte-verbatim from project-scaffolding
-│                                  #   (base · nav · home-head · toast · text-size · segmented · usage-log · icons · card · switch · select-native · modal · empty-state · button · rec-wave · mic-notice · row-menu)
+│                                  #   (base · nav · home-head · toast · text-size · segmented · usage-log · icons · card · switch · select-native · modal · empty-state · button · rec-wave · mic-notice · row-menu · data-structure)
 ├── assets/                        # static files the apps ship: tray icon, Stream Deck icon
 ├── webapp/
 │   └── cloudflared.sample.yml     # committed template for the gitignored webapp/cloudflared.yml (named tunnel)

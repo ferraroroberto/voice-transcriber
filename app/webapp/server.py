@@ -20,6 +20,7 @@ Routes are split across ``app/webapp/routers/`` — one module per concern:
 
     GET  /api/activity               → persistent event log       (activity)
     GET  /api/analytics/summary      → today's take/wpm/time-saved (analytics)
+    GET  /api/schema                 → SQLite tables and links, no rows (data_structure)
 
 This module keeps only the wiring: ``create_app()``, the lifespan hook,
 the static mount, and the module-level ``app`` for
@@ -52,6 +53,7 @@ from app.webapp.routers import (
     analytics,
     auth,
     config,
+    data_structure,
     misc,
     sessions,
     task_os,
@@ -71,6 +73,7 @@ from src.login_lockout import LoginLockout
 from src.polish import PolishClient
 from src.request_timing import RequestTimingMiddleware, default_executor
 from src.runtime_data import runtime_data_dir, runtime_db_path
+from src.schema_routes import SchemaDatabase
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from src.static_versioning import BuildInfo
 from src.usage_log import usage_router
@@ -286,12 +289,17 @@ def create_app() -> FastAPI:
     # events in this app's runtime-data SQLite file and sits behind the
     # same bearer-token middleware as every other /api route. The env var
     # is the highest-precedence override, as for the activity log.
-    app.include_router(usage_router(
-        runtime_db_path(
-            "voice-transcriber", "usage.sqlite3",
-            env_var="VT_USAGE_DB_PATH", create=True,
-        ),
-    ))
+    usage_db = runtime_db_path(
+        "voice-transcriber", "usage.sqlite3",
+        env_var="VT_USAGE_DB_PATH", create=True,
+    )
+    app.include_router(usage_router(usage_db))
+    # Settings > Data structure shows these two, each at the path its writer uses.
+    app.state.schema_databases = (
+        SchemaDatabase("activity", "Activity log", activity_log.DEFAULT_DB_PATH),
+        SchemaDatabase("usage", "Usage log", usage_db),
+    )
+    app.include_router(data_structure.router)
     _mount_restart(app)
 
     logger.info(

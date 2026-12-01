@@ -36,7 +36,7 @@ Walked 2026-11-18 against build `781ad17`, at widths 390, 1280, themes light, da
 | [App chrome](#app-chrome) | 5 |
 | [Record](#record) | 6 |
 | [History](#history) | 10 |
-| [Settings](#settings) | 10 |
+| [Settings](#settings) | 12 |
 | [Gestures and keys](#gestures-and-keys) | 3 |
 
 ## App chrome
@@ -123,7 +123,7 @@ flowchart LR
   s0(["Navigation · App chrome"])
   s21(["Settings page · Settings"])
   s14(["Take list · History"])
-  s33(["Leaving the page mid-take · Gestures and keys"])
+  s35(["Leaving the page mid-take · Gestures and keys"])
   s0 -->|"Record"| s5
   s5 --> s6
   s5 -->|"while ffmpeg is missing"| s7
@@ -133,7 +133,7 @@ flowchart LR
   s8 -->|"while a take is live"| s9
   s8 -->|"the transcript lands there"| s10
   s8 -->|"a saved take appears in History"| s14
-  s33 --> s8
+  s35 --> s8
 ```
 
 ### `record.pane` Record tab
@@ -262,8 +262,8 @@ flowchart LR
   s0(["Navigation · App chrome"])
   s8(["Recorder · Record"])
   s21(["Settings page · Settings"])
-  s31(["Dismissing a sheet · Gestures and keys"])
-  s32(["Menu keys · Gestures and keys"])
+  s33(["Dismissing a sheet · Gestures and keys"])
+  s34(["Menu keys · Gestures and keys"])
   s0 -->|"History"| s11
   s8 -->|"a saved take appears in History"| s14
   s11 --> s12
@@ -278,9 +278,9 @@ flowchart LR
   s15 -->|"the kebab"| s18
   s18 -->|"Open take or Delete on a phone"| s19
   s18 -->|"Open take or Delete on a wide window"| s20
-  s19 -->|"Escape or a tap on the backdrop"| s31
-  s31 --> s19
-  s32 --> s18
+  s19 -->|"Escape or a tap on the backdrop"| s33
+  s33 --> s19
+  s34 --> s18
 ```
 
 ### `history.pane` History tab
@@ -443,12 +443,14 @@ flowchart LR
   s25["History settings"]
   s26["Display"]
   s27["Services"]
-  s28["About"]
-  s29["Polish instructions sheet"]
-  s30["Delete all takes sheet"]
+  s28["Data structure"]
+  s29["Data structure sheet"]
+  s30["About"]
+  s31["Polish instructions sheet"]
+  s32["Delete all takes sheet"]
   s6(["Record header · Record"])
   s12(["History header · History"])
-  s31(["Dismissing a sheet · Gestures and keys"])
+  s33(["Dismissing a sheet · Gestures and keys"])
   s6 -->|"the gear"| s21
   s12 -->|"the gear"| s21
   s21 --> s22
@@ -458,10 +460,12 @@ flowchart LR
   s21 --> s26
   s21 --> s27
   s21 --> s28
-  s24 -->|"Instructions"| s29
-  s25 -->|"Delete all takes"| s30
-  s31 --> s29
-  s31 --> s30
+  s21 --> s30
+  s24 -->|"Instructions"| s31
+  s25 -->|"Delete all takes"| s32
+  s28 -->|"a database row"| s29
+  s33 --> s31
+  s33 --> s32
 ```
 
 ### `settings.page` Settings page
@@ -470,10 +474,10 @@ flowchart LR
 - **Reach:** the gear in either header
 - **Holds:**
   - the title and a close button
-  - the seven groups: Dictation, Sound, Polish, History, Display, Services, About
+  - the eight groups: Dictation, Sound, Polish, History, Display, Services, Data structure, About
 - **Does:**
   - the close button, Escape and the backdrop return to the tab underneath
-  - opening it refreshes the Services values
+  - opening it refreshes the Services values and the Data structure rows
 - **States:** a setting that fails to save shows a toast and keeps the old value
 - **Why:** Settings is a modal page over the tab, so the tab and its nav state are untouched.
 - **Leads to:**
@@ -483,6 +487,7 @@ flowchart LR
   - [History settings](#settingshistory-history-settings)
   - [Display](#settingsdisplay-display)
   - [Services](#settingsservices-services)
+  - [Data structure](#settingsdata-structure-data-structure)
   - [About](#settingsabout-about)
 
 ### `settings.dictation` Dictation
@@ -550,6 +555,36 @@ flowchart LR
   - Unknown while a probe has not answered or the poll failed
   - only a down probe is tinted
 
+### `settings.data-structure` Data structure
+
+- **Root:** `data-surface`
+- **Holds:** one row per database, Activity log and Usage log, each with how many tables it has, or Unknown
+- **Does:**
+  - a tap opens that database's sheet
+  - the files are read each time Settings opens, never on a poll
+- **States:**
+  - Checking… while an answer is awaited, when the row opens nothing
+  - Unknown when the database could not be read, never an empty one
+- **Leads to:** [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) (a database row)
+
+### `settings.data-structure-sheet` Data structure sheet
+
+- **Root:** `data-surface`
+- **Reach:** Settings, Data structure, a database
+- **Holds:**
+  - the tables as a list or as a diagram of their links
+  - one table with its neighbours, columns, links and indexes
+  - Copy Mermaid, and Try again when the database could not be read
+  - Done
+- **Does:**
+  - a tap on a table opens it with the tables it links to; the back arrow returns to all tables
+  - Copy Mermaid copies the diagram's text, also on a plain-HTTP page
+  - Done, the close button and Escape close it
+- **States:**
+  - a declared link is solid; one inferred from a column name is dashed and says so
+  - a database that could not be read says why
+- **Why:** it shows structure only, never a row of data, and reading writes nothing beside the file.
+
 ### `settings.about` About
 
 - **Root:** `data-surface`
@@ -585,20 +620,20 @@ Inputs that are not elements of their own.
 
 ```mermaid
 flowchart LR
-  s31["Dismissing a sheet"]
-  s32["Menu keys"]
-  s33["Leaving the page mid-take"]
+  s33["Dismissing a sheet"]
+  s34["Menu keys"]
+  s35["Leaving the page mid-take"]
   s19(["Take sheet · History"])
-  s29(["Polish instructions sheet · Settings"])
-  s30(["Delete all takes sheet · Settings"])
+  s31(["Polish instructions sheet · Settings"])
+  s32(["Delete all takes sheet · Settings"])
   s18(["Take menu · History"])
   s8(["Recorder · Record"])
-  s19 -->|"Escape or a tap on the backdrop"| s31
-  s31 --> s19
-  s31 --> s29
-  s31 --> s30
-  s32 --> s18
-  s33 --> s8
+  s19 -->|"Escape or a tap on the backdrop"| s33
+  s33 --> s19
+  s33 --> s31
+  s33 --> s32
+  s34 --> s18
+  s35 --> s8
 ```
 
 ### `gestures.dismiss` Dismissing a sheet
@@ -665,9 +700,11 @@ flowchart LR
 | [Settings page](#settingspage-settings-page) |  | [History settings](#settingshistory-history-settings) |
 | [Settings page](#settingspage-settings-page) |  | [Display](#settingsdisplay-display) |
 | [Settings page](#settingspage-settings-page) |  | [Services](#settingsservices-services) |
+| [Settings page](#settingspage-settings-page) |  | [Data structure](#settingsdata-structure-data-structure) |
 | [Settings page](#settingspage-settings-page) |  | [About](#settingsabout-about) |
 | [Polish](#settingspolish-polish) | Instructions | [Polish instructions sheet](#settingsprompt-sheet-polish-instructions-sheet) |
 | [History settings](#settingshistory-history-settings) | Delete all takes | [Delete all takes sheet](#settingsdelete-all-sheet-delete-all-takes-sheet) |
+| [Data structure](#settingsdata-structure-data-structure) | a database row | [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) |
 | [Dismissing a sheet](#gesturesdismiss-dismissing-a-sheet) |  | [Take sheet](#historytake-sheet-take-sheet) |
 | [Dismissing a sheet](#gesturesdismiss-dismissing-a-sheet) |  | [Polish instructions sheet](#settingsprompt-sheet-polish-instructions-sheet) |
 | [Dismissing a sheet](#gesturesdismiss-dismissing-a-sheet) |  | [Delete all takes sheet](#settingsdelete-all-sheet-delete-all-takes-sheet) |

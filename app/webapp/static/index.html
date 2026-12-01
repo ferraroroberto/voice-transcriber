@@ -42,6 +42,7 @@
   <link rel="stylesheet" href="/static/_vendored/switch/switch.css?v=__VENDORED_SWITCH_SWITCH_CSS__">
   <link rel="stylesheet" href="/static/_vendored/select-native/select-native.css?v=__VENDORED_SELECT_NATIVE_SELECT_NATIVE_CSS__">
   <link rel="stylesheet" href="/static/_vendored/modal/modal.css?v=__VENDORED_MODAL_MODAL_CSS__">
+  <link rel="stylesheet" href="/static/_vendored/data-structure/data-structure.css?v=__VENDORED_DATA_STRUCTURE_DATA_STRUCTURE_CSS__">
   <link rel="stylesheet" href="/static/_vendored/empty-state/empty-state.css?v=__VENDORED_EMPTY_STATE_EMPTY_STATE_CSS__">
   <link rel="stylesheet" href="/static/_vendored/button/button.css?v=__VENDORED_BUTTON_BUTTON_CSS__">
   <link rel="stylesheet" href="/static/_vendored/sign-in/sign-in.css?v=__VENDORED_SIGN_IN_SIGN_IN_CSS__">
@@ -232,6 +233,15 @@
       <path d="M12 16v-4" />
       <path d="M12 8h.01" />
     </symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none">
+    <path d="m15 18-6-6 6-6" />
+  </symbol>
+  <symbol id="i-layout-grid" viewBox="0 0 24 24" fill="none">
+    <rect width="7" height="7" x="3" y="3" rx="1" />
+    <rect width="7" height="7" x="14" y="3" rx="1" />
+    <rect width="7" height="7" x="14" y="14" rx="1" />
+    <rect width="7" height="7" x="3" y="14" rx="1" />
+  </symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none">
       <path d="m9 18 6-6-6-6" />
     </symbol>
@@ -487,6 +497,11 @@
         <span id="svcAudioValue" class="settings-row-value">…</span>
       </div>
       </section>
+
+      <!-- One row per SQLite file the app keeps; the vendored data-structure
+           component builds the rows and their sheet when Settings opens. -->
+      <h3 class="settings-group-label" id="settingsDataStructureTitle">Data structure</h3>
+      <section id="dataStructure" class="card settings-group" data-surface="settings.data-structure" aria-labelledby="settingsDataStructureTitle"></section>
 
       <h3 class="settings-group-label" id="settingsGroupAbout">About</h3>
       <section class="card settings-group" data-surface="settings.about" aria-labelledby="settingsGroupAbout">

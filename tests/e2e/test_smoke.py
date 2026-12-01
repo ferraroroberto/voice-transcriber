@@ -14,6 +14,7 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.e2e._data_structure import walk_data_structure
 from tests.e2e._helpers import assert_toast_paint
 from tests.e2e._surface import surface
 
@@ -225,8 +226,9 @@ def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     only its own field the moment it changes, and a refused save puts the
     control back with an error toast. Delete all takes and the Polish prompt
     are sheets, Services shows the probes and About the build (also the page
-    footer's readout). The text size scales the root font and survives a
-    reload (fleet text-size setting)."""
+    footer's readout). Data structure lists the app's databases, each with a
+    sheet. The text size scales the root font and survives a reload (fleet
+    text-size setting)."""
     page = authed_page
     posted: list[dict] = []
 
@@ -249,7 +251,7 @@ def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     page.wait_for_selector("#polishStyle option", state="attached", timeout=5_000)
     page.click("#paneRecord .home-settings")
     expect(page.locator("#saveSettings")).to_have_count(0)
-    expect(page.locator("#settingsPanel .settings-group-label")).to_have_count(7)
+    expect(page.locator("#settingsPanel .settings-group-label")).to_have_count(8)
 
     page.click("#gainBoostToggle")
     page.wait_for_timeout(300)
@@ -289,6 +291,8 @@ def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     surface(page, "settings.prompt-sheet")
     prompt.locator(".detail-close").click()
     expect(prompt).to_be_hidden()
+
+    walk_data_structure(page)
 
     # Every rem-based type role scales with the root: body text and a heading.
     for step, px in _TEXT_STEPS.items():
