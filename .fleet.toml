@@ -584,55 +584,9 @@ path = ".ignore"
 tier = "none"
 path = "LICENSE"
 
-[[e2e.rule]]             # static-ratchet baseline: read by the gate only, never the browser -> none
-tier = "none"
-path = ".ratchets/static.json"
-
-[[e2e.rule]]             # docs-ratchet baseline: read by the gate only, never the browser -> none
-tier = "none"
-path = ".ratchets/docs.json"
-
-[[e2e.rule]]             # structure-ratchet baseline: read by the gate only, never the browser -> none
-tier = "none"
-path = ".ratchets/structure.json"
-
-[[e2e.rule]]             # conventions-ratchet baseline: read by the gate only, never the browser -> none
-tier = "none"
-path = ".ratchets/conventions.json"
-[[e2e.rule]]
-tier = "none"
-path = ".ratchets/runtime-write.json"
-[[e2e.rule]]
-tier = "none"
-path = ".ratchets/usage-track.json"
-
-[[e2e.rule]]             # ux-surface-ratchet baseline: read by the gate only, never the browser -> none
-tier = "none"
-path = ".ratchets/ux-surface.json"
-
-[[e2e.rule]]             # request-budget-ratchet baseline: read by the gate only, never the browser -> none
-tier = "none"
-path = ".ratchets/request-budget.json"
-
-[[e2e.rule]]             # comment-ratchet baseline: read by the gate only, never the browser -> none
-tier = "none"
-path = ".ratchets/comment.json"
-
-[[e2e.rule]]             # instruction-ratchet baseline: read by the gate only, never the browser -> none
-tier = "none"
-path = ".ratchets/instruction.json"
-
-[[e2e.rule]]             # doc-refs-ratchet baseline: read by the gate only, never the browser -> none
-tier = "none"
-path = ".ratchets/doc-refs.json"
-
-[[e2e.rule]]             # dead-code-ratchet baseline: read by the gate only, never the browser -> none
-tier = "none"
-path = ".ratchets/dead-code.json"
-
-[[e2e.rule]]             # install-standard-ratchet baseline: read by the gate only, never the browser -> none
-tier = "none"
-path = ".ratchets/install-standard.json"
+[[e2e.rule]]             # ratchet baselines: read by the gate only, never the browser -> none
+tier   = "none"
+prefix = ".ratchets/"
 
 [[e2e.rule]]             # sample config the e2e run never reads -> none
 tier = "none"
