@@ -17,8 +17,8 @@ import { els, state } from './state.js';
 import { isTake } from './take.js';
 import { authFetch } from './api.js';
 import {
-  capitalize, copyText, formatWhen, renderTextCard, renderTranscript, setHeadLine,
-  showToast,
+  capitalize, copyText, formatWhen, hideToast, renderTextCard, renderTranscript,
+  setHeadLine, showToast, showToastFor,
 } from './ui.js';
 import { mergeForAppend } from './recorder.js';
 
@@ -453,8 +453,7 @@ async function copyTakeAsMarkdown(id) {
       showToast('This take has no text', 'error');
       return;
     }
-    await copyText(asMarkdownBullet(full));
-    showToast('Copied as Markdown');
+    if (await copyText(asMarkdownBullet(full))) showToast('Copied as Markdown');
   } catch (err) {
     showToast('Copy failed: ' + (err.message || err), 'error');
   }
@@ -493,8 +492,7 @@ async function shareTake(id) {
     await navigator.share({ text: full });
   } catch (err) {
     if (err && err.name === 'AbortError') return;
-    await copyText(full);
-    showToast('Share unavailable — copied instead');
+    if (await copyText(full)) showToast('Share unavailable — copied instead');
   }
 }
 
@@ -674,10 +672,15 @@ export function initTakeSheet() {
   els.takeCard.querySelector('.detail-close').addEventListener('click', closeTakeSheet);
   // A tap on the backdrop (the dialog element itself, outside its card) dismisses.
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-  dlg.addEventListener('close', () => { disarmDelete(); sheetTake = null; });
+  dlg.addEventListener('close', () => {
+    disarmDelete();
+    hideToast(els.takeToast);
+    sheetTake = null;
+  });
   els.takeCopy.addEventListener('click', () => {
     if (!sheetText) {
-      showToast(sheetTake ? 'Still loading this take' : 'This take has no text', 'error');
+      const why = sheetTake ? 'Still loading this take' : 'This take has no text';
+      showToastFor(els.takeCopy, why, 'error');
       return;
     }
     copyText(sheetText, els.takeCopy);
@@ -775,7 +778,8 @@ export async function onCopySelection() {
       showToast('Selected takes have no text', 'error');
       return;
     }
-    await copyText(parts.join('\n\n'));
+    // A copy that failed keeps the picks, so the same tap can try again.
+    if (!(await copyText(parts.join('\n\n')))) return;
     showToast(`Copied ${parts.length} take${parts.length === 1 ? '' : 's'}`);
     setSelecting(false);
   } catch (err) {

@@ -68,7 +68,9 @@ Open the home-screen icon → tap the big blue **Record** circle (it turns
 red while the mic is live) → speak → tap **Stop**. The text appears in
 the **Text** card, auto-copied to the clipboard (its **Copy** button
 briefly reads *Copied* to confirm), ready to paste anywhere. Under the
-text, a meta line gives the take's time, word count and length.
+text, a meta line gives the take's time, word count and length. Over
+plain HTTP a tapped copy still works and says *Copied (fallback)*; a copy
+the browser refuses says *Couldn't copy* and never claims success.
 
 **Polish** sits in the Text card's verb row, after Copy. A tap runs the
 text through the local LLM hub (model and style from Settings), switches

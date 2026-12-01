@@ -383,11 +383,12 @@ surfaces:
       - "Length, Language, Source, Served by"
       - "Delete take"
     does:
-      - "Copy copies the full text"
+      - "Copy copies the full text, on plain HTTP too"
       - "Redo transcription sends the saved audio through again and puts the result in the Text card"
       - "Delete take arms on the first tap ('Tap again to delete') and deletes on the second"
     states:
       - "the preview shows at once and the full text replaces it when it arrives"
+      - "a toast inside the sheet, above Copy, says a plain-HTTP copy went through, or that it could not copy"
       - "Redo is hidden once the audio is past its retention"
       - "armed delete disarms after four seconds and when the sheet closes"
       - "facts a take predates say 'Not recorded'"

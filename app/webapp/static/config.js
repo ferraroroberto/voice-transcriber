@@ -301,8 +301,9 @@ async function onFfmpegRecheck() {
 
 export function bindFfmpegNotice() {
   els.ffmpegCopy.addEventListener('click', async () => {
-    await copyText(els.ffmpegCommand.textContent);
-    showToast('Command copied: paste it into PowerShell');
+    if (await copyText(els.ffmpegCommand.textContent)) {
+      showToast('Command copied: paste it into PowerShell');
+    }
   });
   els.ffmpegRecheck.addEventListener('click', onFfmpegRecheck);
 }

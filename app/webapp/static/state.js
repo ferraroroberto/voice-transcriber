@@ -60,6 +60,7 @@ export const els = {
   takeSheetTitle:   document.getElementById('takeSheetTitle'),
   takeSheetText:    document.getElementById('takeSheetText'),
   takeCopy:         document.getElementById('takeCopy'),
+  takeToast:        document.getElementById('takeToast'),
   takeRedo:         document.getElementById('takeRedo'),
   takeLength:       document.getElementById('takeLength'),
   takeLanguage:     document.getElementById('takeLanguage'),
