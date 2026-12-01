@@ -233,6 +233,8 @@ install_standard_ratchet = { src = "scripts/install_standard_ratchet.py", sha = 
 ps_script = { src = "src/ps_script.py", sha = "2d786d295c9b8d545aaf35703889638096f251ad", dest = "src/ps_script.py" }
 fleet_glossary = { src = "docs/fleet-glossary.md", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "docs/fleet-glossary.md" }
 glossary_ratchet = { src = "scripts/glossary_ratchet.py", sha = "dae54909419be4d63b1aca69552535eed3187073", dest = "scripts/glossary_ratchet.py" }
+schema_routes = { src = "src/schema_routes.py", sha = "4bb5c213ef9a821b389ee5ee350b32205213e82d", dest = "src/schema_routes.py" }
+data-structure = { src = "app/webapp/static/_vendored/data-structure", sha = "4bb5c213ef9a821b389ee5ee350b32205213e82d", dest = "app/webapp/static/_vendored/data-structure" }
 
 [static_ratchet]
 enabled  = true
@@ -286,10 +288,11 @@ helper = ["src/pooled_http.py"]
 why    = "CLAUDE.md: outbound-connection discipline, one pooled session"
 paths  = ["app/", "src/"]
 
-# The one module that opens a SQLite connection; it refuses a path under a code folder.
+# The one module that opens a SQLite connection for writing; it refuses a path under a code
+# folder. The vendored schema reader beside it opens a file read-only.
 [[conventions_ratchet.must_use]]
 call   = ["sqlite3.connect"]
-helper = ["src/runtime_files.py"]
+helper = ["src/runtime_files.py", "src/schema_routes.py"]
 why    = "runtime databases open through the guarded writer, which refuses a code-folder path"
 paths  = ["app/", "src/"]
 

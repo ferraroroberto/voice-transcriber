@@ -54,18 +54,20 @@ flowchart TB
   subgraph webapp["app/webapp/ — FastAPI mobile PWA"]
     WEBSERVER["server.py\nwiring: create_app(), lifespan (archive cleanup on boot), static mount"]
     WEBAPPMGR["manager.py\nadopt-or-spawn uvicorn on :8443"]
-    ROUTERS["routers/\nsessions · auth · config · misc · activity · analytics · task_os"]
+    ROUTERS["routers/\nsessions · auth · config · misc · activity · analytics · task_os · data_structure"]
+    SCHEMAROUTES["src/schema_routes.py (vendored)\nSQLite tables and links, read-only, never a row"]
     MIDDLEWARE["middleware.py\nbearer-token auth, loopback bypass"]
     AUDIOPY["audio.py\nffmpeg webm->wav transcode"]
     PARTIALW["partial_worker.py\nrolling ~2s partial transcription"]
     EVENTLOOP["event_loop.py\nselector event-loop shim — every uvicorn spawn of\napp.webapp.server:app picks it (fixes the :8443 wedge)"]
     STATIC["static/\nindex.html (Record · History tabs, Settings via the header gear) · app.js ·\ntake.js (take lifecycle) · recorder.js (record/upload/finish) · level.js (VAD) · vad.js · labels.js ·\npartials.js (rolling SSE) · wakelock.js · api.js · state.js ·\nui.js · history.js · polish.js · styles.css + styles-views.css (fleet tokens, light+dark)"]
-    VENDORED["static/_vendored/\nfleet components, byte-verbatim from project-scaffolding\nbase · nav · home-head · toast · text-size · segmented · usage-log · icons · card · switch · select-native · modal · empty-state · button · page-foot · rec-wave · mic-notice (mic name, waveform, silent warning)"]
+    VENDORED["static/_vendored/\nfleet components, byte-verbatim from project-scaffolding\nbase · nav · home-head · toast · text-size · segmented · usage-log · icons · card · switch · select-native · modal · empty-state · button · page-foot · rec-wave · mic-notice (mic name, waveform, silent warning) · data-structure (Settings viewer)"]
   end
   WEBSERVER --> ROUTERS
   WEBSERVER --> MIDDLEWARE
   ROUTERS --> AUDIOPY
   ROUTERS --> PARTIALW
+  ROUTERS -->|GET /api/schema| SCHEMAROUTES
   WEBAPPMGR --> EVENTLOOP
   WEBSERVER --> STATIC
   STATIC --> VENDORED
@@ -185,6 +187,8 @@ flowchart TB
   end
   RUNTIMEDATA --> ACTIVITYDB
   RUNTIMEDATA --> USAGEDB
+  SCHEMAROUTES -.->|reads structure only| ACTIVITYDB
+  SCHEMAROUTES -.->|reads structure only| USAGEDB
 
   subgraph tests["tests/ — pytest + Playwright e2e"]
     UNITTESTS["test_*.py — src/ + webapp routes + auth"]

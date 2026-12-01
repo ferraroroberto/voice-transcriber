@@ -14,6 +14,7 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.e2e._data_structure import walk_data_structure
 from tests.e2e._helpers import assert_toast_paint
 from tests.e2e._surface import surface
 
@@ -204,6 +205,28 @@ _BODY_PX = "parseFloat(getComputedStyle(document.body).fontSize)"
 _TITLE_PX = "parseFloat(getComputedStyle(document.querySelector('#paneSettings .settings-page-title')).fontSize)"
 
 
+def _walk_text_size(page: Page) -> None:
+    """Settings must be open: each step scales the root and survives a reload."""
+    # Every rem-based type role scales with the root: body text and a heading.
+    for step, px in _TEXT_STEPS.items():
+        page.click(f'#textSizeControl [data-textsize="{step}"]')
+        assert page.evaluate("document.documentElement.dataset.textsize") == step
+        assert page.evaluate(_ROOT_PX) == px, step
+        assert page.evaluate(_BODY_PX) == px, step
+        assert page.evaluate(_TITLE_PX) == px, step
+        expect(
+            page.locator(f'#textSizeControl [data-textsize="{step}"]')
+        ).to_have_attribute("aria-pressed", "true")
+    page.click('#textSizeControl [data-textsize="large"]')
+    assert page.evaluate("localStorage.getItem('voice-transcriber.textsize')") == "large"
+    page.reload(wait_until="commit")
+    # The inline head script stamps the attribute as the document is parsed,
+    # so it is already there at domcontentloaded, well before any module runs.
+    page.wait_for_load_state("domcontentloaded")
+    assert page.evaluate("document.documentElement.dataset.textsize") == "large"
+    assert page.evaluate(_ROOT_PX) == _TEXT_STEPS["large"]
+
+
 def test_services_names_the_hub_asr_choice(authed_page: Page, base_url: str) -> None:
     """When setup chose the hub's ASR, an empty fallback port reads as waiting
     for it, not as a service that is down."""
@@ -225,8 +248,9 @@ def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     only its own field the moment it changes, and a refused save puts the
     control back with an error toast. Delete all takes and the Polish prompt
     are sheets, Services shows the probes and About the build (also the page
-    footer's readout). The text size scales the root font and survives a
-    reload (fleet text-size setting)."""
+    footer's readout). Data structure lists the app's databases, each with a
+    sheet. The text size scales the root font and survives a reload (fleet
+    text-size setting)."""
     page = authed_page
     posted: list[dict] = []
 
@@ -249,7 +273,7 @@ def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     page.wait_for_selector("#polishStyle option", state="attached", timeout=5_000)
     page.click("#paneRecord .home-settings")
     expect(page.locator("#saveSettings")).to_have_count(0)
-    expect(page.locator("#settingsPanel .settings-group-label")).to_have_count(7)
+    expect(page.locator("#settingsPanel .settings-group-label")).to_have_count(8)
 
     page.click("#gainBoostToggle")
     page.wait_for_timeout(300)
@@ -290,24 +314,9 @@ def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     prompt.locator(".detail-close").click()
     expect(prompt).to_be_hidden()
 
-    # Every rem-based type role scales with the root: body text and a heading.
-    for step, px in _TEXT_STEPS.items():
-        page.click(f'#textSizeControl [data-textsize="{step}"]')
-        assert page.evaluate("document.documentElement.dataset.textsize") == step
-        assert page.evaluate(_ROOT_PX) == px, step
-        assert page.evaluate(_BODY_PX) == px, step
-        assert page.evaluate(_TITLE_PX) == px, step
-        expect(
-            page.locator(f'#textSizeControl [data-textsize="{step}"]')
-        ).to_have_attribute("aria-pressed", "true")
-    page.click('#textSizeControl [data-textsize="large"]')
-    assert page.evaluate("localStorage.getItem('voice-transcriber.textsize')") == "large"
-    page.reload(wait_until="commit")
-    # The inline head script stamps the attribute as the document is parsed,
-    # so it is already there at domcontentloaded, well before any module runs.
-    page.wait_for_load_state("domcontentloaded")
-    assert page.evaluate("document.documentElement.dataset.textsize") == "large"
-    assert page.evaluate(_ROOT_PX) == _TEXT_STEPS["large"]
+    walk_data_structure(page)
+
+    _walk_text_size(page)
 
 
 def test_sign_in_sheet_wrong_then_correct_password(

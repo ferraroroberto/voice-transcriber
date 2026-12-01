@@ -123,3 +123,14 @@ the raw user-agent (only event kind, view or control id, a per-visit
 session id, device class and timestamps). `GET /api/usage/summary`
 returns the counts.
 
+## Data structure
+
+Settings > Data structure shows how the two databases above are built: one
+row each, opening a sheet with the tables as a list or a diagram, and Copy
+Mermaid. `GET /api/schema` reads the files each time Settings opens, behind
+the same bearer-token gate as the rest of `/api`. It sends table, column and
+index names, types and links, never a row or a file path, and creates nothing
+beside a database. A database that has not been written yet reads Unknown.
+The viewer is the vendored `data-structure` component with
+`src/schema_routes.py`; `app/webapp/server.py` declares the two files.
+

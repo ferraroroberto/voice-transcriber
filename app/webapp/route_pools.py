@@ -8,7 +8,9 @@ of blocking work gets its own bounded pool, and a stall fills only its own:
 * :data:`AUDIO_FILES`: local audio work on a take's files (ffmpeg transcode,
   the silence check, the gain boost), short and CPU- or disk-bound;
 * :data:`SERVICE_CALLS`: HTTP calls to other services (whisper transcription,
-  the LLM hub's polish, task-os), which can each take seconds to minutes.
+  the LLM hub's polish, task-os), which can each take seconds to minutes;
+* :data:`DATABASE_FILES`: reading the structure of the app's SQLite files for
+  Settings > Data structure, which can wait on a writer's lock.
 
 The pools are :class:`TimedExecutor`, so a request's ``Server-Timing`` names
 the pool its time went to. A pool's threads start on first use.
@@ -33,6 +35,8 @@ AUDIO_FILES = TimedExecutor("audio-files", max_workers=4)
 # A final transcription, a partial pass, a polish and a task-os send can all be
 # in flight at once; whisper itself serialises, so more threads would only wait.
 SERVICE_CALLS = TimedExecutor("service-calls", max_workers=6)
+# The page asks once per Settings visit; a second device is the only overlap.
+DATABASE_FILES = TimedExecutor("database-files", max_workers=2)
 
 
 async def run_on(pool: TimedExecutor, fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:

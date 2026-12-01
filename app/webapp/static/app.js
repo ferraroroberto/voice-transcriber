@@ -11,12 +11,13 @@
 import { initNavTabs } from './_vendored/nav/nav-tabs.js';
 import { setSwitch } from './_vendored/switch/switch.js';
 import { initUsageLog } from './_vendored/usage-log/usage-log.js';
+import { initDataStructure } from './_vendored/data-structure/data-structure.js';
 import { bindTextSize } from './_vendored/text-size/text-size.js';
 import { buildReadoutText, fmtBuildTime } from './_vendored/page-foot/page-foot.js';
 import { initRestartSheet } from './_vendored/page-foot/restart-sheet.js';
 import { els, state, captureTokenFromURL, getStoredToken } from './state.js';
 import { authFetch } from './api.js';
-import { copyText, isOn, renderTextCard, setTextView, shownText, showToast } from './ui.js';
+import { copyText, isOn, renderTextCard, setTextView, shownText, showToast, writeClipboard } from './ui.js';
 import { icon } from './_vendored/icons/icons.js';
 import {
   applyConfigDefaults,
@@ -65,16 +66,17 @@ const usage = initUsageLog({
 // runs so bindNav can assign it.
 let navTabs = null;
 
-// build-watch's reader: the version route through the token-aware fetch,
-// rejecting on a non-2xx answer so an unauthorized read stays unknown.
-function readVersion(url) {
+// The vendored components' reader (build-watch, data-structure): a JSON route
+// through the token-aware fetch, rejecting on a non-2xx answer so an
+// unauthorized read stays unknown.
+function readJson(url) {
   return authFetch(url, { cache: 'no-store' }).then((r) => {
     if (!r.ok) throw new Error(String(r.status));
     return r.json();
   });
 }
 
-initBuildWatch({ fetchJson: readVersion });
+initBuildWatch({ fetchJson: readJson });
 init().catch(err => {
   console.error(err);
   showToast('Init failed: ' + err.message + ' — pull down to retry', 'error');
@@ -85,10 +87,18 @@ init().catch(err => {
 // Its data-track-view records the visit.
 function settingsPage() { return document.getElementById('paneSettings'); }
 
+// Settings > Data structure: read when Settings opens, never polled. Its sheet
+// is a modal, so the copy fallback has to select inside it.
+const dataStructure = initDataStructure(document.getElementById('dataStructure'), {
+  fetchJson: readJson,
+  copyText: (text) => writeClipboard(text, document.querySelector('.data-structure-sheet')),
+});
+
 function openSettings() {
   const page = settingsPage();
   if (!page.open) page.showModal();
   refreshStatus();
+  dataStructure.refresh();
 }
 
 async function init() {

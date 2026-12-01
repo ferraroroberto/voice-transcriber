@@ -418,10 +418,10 @@ surfaces:
       - "the gear in either header"
     holds:
       - "the title and a close button"
-      - "the seven groups: Dictation, Sound, Polish, History, Display, Services, About"
+      - "the eight groups: Dictation, Sound, Polish, History, Display, Services, Data structure, About"
     does:
       - "the close button, Escape and the backdrop return to the tab underneath"
-      - "opening it refreshes the Services values"
+      - "opening it refreshes the Services values and the Data structure rows"
     states:
       - "a setting that fails to save shows a toast and keeps the old value"
     why: Settings is a modal page over the tab, so the tab and its nav state are untouched.
@@ -432,6 +432,7 @@ surfaces:
       - to: settings.history
       - to: settings.display
       - to: settings.services
+      - to: settings.data-structure
       - to: settings.about
   - id: settings.dictation
     area: settings
@@ -507,6 +508,40 @@ surfaces:
       - "Local fallback reads Waiting for the hub's ASR, or Left to the hub, when setup chose the hub's speech recognition"
       - "Unknown while a probe has not answered or the poll failed"
       - "only a down probe is tinted"
+  - id: settings.data-structure
+    area: settings
+    title: Data structure
+    root: data-surface
+    holds:
+      - "one row per database, Activity log and Usage log, each with how many tables it has, or Unknown"
+    does:
+      - "a tap opens that database's sheet"
+      - "the files are read each time Settings opens, never on a poll"
+    states:
+      - "Checking… while an answer is awaited, when the row opens nothing"
+      - "Unknown when the database could not be read, never an empty one"
+    links:
+      - to: settings.data-structure-sheet
+        via: a database row
+  - id: settings.data-structure-sheet
+    area: settings
+    title: Data structure sheet
+    root: data-surface
+    reach:
+      - "Settings, Data structure, a database"
+    holds:
+      - "the tables as a list or as a diagram of their links"
+      - "one table with its neighbours, columns, links and indexes"
+      - "Copy Mermaid, and Try again when the database could not be read"
+      - "Done"
+    does:
+      - "a tap on a table opens it with the tables it links to; the back arrow returns to all tables"
+      - "Copy Mermaid copies the diagram's text, also on a plain-HTTP page"
+      - "Done, the close button and Escape close it"
+    states:
+      - "a declared link is solid; one inferred from a column name is dashed and says so"
+      - "a database that could not be read says why"
+    why: it shows structure only, never a row of data, and reading writes nothing beside the file.
   - id: settings.about
     area: settings
     title: About

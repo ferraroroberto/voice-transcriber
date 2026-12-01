@@ -82,6 +82,7 @@ One line per feature; each links to its reference doc.
 | [Mobile web app](docs/webapp-usage.md) | Where to launch from, local HTTPS cert, iPhone Home Screen install, daily use, Append / Incognito / Tk controls, silence skip, gain boost, text size, rolling transcription, auto-stop, switching apps, the status line |
 | [Translation and polish](docs/polish-and-translation.md) | 🌐 Translate toggle and the second whisper-server, polish models, the polish style library |
 | [History, cleanup and logs](docs/history-and-logs.md) | History tab, retention, the persistent activity log, the usage log |
+| [Data structure viewer](docs/history-and-logs.md#data-structure) | Settings > Data structure: the tables and links of the app's two databases, as a list, a diagram or Mermaid text |
 | [Remote access](docs/remote-access.md) | Bearer-token auth (required for the tunnel), password gate, Persistent URL via Cloudflare tunnel, Cloudflare Access policy |
 | [Consuming the session API](docs/consuming-the-session-api.md) | The webapp's session API (`POST /api/sessions` → `/chunk` → `/events` → `/finish` → `/retranscribe`, plus single-shot `/upload`) as a supported integration surface for other fleet apps. Same-host callers bypass auth and only need `verify=False` for the loopback cert |
 | [Troubleshooting](docs/troubleshooting.md) | Symptom → cause → fix table |
