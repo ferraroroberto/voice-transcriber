@@ -10,11 +10,19 @@ import { els, state } from './state.js';
 import { isTake } from './take.js';
 import { icon } from './_vendored/icons/icons.js';
 import { renderHeadStatus } from './_vendored/home-head/home-head.js';
-import { hideToast, showToast } from './_vendored/toast/toast.js';
+import { hideToast, showToast as showVendoredToast } from './_vendored/toast/toast.js';
 
-// The one fleet toast (neutral frosted; only an error tints). Re-exported so
-// every module keeps importing it from here.
-export { hideToast, showToast };
+// The one fleet toast (neutral frosted; only an error tints). Every module
+// takes it from here.
+export { hideToast };
+
+// Settings is a modal dialog, in the top layer: no z-index lifts the page's
+// toast over it, so while it is open a message goes to the toast inside it.
+export function showToast(message, kind, opts) {
+  const open = els.paneSettings.open ? els.settingsToast : null;
+  const host = (opts && opts.host) || open;
+  return showVendoredToast(message, kind, { ...opts, host });
+}
 
 // A toast the tap can see. The page's own sits under an open modal, so a
 // button inside a dialog that carries a sheet toast speaks through that one.

@@ -61,6 +61,8 @@ export const els = {
   takeSheetText:    document.getElementById('takeSheetText'),
   takeCopy:         document.getElementById('takeCopy'),
   takeToast:        document.getElementById('takeToast'),
+  paneSettings:     document.getElementById('paneSettings'),
+  settingsToast:    document.getElementById('settingsToast'),
   takeRedo:         document.getElementById('takeRedo'),
   takeLength:       document.getElementById('takeLength'),
   takeLanguage:     document.getElementById('takeLanguage'),

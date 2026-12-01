@@ -284,8 +284,19 @@ def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     retention.fill("7")
     retention.press("Enter")
     retention.blur()
-    expect(page.locator("#toast")).to_contain_text("Couldn't save")
-    assert_toast_paint(page, error=True)
+    # Settings is a modal dialog, above any z-index: the message has to be what
+    # a hit test at its own centre finds, in both themes.
+    toast = page.get_by_text(re.compile(r"^Couldn't save")).filter(visible=True)
+    expect(toast).to_be_visible()
+    theme_before = page.evaluate("document.documentElement.dataset.theme")
+    for theme in ("light", "dark"):
+        page.evaluate("t => { document.documentElement.dataset.theme = t }", theme)
+        assert toast.evaluate(
+            """el => { const b = el.getBoundingClientRect();
+              return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }"""
+        ), f"the toast is covered in {theme}"
+        assert_toast_paint(page, error=True, selector="#settingsToast")
+    page.evaluate("t => { document.documentElement.dataset.theme = t }", theme_before)
     expect(retention).to_have_value(before)
 
     expect(page.locator("#svcFallbackValue")).to_have_text("Not running")
