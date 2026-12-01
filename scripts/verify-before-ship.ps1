@@ -209,7 +209,7 @@ try {
     # changed with no change to a test reaching it. Call the wrapper, never
     # scripts/probe_fake_ratchet.py: the wrapper maps exit 3 (git or a file could not be
     # read) to a failure (tests/ratchets/test_ratchet_stages.py pins it). It diffs against
-    # origin/main, so CI checks out full history. Whole tree, never routed.
+    # origin/main, so a shallow checkout cannot run it. Whole tree, never routed.
     Write-Host "==> probe fake ratchet (process and port probes faked per platform)..." -ForegroundColor Cyan
     & $python -m scripts.probe_fake_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "probe fake ratchet failed (a probe lacks a platform fake, or git or a file could not be read)." }
@@ -252,10 +252,10 @@ try {
     # Diff-proportionate e2e: scripts/e2e_route.py wraps classify_e2e.py and
     # owns the fail-safe -- a router error, no verdict or an unknown tier is `full`,
     # never less. The only doubt left here is the wrapper dying before it prints a
-    # tier, which also runs the whole suite. CI always runs the whole suite.
+    # tier, which also runs the whole suite. So does any run with CI=true.
     $tier = "full"; $e2eTarget = "tests/e2e"; $e2eBrowsers = ""
     if ($env:CI -eq "true") {
-        $routeReason = "CI always runs the full e2e suite"
+        $routeReason = "CI=true always runs the full e2e suite"
     } else {
         $routeReason = "e2e router gave no verdict -- running the full suite (fail-safe)"
         $routeOut = & $python -m scripts.e2e_route

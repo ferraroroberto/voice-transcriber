@@ -1,7 +1,6 @@
 {
   "version": 1,
   "entries": [
-    {"key": ".github/workflows/e2e.yml", "counts": {"avoided-word": 2}},
     {"key": "CLAUDE.md", "counts": {"avoided-word": 2}},
     {"key": "README.md", "counts": {"avoided-word": 2}},
     {"key": "docs/iphone-debugging.md", "counts": {"avoided-word": 3}},
