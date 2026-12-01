@@ -82,3 +82,9 @@ def test_ratchet_baseline_routes_to_skip() -> None:
     assert classify([".ratchets/instruction.json"], cfg).tier == "skip"
     assert classify([".ratchets/doc-refs.json"], cfg).tier == "skip"
     assert classify([".ratchets/dead-code.json"], cfg).tier == "skip"
+    # The whole folder, so a newly enabled ratchet needs no routing rule of its own.
+    for name in ("personal-data", "glossary", "probe-fake", "windows-only", "not-yet-enabled"):
+        assert classify([f".ratchets/{name}.json"], cfg).tier == "skip", name
+    # A baseline riding with app code is still routed by the app code.
+    mixed = [".ratchets/glossary.json", "app/webapp/static/app.js"]
+    assert classify(mixed, cfg).tier == "full"
