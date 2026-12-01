@@ -221,6 +221,8 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* The sheet's own toast rides just above Copy; the anchor takes no height. */
+.take-toast-anchor { position: relative; }
 .take-sheet-copy .icon { width: var(--icon-inline); height: var(--icon-inline); }
 /* Delete take below it is a 48px tint; a shorter Copy would leave the
    destructive control the largest one in the sheet. */

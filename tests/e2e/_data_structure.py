@@ -10,18 +10,8 @@ from __future__ import annotations
 
 from playwright.sync_api import Page, expect
 
+from tests.e2e._helpers import PLAIN_HTTP
 from tests.e2e._surface import surface
-
-# A plain-HTTP page has no clipboard API, so the copy goes through a selected
-# textarea. The copy event says what was really taken: nothing when the
-# textarea sits outside the open modal, where it cannot take focus.
-_PLAIN_HTTP = """() => {
-  Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
-  window.__copied = '';
-  document.addEventListener('copy', () => {
-    window.__copied = (document.activeElement && document.activeElement.value) || '';
-  });
-}"""
 
 
 def _inside_the_screen(page: Page, selector: str) -> None:
@@ -44,7 +34,7 @@ def walk_data_structure(page: Page) -> None:
     rows.first.click()
     sheet = page.locator(".data-structure-sheet")
     expect(sheet.locator('.schema-row[data-table="events"]')).to_be_visible()
-    page.evaluate(_PLAIN_HTTP)
+    page.evaluate(PLAIN_HTTP)
     sheet.locator(".schema-copy").click()
     expect(sheet.locator(".schema-status")).to_have_text("Mermaid copied")
     copied = page.evaluate("window.__copied")

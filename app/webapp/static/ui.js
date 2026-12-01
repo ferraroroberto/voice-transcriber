@@ -10,11 +10,19 @@ import { els, state } from './state.js';
 import { isTake } from './take.js';
 import { icon } from './_vendored/icons/icons.js';
 import { renderHeadStatus } from './_vendored/home-head/home-head.js';
-import { showToast } from './_vendored/toast/toast.js';
+import { hideToast, showToast } from './_vendored/toast/toast.js';
 
 // The one fleet toast (neutral frosted; only an error tints). Re-exported so
 // every module keeps importing it from here.
-export { showToast };
+export { hideToast, showToast };
+
+// A toast the tap can see. The page's own sits under an open modal, so a
+// button inside a dialog that carries a sheet toast speaks through that one.
+export function showToastFor(btn, message, kind) {
+  const dialog = btn ? btn.closest('dialog') : null;
+  const host = dialog ? dialog.querySelector('[data-sheet-toast]') : null;
+  showToast(message, kind, { host });
+}
 
 // The one read path for every role="switch" control (the vendored fleet
 // switch and the compact header chips) — the aria-checked attribute is the
@@ -23,8 +31,10 @@ export function isOn(el) {
   return !!el && el.getAttribute('aria-checked') === 'true';
 }
 
+// Copy for a tap: toasts its own failure and resolves false, so a caller
+// confirms only a copy that happened.
 export async function copyText(text, btn) {
-  if (!text) return;
+  if (!text) return false;
   // Drop any active selection so iOS doesn't bundle the styled DOM
   // alongside the plain text we're writing.
   if (window.getSelection) window.getSelection().removeAllRanges();
@@ -32,9 +42,18 @@ export async function copyText(text, btn) {
   try {
     await writePlainText(plain);
     flashCopied(btn);
+    return true;
   } catch (err) {
-    copyBySelection(plain, document.body);
-    showToast('Copied (fallback)');
+    // The page behind an open modal is inert, so the fallback selects inside
+    // the tapped button's own dialog.
+    const dialog = btn ? btn.closest('dialog') : null;
+    if (copyBySelection(plain, dialog || document.body)) {
+      showToastFor(btn, 'Copied (fallback)');
+      return true;
+    }
+    console.warn('copy failed:', err);
+    showToastFor(btn, "Couldn't copy: no clipboard access", 'error');
+    return false;
   }
 }
 

@@ -14,6 +14,17 @@ from playwright.sync_api import Page, Route
 
 _MOCK_SESSION_ID = "e2e-regression-sess"
 
+# A plain-HTTP page has no clipboard API, so the copy goes through a selected
+# textarea. The copy event says what was really taken: nothing when the
+# textarea sits outside an open modal, where it cannot take focus.
+PLAIN_HTTP = """() => {
+  Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+  window.__copied = '';
+  document.addEventListener('copy', () => {
+    window.__copied = (document.activeElement && document.activeElement.value) || '';
+  });
+}"""
+
 
 def mock_session_apis(page: Page, transcript: str) -> None:
     """Route-mock every ``/api/sessions*`` call the record flow makes.

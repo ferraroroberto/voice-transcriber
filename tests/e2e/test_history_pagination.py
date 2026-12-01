@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import Page, Route, expect
 
+from tests.e2e._helpers import PLAIN_HTTP
 from tests.e2e._surface import surface
 
 _TOTAL = 15
@@ -196,6 +197,23 @@ def test_row_taps_copy_and_kebab_opens_the_take_sheet(
     assert heights["#takeCopy"] >= heights["#takeDelete"] - 1
     surface(authed_page, "history.take-sheet")
 
+    # Plain HTTP: the sheet's Copy still takes the full text, and one the
+    # browser refuses says so. Either toast shows inside the sheet, because the
+    # page's own sits under the modal.
+    authed_page.evaluate(PLAIN_HTTP)
+    sheet.locator("#takeCopy").click()
+    assert authed_page.evaluate("window.__copied") == full
+    toast = sheet.locator(".sheet-toast")
+    expect(toast).to_have_text("Copied (fallback)")
+    authed_page.evaluate("document.execCommand = () => false")
+    sheet.locator("#takeCopy").click()
+    expect(toast).to_have_text(re.compile(r"^Couldn't copy"))
+    assert toast.evaluate(
+        """el => { const b = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }"""
+    )
+    expect(authed_page.get_by_text(re.compile(r"^Copied")).filter(visible=True)).to_have_count(0)
+
     delete = sheet.locator("#takeDelete")
     deletes: list[str] = []
     authed_page.on("request", lambda r: deletes.append(r.url) if r.method == "DELETE" else None)
@@ -281,6 +299,15 @@ def test_take_menu_shares_copies_markdown_and_arms_delete(
     items.filter(has_text="Copy as Markdown").click()
     authed_page.wait_for_function("window.__copied.length === 1")
     assert authed_page.evaluate("window.__copied") == ["- first line\n  second line"]
+
+    # A refused copy says so, and the menu's own "Copied as Markdown" stays away.
+    authed_page.evaluate(
+        """() => { navigator.clipboard.writeText = async () => { throw new Error('refused'); };
+          document.execCommand = () => false; }"""
+    )
+    authed_page.locator("#latestMore").click()
+    items.filter(has_text="Copy as Markdown").click()
+    expect(authed_page.locator("#toast")).to_have_text(re.compile(r"^Couldn't copy"))
 
     authed_page.locator("#latestMore").click()
     items.filter(has_text="Delete").click()
