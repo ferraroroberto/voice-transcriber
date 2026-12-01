@@ -28,7 +28,7 @@ The pre-ship gate also runs sixteen ratchets: vendored `scripts/<name>_ratchet.p
 - **windows-only**: a test module's count of unmarked Windows-only tests rising above the baseline (kept empty): an import of `winreg`/`win32*`, `ctypes.windll`, `os.startfile`, `subprocess.CREATE_NO_WINDOW`, a Windows-only `os.environ[...]` read, or a planted `.exe` under a Windows-only variable, in a test with no `@pytest.mark.windows_only`, platform `skipif` or `sys.platform` guard. The Mac nightly's unit leg leaves the marker out; mark the test, or give a ratchet false positive a reasoned `# windows-only-exempt: <why>`.
 - **probe-fake**: a process, port or listener probe module named in `[probe_fake_ratchet] probes` with no test faking Windows or macOS output, or changed against `origin/main` with no change to a test that imports it (never baselined). Add the per-platform fake in `tests/probes/`; a new probe module joins `probes` (vendored scaffold copies stay out). A diff touching a probe prints `MAC_NIGHTLY: unverified`: carry that line into the finish report and PR body.
 - **install-standard**: an installer module (`src/installer*.py`) missing, undeclared or behind the scaffold's, an `[install.migrate]` that does not parse, or `docs/install.md` without its Install, Update and Migrate sections. Re-vendor the installer modules together with the ratchet; keep a new gitignored file the app needs after a reinstall in `[install.migrate] copy`.
-- **personal-data**: a tracked file gaining an absolute local path, a personal email, the owner's handle as a value or a word from the term list (`~/.config/personal-data/terms.toml`), beyond the baseline (kept empty). Without that list the gate is NOT CONFIRMED; CI declares an empty one, so the term rules are checked locally only. Replace the value with a neutral word or placeholder; never print or commit the list's words.
+- **personal-data**: a tracked file gaining an absolute local path, a personal email, the owner's handle as a value or a word from the term list (`~/.config/personal-data/terms.toml`), beyond the baseline (kept empty). Without that list the gate is NOT CONFIRMED. Replace the value with a neutral word or placeholder; never print or commit the list's words.
 - **structure**: shape `webapp-tray`, no `extra_roots`; a file past 1,000 lines, a Python/JS function past 100 lines, a directory past 40 modules or a `src` module importing `app`, beyond the baseline; a tracked root folder outside the shape fails too (never baselined). New code goes where `docs/layout.md` says: split rather than grow a baselined offender.
 
 Before declaring any webapp-touching change done, run the pre-ship gate:
@@ -49,8 +49,9 @@ Before declaring any webapp-touching change done, run the pre-ship gate:
 
 ## CI expectations
 
-- Workflow `.github/workflows/e2e.yml`, job `verify-before-ship`, on every PR and push to `main`: it runs the same `scripts/verify-before-ship.ps1` gate as the local run. **Advisory, not required** — the local gate is the contract.
-- Typical green run is ~2m35s; investigate at >6 min; the job self-caps at `timeout-minutes: 15`.
+- **The Mac nightly is the one CI; this repo has no hosted workflow.** project-scaffolding's `nightly-mac` reads `[ci.nightly]` in `.fleet.toml` and checks `main` from a fresh `.venv`, when it has moved since the last green night and every Sunday. A PR or a push starts no run, so `/issue-finish` has none to wait on.
+- **Advisory, not a merge gate:** the local gate (`scripts/verify-before-ship.ps1`) is the per-change contract. A red night opens a `main's nightly gate is red` issue here, which the next green night closes.
+- It runs the unit suite, the WebKit/iPhone e2e leg and an iOS Simulator smoke of `/`. Tests that skip off Windows or carry `windows_only`, the Chromium projection and the ratchets run only in the local gate.
 
 ## Naming
 

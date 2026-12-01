@@ -452,8 +452,8 @@ baseline = ".ratchets/windows-only.json"
 # listener probe module named below has no test that fakes each platform's probe output
 # (Windows and macOS) beyond .ratchets/probe-fake.json, or when a branch changes a probe
 # with no change to a test that imports it (never baselined). A diff that touches a probe
-# prints MAC_NIGHTLY: unverified. The diff rule needs origin/main, so CI fetches full
-# history. Vendored scaffold copies stay out of `probes`: their fakes are the scaffold's.
+# prints MAC_NIGHTLY: unverified. The diff rule needs origin/main, so a shallow checkout
+# cannot run it. Vendored scaffold copies stay out of `probes`: their fakes are the scaffold's.
 # Exit 3 (git or a file could not be read) fails the gate. Mechanism + limits:
 # project-scaffolding docs/probe-fake-ratchet.md.
 [probe_fake_ratchet]
@@ -567,8 +567,7 @@ path = ".fleet.toml"
 # e2e conftest spawns `python -m app.webapp.serve` itself and
 # never runs a .bat. Kept below the `app/webapp/` and `tests/e2e/` rules so a
 # .bat under either still routes full. `config/webapp_config.sample.json`
-# (seeded into the e2e run) and `.github/workflows/e2e.yml` (defines it) stay
-# unmatched on purpose -> full.
+# (seeded into the e2e run) stays unmatched on purpose -> full.
 [[e2e.rule]]             # launcher scripts (tray.bat, webapp.bat, ...) -> none
 tier       = "none"
 extensions = ["bat"]
@@ -647,8 +646,7 @@ baseline = ".ratchets/glossary.json"
 # an absolute local path, a personal email, the owner's handle used as a value or a word from
 # the machine-local term list, beyond .ratchets/personal-data.json (kept at zero). The tree is
 # published to a team repo, so every rule is on. A term rule with no list is exit 3 "not
-# confirmed", never clean; CI declares an empty list and says the term rules were not checked.
-# Mechanism: project-scaffolding docs/personal-data-ratchet.md.
+# confirmed", never clean. Mechanism: project-scaffolding docs/personal-data-ratchet.md.
 # LICENSE is excluded: it names the copyright holder by decision, and the team copy drops the
 # file at publish, so the MIT licence and that name never reach the team repo.
 [personal_data_ratchet]
