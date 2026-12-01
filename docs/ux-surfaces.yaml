@@ -425,6 +425,7 @@ surfaces:
       - "opening it refreshes the Services values and the Data structure rows"
     states:
       - "a setting that fails to save shows a toast and keeps the old value"
+      - "while it is open, every toast shows inside it, at the bottom of the screen, over the page"
     why: Settings is a modal page over the tab, so the tab and its nav state are untouched.
     links:
       - to: settings.dictation

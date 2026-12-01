@@ -223,6 +223,14 @@
 }
 /* The sheet's own toast rides just above Copy; the anchor takes no height. */
 .take-toast-anchor { position: relative; }
+/* Settings' own toast rides the bottom of the screen however far the page has
+   scrolled, above its sticky header's layer; the anchor takes no height. */
+.settings-toast-anchor {
+  position: fixed;
+  inset-inline: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
+  z-index: 3;
+}
 .take-sheet-copy .icon { width: var(--icon-inline); height: var(--icon-inline); }
 /* Delete take below it is a 48px tint; a shorter Copy would leave the
    destructive control the largest one in the sheet. */

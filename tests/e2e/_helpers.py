@@ -101,8 +101,8 @@ def _channels(css_color: str) -> tuple[float, ...]:
     return tuple(n * 255 for n in nums) if css_color.startswith("color(") else nums
 
 
-_TOAST_JS = """() => {
-  const el = document.getElementById('toast');
+_TOAST_JS = """selector => {
+  const el = document.querySelector(selector);
   return {
     cls: el.className,
     live: el.getAttribute('aria-live'),
@@ -111,14 +111,14 @@ _TOAST_JS = """() => {
 }"""
 
 
-def assert_toast_paint(page: Page, *, error: bool) -> None:
+def assert_toast_paint(page: Page, *, error: bool, selector: str = "#toast") -> None:
     """The toast contract: only a real error tints, and only it is assertive.
 
     A success or info toast keeps the nav bar's glass (white or near-black,
     never a hue) and announces politely; an error is danger-tinted (red well
     above green and blue) and announces assertively.
     """
-    toast = page.evaluate(_TOAST_JS)
+    toast = page.evaluate(_TOAST_JS, selector)
     r, g, b = _channels(toast["background"])
     assert ("error" in toast["cls"].split()) == error, toast
     if error:

@@ -479,7 +479,9 @@ flowchart LR
 - **Does:**
   - the close button, Escape and the backdrop return to the tab underneath
   - opening it refreshes the Services values and the Data structure rows
-- **States:** a setting that fails to save shows a toast and keeps the old value
+- **States:**
+  - a setting that fails to save shows a toast and keeps the old value
+  - while it is open, every toast shows inside it, at the bottom of the screen, over the page
 - **Why:** Settings is a modal page over the tab, so the tab and its nav state are untouched.
 - **Leads to:**
   - [Dictation](#settingsdictation-dictation)
