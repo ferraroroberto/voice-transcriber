@@ -15,6 +15,8 @@ import { initDataStructure } from './_vendored/data-structure/data-structure.js'
 import { bindTextSize } from './_vendored/text-size/text-size.js';
 import { buildReadoutText, fmtBuildTime } from './_vendored/page-foot/page-foot.js';
 import { initRestartSheet } from './_vendored/page-foot/restart-sheet.js';
+import { initStartupUpdate } from './_vendored/page-foot/startup-update.js';
+import { bindAutoUpdate } from './_vendored/auto-update/auto-update.js';
 import { els, state, captureTokenFromURL, getStoredToken } from './state.js';
 import { authFetch } from './api.js';
 import { copyText, isOn, renderTextCard, setTextView, shownText, showToast, writeClipboard } from './ui.js';
@@ -119,6 +121,8 @@ async function init() {
   refreshHistory();
   loadVersion();
   initRestartSheet({ fetchJson: restartGet, postJson: restartPost });
+  initStartupUpdate({ fetchJson: restartGet, postJson: restartPost });
+  bindAutoUpdate(document.getElementById('autoUpdateRow'), { fetchJson: restartGet, postJson: restartPost });
 }
 
 // Surface the loaded build (Settings › About and the page footer) so "is the

@@ -33,7 +33,7 @@ Walked 2026-11-18 against build `781ad17`, at widths 390, 1280, themes light, da
 
 | Area | Surfaces |
 |---|---|
-| [App chrome](#app-chrome) | 5 |
+| [App chrome](#app-chrome) | 6 |
 | [Record](#record) | 6 |
 | [History](#history) | 10 |
 | [Settings](#settings) | 12 |
@@ -49,11 +49,12 @@ flowchart LR
   s1["Build readout"]
   s2["Toast"]
   s3["New-version notice"]
-  s4["Sign-in sheet"]
-  s5(["Record tab · Record"])
-  s11(["History tab · History"])
-  s0 -->|"Record"| s5
-  s0 -->|"History"| s11
+  s4["Startup update notice"]
+  s5["Sign-in sheet"]
+  s6(["Record tab · Record"])
+  s12(["History tab · History"])
+  s0 -->|"Record"| s6
+  s0 -->|"History"| s12
 ```
 
 ### `app.nav` Navigation
@@ -96,6 +97,19 @@ flowchart LR
   - Reload reloads the page, only ever on the person's tap
   - dismiss keeps it down until the server moves to yet another build
 
+### `app.startup-update` Startup update notice
+
+- **Root:** `data-surface`
+- **Holds:**
+  - (stamped by the vendored page-foot startup-update script itself)
+  - a notice shown once when the app starts behind its remote: Pull and restart, or Restart once Update automatically already pulled
+- **Does:**
+  - Pull and restart pulls if needed, restarts the app's one declared recipe and reloads only once the new build is confirmed
+  - dismiss keeps it down until the app starts again
+- **States:**
+  - a refused or failed automatic pull says why and offers no button
+  - nothing shows when the checkout is up to date, the check has not answered, or it could not run
+
 ### `shared.login` Sign-in sheet
 
 - **Root:** `data-surface`
@@ -114,26 +128,26 @@ The default tab. One circle, the mode switches and one Text card.
 
 ```mermaid
 flowchart LR
-  s5["Record tab"]
-  s6["Record header"]
-  s7["Audio conversion notice"]
-  s8["Recorder"]
-  s9["Mic notice"]
-  s10["Text card"]
+  s6["Record tab"]
+  s7["Record header"]
+  s8["Audio conversion notice"]
+  s9["Recorder"]
+  s10["Mic notice"]
+  s11["Text card"]
   s0(["Navigation · App chrome"])
-  s21(["Settings page · Settings"])
-  s14(["Take list · History"])
-  s35(["Leaving the page mid-take · Gestures and keys"])
-  s0 -->|"Record"| s5
-  s5 --> s6
-  s5 -->|"while ffmpeg is missing"| s7
-  s5 --> s8
-  s5 --> s10
-  s6 -->|"the gear"| s21
-  s8 -->|"while a take is live"| s9
-  s8 -->|"the transcript lands there"| s10
-  s8 -->|"a saved take appears in History"| s14
-  s35 --> s8
+  s22(["Settings page · Settings"])
+  s15(["Take list · History"])
+  s36(["Leaving the page mid-take · Gestures and keys"])
+  s0 -->|"Record"| s6
+  s6 --> s7
+  s6 -->|"while ffmpeg is missing"| s8
+  s6 --> s9
+  s6 --> s11
+  s7 -->|"the gear"| s22
+  s9 -->|"while a take is live"| s10
+  s9 -->|"the transcript lands there"| s11
+  s9 -->|"a saved take appears in History"| s15
+  s36 --> s9
 ```
 
 ### `record.pane` Record tab
@@ -249,38 +263,38 @@ The list of saved takes, each reachable in one tap; the take sheet (phone) or de
 
 ```mermaid
 flowchart LR
-  s11["History tab"]
-  s12["History header"]
-  s13["Latest take card"]
-  s14["Take list"]
-  s15["Take row"]
-  s16["History empty state"]
-  s17["Select bar"]
-  s18["Take menu"]
-  s19["Take sheet"]
-  s20["Take detail pane"]
+  s12["History tab"]
+  s13["History header"]
+  s14["Latest take card"]
+  s15["Take list"]
+  s16["Take row"]
+  s17["History empty state"]
+  s18["Select bar"]
+  s19["Take menu"]
+  s20["Take sheet"]
+  s21["Take detail pane"]
   s0(["Navigation · App chrome"])
-  s8(["Recorder · Record"])
-  s21(["Settings page · Settings"])
-  s33(["Dismissing a sheet · Gestures and keys"])
-  s34(["Menu keys · Gestures and keys"])
-  s0 -->|"History"| s11
-  s8 -->|"a saved take appears in History"| s14
-  s11 --> s12
-  s11 --> s13
-  s11 --> s14
-  s11 -->|"a wide window"| s20
-  s12 -->|"the gear"| s21
-  s13 -->|"the kebab"| s18
-  s14 --> s15
-  s14 -->|"no takes"| s16
-  s14 -->|"Select"| s17
-  s15 -->|"the kebab"| s18
-  s18 -->|"Open take or Delete on a phone"| s19
-  s18 -->|"Open take or Delete on a wide window"| s20
-  s19 -->|"Escape or a tap on the backdrop"| s33
-  s33 --> s19
-  s34 --> s18
+  s9(["Recorder · Record"])
+  s22(["Settings page · Settings"])
+  s34(["Dismissing a sheet · Gestures and keys"])
+  s35(["Menu keys · Gestures and keys"])
+  s0 -->|"History"| s12
+  s9 -->|"a saved take appears in History"| s15
+  s12 --> s13
+  s12 --> s14
+  s12 --> s15
+  s12 -->|"a wide window"| s21
+  s13 -->|"the gear"| s22
+  s14 -->|"the kebab"| s19
+  s15 --> s16
+  s15 -->|"no takes"| s17
+  s15 -->|"Select"| s18
+  s16 -->|"the kebab"| s19
+  s19 -->|"Open take or Delete on a phone"| s20
+  s19 -->|"Open take or Delete on a wide window"| s21
+  s20 -->|"Escape or a tap on the backdrop"| s34
+  s34 --> s20
+  s35 --> s19
 ```
 
 ### `history.pane` History tab
@@ -437,36 +451,36 @@ A full page opened by the header gear. Rows hold a choice inline and save as the
 
 ```mermaid
 flowchart LR
-  s21["Settings page"]
-  s22["Dictation"]
-  s23["Sound"]
-  s24["Polish"]
-  s25["History settings"]
-  s26["Display"]
-  s27["Services"]
-  s28["Data structure"]
-  s29["Data structure sheet"]
-  s30["About"]
-  s31["Polish instructions sheet"]
-  s32["Delete all takes sheet"]
-  s6(["Record header · Record"])
-  s12(["History header · History"])
-  s33(["Dismissing a sheet · Gestures and keys"])
-  s6 -->|"the gear"| s21
-  s12 -->|"the gear"| s21
-  s21 --> s22
-  s21 --> s23
-  s21 --> s24
-  s21 --> s25
-  s21 --> s26
-  s21 --> s27
-  s21 --> s28
-  s21 --> s30
-  s24 -->|"Instructions"| s31
-  s25 -->|"Delete all takes"| s32
-  s28 -->|"a database row"| s29
-  s33 --> s31
-  s33 --> s32
+  s22["Settings page"]
+  s23["Dictation"]
+  s24["Sound"]
+  s25["Polish"]
+  s26["History settings"]
+  s27["Display"]
+  s28["Services"]
+  s29["Data structure"]
+  s30["Data structure sheet"]
+  s31["About"]
+  s32["Polish instructions sheet"]
+  s33["Delete all takes sheet"]
+  s7(["Record header · Record"])
+  s13(["History header · History"])
+  s34(["Dismissing a sheet · Gestures and keys"])
+  s7 -->|"the gear"| s22
+  s13 -->|"the gear"| s22
+  s22 --> s23
+  s22 --> s24
+  s22 --> s25
+  s22 --> s26
+  s22 --> s27
+  s22 --> s28
+  s22 --> s29
+  s22 --> s31
+  s25 -->|"Instructions"| s32
+  s26 -->|"Delete all takes"| s33
+  s29 -->|"a database row"| s30
+  s34 --> s32
+  s34 --> s33
 ```
 
 ### `settings.page` Settings page
@@ -591,8 +605,13 @@ flowchart LR
 ### `settings.about` About
 
 - **Root:** `data-surface`
-- **Holds:** Build, the sha and time of the loaded code
-- **States:** Unavailable when the version call fails
+- **Holds:**
+  - Update automatically, a switch, off until turned on
+  - Build, the sha and time of the loaded code
+- **Does:** Update automatically is kept by the app, not this device: when on, the app pulls a new version as it starts and only offers the restart
+- **States:**
+  - Unavailable when the version call fails
+  - Update automatically is hidden when the app does not answer its setting
 
 ### `settings.prompt-sheet` Polish instructions sheet
 
@@ -623,20 +642,20 @@ Inputs that are not elements of their own.
 
 ```mermaid
 flowchart LR
-  s33["Dismissing a sheet"]
-  s34["Menu keys"]
-  s35["Leaving the page mid-take"]
-  s19(["Take sheet · History"])
-  s31(["Polish instructions sheet · Settings"])
-  s32(["Delete all takes sheet · Settings"])
-  s18(["Take menu · History"])
-  s8(["Recorder · Record"])
-  s19 -->|"Escape or a tap on the backdrop"| s33
-  s33 --> s19
-  s33 --> s31
-  s33 --> s32
-  s34 --> s18
-  s35 --> s8
+  s34["Dismissing a sheet"]
+  s35["Menu keys"]
+  s36["Leaving the page mid-take"]
+  s20(["Take sheet · History"])
+  s32(["Polish instructions sheet · Settings"])
+  s33(["Delete all takes sheet · Settings"])
+  s19(["Take menu · History"])
+  s9(["Recorder · Record"])
+  s20 -->|"Escape or a tap on the backdrop"| s34
+  s34 --> s20
+  s34 --> s32
+  s34 --> s33
+  s35 --> s19
+  s36 --> s9
 ```
 
 ### `gestures.dismiss` Dismissing a sheet

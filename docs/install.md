@@ -56,6 +56,8 @@ git pull --ff-only
 
 The restart command exits non-zero unless a different process now serves `HEAD`; confirm with `GET http://127.0.0.1:8443/api/version` (`git_sha` matches `HEAD`). It leaves `:8090` and `:8091` (the shared whisper and translate servers) alone.
 
+The app also checks for an update once each time it starts. When its checkout is behind, a notice offers **Pull and restart**; one tap pulls, restarts through `tray.bat --restart` and confirms the new build. Settings, About, **Update automatically** (off by default) lets the app pull by itself at startup; it then offers **Restart** and never restarts without a tap. A checkout with local changes, commits of its own or another branch is never pulled.
+
 `git pull` always fast-forwards: the app never rewrites a tracked file. `config/config.json`, `config/polish_prompts.json` and `config/whisper_server.yaml` are tracked and only read; everything the app and setup write (`config/webapp_config.json`, `config/app_password.json`, `config/asr_choice.json`, `archive/`, `webapp/`, the runtime database folder) is ignored. A tracked file you edited by hand is the one thing that can stop a pull: stash or revert it, pull, and re-apply the edit.
 
 `setup.bat` on a configured PC is safe, and it is how a new setting arrives:
