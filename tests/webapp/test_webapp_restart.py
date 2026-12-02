@@ -68,3 +68,28 @@ def test_the_route_refuses_when_the_middleware_is_missing(tmp_path: Path) -> Non
 def test_the_recipe_runs_the_repos_own_tray_bat() -> None:
     assert TRAY_RESTART[-2:] == (".\\tray.bat", "--restart")
     assert (ROOT / "tray.bat").is_file()
+
+
+def test_the_startup_update_check_runs_when_the_app_starts(webapp_client, monkeypatch) -> None:
+    """The app has its own lifespan, which skips a router's startup handlers: boot must start the check."""
+    import time
+
+    from src.self_restart import StartupCheck
+
+    _, app, _ = webapp_client
+    monkeypatch.setattr(StartupCheck, "check", lambda self: {"state": "up-to-date", "checked_at": "now"})
+    # The fixture's client never enters the lifespan, so the check has not been started.
+    assert TestClient(app).get("/api/restart/startup-check").json()["state"] == "not-started"
+    with TestClient(app) as booted:
+        deadline = time.monotonic() + 5
+        body = booted.get("/api/restart/startup-check").json()
+        while body["state"] == "checking" and time.monotonic() < deadline:
+            time.sleep(0.05)
+            body = booted.get("/api/restart/startup-check").json()
+    assert body["state"] == "up-to-date"
+    assert body["target"] == "app"
+
+
+def test_update_automatically_is_off_by_default(webapp_client) -> None:
+    client, _, _ = webapp_client
+    assert client.get("/api/restart/auto-update").json() == {"enabled": False}

@@ -107,6 +107,19 @@ surfaces:
     does:
       - "Reload reloads the page, only ever on the person's tap"
       - "dismiss keeps it down until the server moves to yet another build"
+  - id: app.startup-update
+    area: app
+    title: Startup update notice
+    root: data-surface
+    holds:
+      - "(stamped by the vendored page-foot startup-update script itself)"
+      - "a notice shown once when the app starts behind its remote: Pull and restart, or Restart once Update automatically already pulled"
+    does:
+      - "Pull and restart pulls if needed, restarts the app's one declared recipe and reloads only once the new build is confirmed"
+      - "dismiss keeps it down until the app starts again"
+    states:
+      - "a refused or failed automatic pull says why and offers no button"
+      - "nothing shows when the checkout is up to date, the check has not answered, or it could not run"
   - id: shared.login
     area: app
     title: Sign-in sheet
@@ -549,9 +562,13 @@ surfaces:
     title: About
     root: data-surface
     holds:
+      - "Update automatically, a switch, off until turned on"
       - "Build, the sha and time of the loaded code"
+    does:
+      - "Update automatically is kept by the app, not this device: when on, the app pulls a new version as it starts and only offers the restart"
     states:
       - "Unavailable when the version call fails"
+      - "Update automatically is hidden when the app does not answer its setting"
   - id: settings.prompt-sheet
     area: settings
     title: Polish instructions sheet

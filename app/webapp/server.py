@@ -204,6 +204,8 @@ def _mount_restart(app: FastAPI) -> None:
         targets=[RestartTarget("app", "Restart app", TRAY_RESTART)],
         status_dir=runtime_data_dir("voice-transcriber") / "restart",
         guard=require_authenticated,
+        # The startup toast restarts this one declared recipe, never another.
+        startup_target="app",
     ))
 
 
