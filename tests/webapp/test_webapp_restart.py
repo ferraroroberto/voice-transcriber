@@ -93,3 +93,25 @@ def test_the_startup_update_check_runs_when_the_app_starts(webapp_client, monkey
 def test_update_automatically_is_off_by_default(webapp_client) -> None:
     client, _, _ = webapp_client
     assert client.get("/api/restart/auto-update").json() == {"enabled": False}
+
+
+@pytest.fixture
+def live_setting_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A stand-in for the live runtime-data root, with "Update automatically" saved as on."""
+    root = tmp_path / "live-root"
+    setting = root / "voice-transcriber" / "restart" / "settings.json"
+    setting.parent.mkdir(parents=True)
+    setting.write_text('{"auto_update": true}', encoding="utf-8")
+    monkeypatch.setenv("FLEET_DATA_ROOT", str(root))
+    return setting
+
+
+# `live_setting_on` comes first so the root is in place before the app is built.
+def test_the_test_app_neither_reads_nor_writes_the_live_setting(
+    live_setting_on: Path, webapp_client
+) -> None:
+    client, _, _ = webapp_client
+    assert client.get("/api/restart/auto-update").json() == {"enabled": False}
+    saved = client.post("/api/restart/auto-update", json={"enabled": False}, headers=ORIGIN)
+    assert saved.status_code == 200
+    assert live_setting_on.read_text(encoding="utf-8") == '{"auto_update": true}'
