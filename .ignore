@@ -1,6 +1,7 @@
 # BEGIN vendored-copies (generated from .fleet.toml [vendored]; edit the manifest, not this block)
 /app/tray/single_instance.py
 /app/webapp/serve.py
+/app/webapp/static/_vendored/auto-update
 /app/webapp/static/_vendored/base
 /app/webapp/static/_vendored/build-watch
 /app/webapp/static/_vendored/button
