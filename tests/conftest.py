@@ -18,6 +18,9 @@ from unittest.mock import MagicMock
 # Third-party imports
 import pytest
 
+# Local
+from src.runtime_data import app_dir_env_var
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # The login password hash (src/password.py) is read on every login, so a run
@@ -28,24 +31,28 @@ os.environ["APP_PASSWORD_FILE"] = str(Path(tempfile.mkdtemp(prefix="voice-transc
 
 
 @pytest.fixture(autouse=True)
-def _isolate_activity_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keep every test's activity-log writes off the real store.
+def _isolate_runtime_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep every test off the live app's runtime data and archive.
 
-    `webapp_client` already redirects `DEFAULT_DB_PATH`, but it is opt-in, so
-    any test touching :mod:`src.activity_log` without requesting that fixture
-    wrote straight into the production database. That was invisible while the
-    default lived at `webapp/activity.sqlite3` next to the tests; relocating it
-    to the shared fleet runtime-data root makes a stray write land beside every
-    other app's live data, so the isolation has to be unconditional rather than
-    something each test remembers to ask for.
+    The per-app directory variable moves everything resolved through
+    ``src.runtime_data`` (the restart settings among them) and the archive, in
+    this process and in the servers a test spawns.
+
+    Unconditional rather than opt-in: any test can reach
+    :mod:`src.activity_log` or build an app, and the live folder sits beside
+    every other app's data.
     """
+    monkeypatch.setenv(app_dir_env_var("voice-transcriber"), str(tmp_path / "runtime"))
+
+    # The activity log resolves its path at import, so the variable above is
+    # too late for it.
     from src import activity_log as activity_log_mod
 
     monkeypatch.setattr(
         activity_log_mod, "DEFAULT_DB_PATH", tmp_path / "activity.sqlite3"
     )
-    # Same for the usage log (#277): create_app() resolves its path from
-    # this env var, so an app built in any test lands in tmp_path.
+    # The usage log has its own per-file override, which would win over the
+    # directory variable if the outer environment set it.
     monkeypatch.setenv("VT_USAGE_DB_PATH", str(tmp_path / "usage.sqlite3"))
 
 
@@ -106,21 +113,6 @@ def webapp_client(tmp_path: Path, monkeypatch):
     polish/transcription behaviour mid-test.
     """
     from fastapi.testclient import TestClient
-
-    # Force the archive into tmp_path so list/get/delete tests don't
-    # touch the real archive/ tree.
-    from src import archive as archive_mod
-    monkeypatch.setattr(
-        archive_mod, "DEFAULT_ARCHIVE_DIR", tmp_path / "archive"
-    )
-
-    # Same isolation for the persistent activity log — otherwise every
-    # session-mutating test would write into the real, gitignored
-    # webapp/activity.sqlite3 on the developer's machine.
-    from src import activity_log as activity_log_mod
-    monkeypatch.setattr(
-        activity_log_mod, "DEFAULT_DB_PATH", tmp_path / "activity.sqlite3"
-    )
 
     # Isolate the webapp config from the developer's real, gitignored
     # config/webapp_config.json. Without this, local overrides (e.g. a
