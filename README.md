@@ -11,27 +11,13 @@ Designed as a drop-in WhisperFlow replacement: tray-resident app, global
 hotkey, instant record → transcribe → clipboard. CUDA on by default (via
 the CUDA prebuilt), falls back to CPU cleanly.
 
-Self-contained: clone the repo, run `setup.bat`, and the whisper.cpp
-binary + `ggml-large-v3-turbo.bin` model are downloaded into `vendor/`
-and used from there — no shared system install required. Moving to
-another PC, updating, reinstalling in place, migrating an existing install
-and uninstalling: [docs/install.md](docs/install.md).
+Self-contained: the whisper.cpp binary and the `ggml-large-v3-turbo.bin`
+model live in the repo's `vendor/` folder, so no shared system install is
+required.
 
-## 🚀 Quickstart
+## 🚀 Install
 
-```bat
-git clone <this-repo>
-cd voice-transcriber
-setup.bat                 :: creates .venv, installs deps, creates configs, fetches whisper.cpp + model, prints a checklist
-tray.bat                  :: system-tray mode, global hotkey F8 (tap = toggle, hold = push-to-talk)
-```
-
-That's it. The tray launches and, if nothing is listening on `:8090` yet (and setup
-did not choose the hub's speech recognition), spawns
-the bundled `whisper-server` with the configured model. On exit it stops the
-server it started.
-
-Browser recordings are converted with ffmpeg. While it is missing, the tray menu and the Record tab say so and offer the `winget` install command to copy; the app never runs it ([install](docs/install.md)).
+Follow [docs/start-here.md](docs/start-here.md): numbered steps from a fresh clone to the first dictation and phone access, each with a check. Updating, migrating and uninstalling: [docs/install.md](docs/install.md).
 
 ## 📋 Modes of use
 
@@ -41,7 +27,6 @@ Browser recordings are converted with ffmpeg. While it is missing, the tray menu
 | `scripts\webapp.bat`     | Standalone FastAPI webapp on `https://127.0.0.1:8443` — for headless / dev use. The tray spawns this for you in normal use. |
 | `scripts\webapp_tunnel_named.bat` | Webapp + Cloudflare named tunnel without the tray — for headless boxes. Tray.bat already covers this in normal use. See [Persistent URL via Cloudflare tunnel](docs/remote-access.md#persistent-url-via-cloudflare-tunnel) for the one-time setup. |
 | `scripts\server.bat start / stop / status / logs` | Direct control of the whisper-server process.      |
-| `setup.bat`              | Installer and top-up, safe to rerun (venv + deps + configs + whisper.cpp + ggml model); `-WhatIf` changes nothing. |
 
 Or use the Python entry point directly:
 
@@ -58,7 +43,7 @@ All subcommands accept `--debug` and `--config path/to/config.json`.
 
 ## 🔁 Restart
 
-`tray.bat --restart` kills the tray subtree, reclaims the webapp port `:8443` by PID scoped to this repo's `.venv`, then starts fresh. It does not touch `:8090` / `:8091` (whisper-server / translate-server, shared with `local-llm-hub`). Confirm the new build is live with `GET http://127.0.0.1:8443/api/version` (`git_sha` matches `HEAD`) or `GET /healthz`.
+`tray.bat --restart` kills the tray subtree, reclaims the webapp port `:8443` by PID scoped to this repo's `.venv`, then starts fresh. It reclaims no other port: a server on `:8090` / `:8091` (whisper-server / translate-server, shared with `local-llm-hub`) that something else started stays up ([restart matrix](docs/quick-reference.md#restart-matrix)). Confirm the new build is live with `GET http://127.0.0.1:8443/api/version` (`git_sha` matches `HEAD`) or `GET /healthz`.
 
 ## ✅ Verifying changes
 
@@ -76,6 +61,8 @@ One line per feature; each links to its reference doc.
 
 | Topic | What it covers |
 |---|---|
+| [Start here](docs/start-here.md) | Install and first run as numbered steps, each with a check and a fallback; the steps only a human can do |
+| [Quick reference](docs/quick-reference.md) | Processes, ports, where state lives and the restart matrix, on one page |
 | [Install, update and migrate](docs/install.md) | `setup.bat` on a fresh PC, the update commands, `-Replace`, `-InPlace` and `-MigrateFrom` (which ignored configs, state and certificates are carried over), uninstall |
 | [Configuration](docs/configuration.md) | `config/config.json`, the optional companion files (vocabulary, snippets, speaker blocklist, disfluencies), `config/whisper_server.yaml` (`local` vs `external` mode), which model is serving, GPU / CPU build choice, first-run checklist |
 | [Repository layout](docs/layout.md) | The `src/` (logic) + `app/` (UI surfaces) tree, file by file, the declared `webapp-tray` shape and its exceptions |
