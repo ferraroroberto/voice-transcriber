@@ -4,6 +4,8 @@ Voice Transcriber installs, updates and migrates the way any app in the toolbox 
 
 ## Install
 
+For a guided first run, with a check after every step, follow [start-here.md](start-here.md). This section is the reference for what the install does.
+
 You need:
 
 - Windows 10 or 11, `git`, and Python 3.11 or newer (the `py` launcher, or `python` on `PATH`).
