@@ -20,7 +20,6 @@ Two config files live under the repo: one for the app, one for the server. The m
   "log_level": "INFO",
   "auto_paste_after_hotkey": true,
   "ptt_threshold_ms": 600,
-  "transcribe_base_url": "http://127.0.0.1:8000",
   "translate_base_url": "http://127.0.0.1:8091"
 }
 ```
@@ -56,17 +55,17 @@ Other knobs:
   registers as PTT. A second safety net inside the tray ignores any PTT
   release that fires while the recorder has been live for less than 400 ms,
   so a press that races the event pump can't kill a fresh take.
-- `transcribe_base_url` — the primary transcription endpoint. Defaults to the
-  local-llm-hub on `:8000`, which resolves the hub's `roles.audio.transcribe`
-  chain — **parakeet** (Mac ANE) as primary with an automatic **whisper
-  failover** — and records the request in the hub's observability ring. No
-  `model` is sent, so the hub applies the role rather than a fixed model. If the
-  hub process itself is unreachable, transcription **falls back to the local
-  whisper-server** the app already runs (the `:8090` it spawns/adopts), so
-  dictation is never worse than the pre-hub direct path. Point it at
-  `http://127.0.0.1:8090` to bypass the hub and go straight to local whisper.
-  When setup [chose the hub's ASR](#the-asr-choice-setup-records), that hub is
-  the endpoint instead of this value.
+- `transcribe_base_url` — a saved address for the primary transcription
+  endpoint. The tracked file does not set it: transcription then goes to this
+  computer's hub ([where the hub is](#where-the-hub-is)), which resolves the
+  hub's `roles.audio.transcribe` chain — **parakeet** (Mac ANE) as primary with
+  an automatic **whisper failover** — and records the request in the hub's
+  observability ring. No `model` is sent, so the hub applies the role rather
+  than a fixed model. If the hub process itself is unreachable, transcription
+  **falls back to the local whisper-server** the app already runs (the `:8090`
+  it spawns/adopts), so dictation is never worse than the pre-hub direct path.
+  Save `http://127.0.0.1:8090` here to bypass the hub and go straight to local
+  whisper.
 - `translate_base_url` — the secondary whisper-server URL used when the
   🌐 Translate toggle is on. Defaults to the local-llm-hub's `:8091`
   contract. (Translate keeps its own proven whisper endpoint — it does not
@@ -143,13 +142,33 @@ A held port is not enough to be reused. The app asks the listener who it is (`GE
 
 `GET /api/status` carries this in its `whisper` block: `listener`, `engine` and `model`. An external whisper.cpp does not report its model, so `model` is `null` for it. `running` is `true` only for `asr`. The check runs when the app starts its server and whenever status is read, so the start order of the hub and this app does not matter once either one is listening; a hub still loading its model has not taken the port yet, and the app then starts its own whisper.cpp on it unless setup [chose the hub's ASR](#the-asr-choice-setup-records).
 
+### Where the hub is
+
+Transcription and polish ask the vendored `src/hub_endpoint.py`; no tracked file holds a hub address. A computer whose hub listens somewhere else says so once, in its own `~/.fleet/endpoints.toml` (never committed), and restarts the app:
+
+```toml
+local_llm_hub = "http://127.0.0.1:8020"
+```
+
+The first of these that is set wins:
+
+| Order | Transcription | Polish |
+|---|---|---|
+| 1 | `transcribe_base_url` in `config/config.json` | `llm_hub_url` in `config/webapp_config.json` |
+| 2 | `FLEET_LOCAL_LLM_HUB_URL` | `FLEET_LOCAL_LLM_HUB_URL` |
+| 3 | `local_llm_hub` in `~/.fleet/endpoints.toml` | `local_llm_hub` in `~/.fleet/endpoints.toml` |
+| 4 | The hub [setup chose for speech recognition](#the-asr-choice-setup-records) | The hub detected on this PC: the first candidate whose `GET /healthz` answers as a hub |
+| 5 | The resolver's default, `:8000` | None: polish reports that no hub was found |
+
+A value that is set but wrong (a file that does not parse, an address that is not `http` or `https`) never falls through to another hub. Polish reports the reason; transcription logs it and uses only the local whisper-server.
+
 ### The ASR choice setup records
 
-`setup.bat`'s dependency step asks the hub whether it serves speech recognition on this PC and writes the answer to the ignored `config/asr_choice.json`. The hub asked is `llm_hub_url` in `config/webapp_config.json`; with none named, the first of `:8000` and `:8020` on this PC that answers as a hub. It reads the `audio.transcribe` role (`GET /admin/api/roles`: its model and fallbacks) and the audio backends the hub serves on its own PC (`GET /v1/audio/health`, which lists one still loading).
+`setup.bat`'s dependency step asks the hub whether it serves speech recognition on this PC and writes the answer to the ignored `config/asr_choice.json`. The hub asked is the one named by `llm_hub_url`, `FLEET_LOCAL_LLM_HUB_URL` or the endpoints file ([where the hub is](#where-the-hub-is)); with none named, the first of `:8000` and `:8020` on this PC that answers as a hub. It reads the `audio.transcribe` role (`GET /admin/api/roles`: its model and fallbacks) and the audio backends the hub serves on its own PC (`GET /v1/audio/health`, which lists one still loading).
 
 | `choice` | When | What the app does |
 |---|---|---|
-| `hub` | A `whisper` backend the hub serves here is the role's model or one of its fallbacks. | Sends transcription to that hub and never starts whisper.cpp on an empty port: it reports that it is waiting for the hub's ASR, or, when the hub's backend listens on another port, that the hub serves it there. A backend that appears on `host:port` is adopted as usual. |
+| `hub` | A `whisper` backend the hub serves here is the role's model or one of its fallbacks. | Sends transcription to that hub unless an address is [named](#where-the-hub-is), and never starts whisper.cpp on an empty port: it reports that it is waiting for the hub's ASR, or, when the hub's backend listens on another port, that the hub serves it there. A backend that appears on `host:port` is adopted as usual. |
 | `own` | No hub is configured or running; the configured hub is on another PC (not a loopback address); or the hub serves none of the role's models here. | As with no record: starts its own whisper.cpp on an empty port. |
 | `unknown` | The hub could not be asked, or did not say. | Same as `own`, so dictation still works, with a warning in the log; the setup checklist shows `unknown`. |
 
@@ -219,7 +238,7 @@ confirm it without grepping logs.
      system    : n_threads = 4 / 16 | AVX = 1 | ...
   ```
 
-That's the *locally-configured* model. When `transcribe_base_url` points at
+That's the *locally-configured* model. When transcription goes to
 the local-llm-hub (the default), the hub can route a take to a different
 backend entirely — e.g. Parakeet on a Mac Mini, falling back across its
 `roles.audio.transcribe` chain. The **webapp** shows which backend

@@ -19,6 +19,7 @@ from unittest.mock import MagicMock
 import pytest
 
 # Local
+from src import hub_endpoint
 from src.runtime_data import app_dir_env_var
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -54,6 +55,27 @@ def _isolate_runtime_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     # The usage log has its own per-file override, which would win over the
     # directory variable if the outer environment set it.
     monkeypatch.setenv("VT_USAGE_DB_PATH", str(tmp_path / "usage.sqlite3"))
+
+
+@pytest.fixture(autouse=True)
+def _isolate_hub_address(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Keep every test off this computer's hub address and its running hubs.
+
+    Returns the endpoints file the resolver reads, absent until a test writes it.
+    A test of detection itself removes ``FLEET_HUB_DETECT`` and fakes the probe.
+    """
+    path = tmp_path / "endpoints.toml"
+    monkeypatch.setattr(hub_endpoint, "endpoints_path", lambda: path)
+    for name in hub_endpoint.DEFAULTS:
+        monkeypatch.delenv(hub_endpoint.env_var(name), raising=False)
+    monkeypatch.setenv(hub_endpoint.ENV_DETECT, "off")
+    return path
+
+
+@pytest.fixture
+def endpoints_file(_isolate_hub_address: Path) -> Path:
+    """This test's machine-local ``~/.fleet/endpoints.toml``."""
+    return _isolate_hub_address
 
 
 @pytest.fixture

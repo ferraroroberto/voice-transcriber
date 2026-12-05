@@ -33,7 +33,9 @@
 # installer module, migration table or playbook section missing beyond
 # .ratchets/install-standard.json; exit 3 fails too), the personal data ratchet (no
 # tracked file's personal-data count above .ratchets/personal-data.json; exit 3, which
-# includes a missing term list, fails too), the non-e2e pytest suite, then
+# includes a missing term list, fails too), the port host ratchet (no script or code
+# file's count of port, host or hub-address literals above .ratchets/port-host.json;
+# exit 3 fails too), the non-e2e pytest suite, then
 # the Playwright e2e suite (Chromium + WebKit/iPhone projections) against a
 # disposable webapp the script boots itself on a free port. The e2e stage is routed by the diff
 # (scripts/e2e_route.py over the .fleet.toml [e2e] rules): nothing for a
@@ -233,6 +235,15 @@ try {
     $personalExit = $LASTEXITCODE
     if ($personalExit -eq 3) { Fail "personal data ratchet NOT CONFIRMED (a term rule had no term list, or a file could not be read)." }
     if ($personalExit -ne 0) { Fail "personal data ratchet failed (a file gained personal data, or a bad table, term list or baseline)." }
+
+    # Port host ratchet: a port, LAN host or local hub address written in a script or code
+    # file. Exit 3 (the tree could not be read through) is its own failure, never a pass.
+    # Whole tree, never routed.
+    Write-Host "==> port host ratchet (no new port, host or hub-address literal)..." -ForegroundColor Cyan
+    & $python "scripts/port_host_ratchet.py"
+    $portHostExit = $LASTEXITCODE
+    if ($portHostExit -eq 3) { Fail "port host ratchet NOT CONFIRMED (a file could not be listed, read or parsed)." }
+    if ($portHostExit -ne 0) { Fail "port host ratchet failed (a file gained a port, host or hub-address literal, or a bad table or baseline)." }
 
     Write-Host "==> glossary ratchet (no new use of an avoided word)..." -ForegroundColor Cyan
     & $python "scripts/glossary_ratchet.py"

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": "app/webapp/manager.py", "counts": {"port-literal": 1}},
+    {"key": "scripts/run_named_tunnel.py", "counts": {"port-literal": 1}},
+    {"key": "scripts/run_webapp.py", "counts": {"port-literal": 1}},
+    {"key": "src/app_config.py", "counts": {"port-literal": 1}},
+    {"key": "src/webapp_config.py", "counts": {"port-literal": 1}},
+    {"key": "tray.bat", "counts": {"port-literal": 1}}
+  ]
+}

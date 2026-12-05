@@ -29,6 +29,7 @@ from typing import Optional, Union
 import numpy as np
 import requests
 
+from . import hub_endpoint
 from .app_config import AppConfig, resolve_iso
 from .disfluency import strip_disfluencies
 from .pooled_http import pooled_request
@@ -39,6 +40,8 @@ from .vocabulary import prompt_for_language
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = 300  # long audio on slow GPUs
+# `HubEndpoint.source` for the hub setup recorded in asr_choice.json.
+SOURCE_SETUP = "setup"
 
 
 class TranscriptionError(Exception):
@@ -88,7 +91,7 @@ class TranscriptionClient:
         # wiring is the supported path.
         self.translate_base_url = (translate_base_url or base_url).rstrip("/")
         # Direct whisper-server URL to retry against when the primary transcribe
-        # endpoint (typically the hub :8000) is *unreachable*. ``None`` disables
+        # endpoint (typically the hub) is *unreachable*. ``None`` disables
         # the fallback — the pre-hub behaviour. See ``build_transcription_client``.
         self.fallback_base_url = fallback_base_url.rstrip("/") if fallback_base_url else None
         self.timeout = timeout
@@ -242,6 +245,23 @@ class TranscriptionClient:
 # ------------------------------------------------------------------- factory
 
 
+def transcribe_hub(config: AppConfig) -> hub_endpoint.HubEndpoint:
+    """The hub that transcription goes to, and where that address came from.
+
+    The vendored resolver's order (saved setting, ``FLEET_LOCAL_LLM_HUB_URL``,
+    ``~/.fleet/endpoints.toml``), then the hub setup recorded for this PC's
+    speech recognition, then the default. A set-but-wrong value comes back with
+    an empty ``url`` and the reason.
+    """
+
+    def unconfigured() -> hub_endpoint.HubEndpoint:
+        if config.asr_hub_url:
+            return hub_endpoint.HubEndpoint(config.asr_hub_url, SOURCE_SETUP)
+        return hub_endpoint.resolve()
+
+    return hub_endpoint.resolve(config.transcribe_base_url, detector_fn=unconfigured)
+
+
 def build_transcription_client(
     config: AppConfig,
     whisper_base_url: str,
@@ -252,14 +272,23 @@ def build_transcription_client(
     The single wiring point every call site (tray, webapp, GUI, CLI) shares so
     the routing can't drift between them:
 
-    - transcription → ``config.transcribe_base_url`` (the hub :8000 → parakeet +
-      the hub's role-failover chain, with observability);
+    - transcription → :func:`transcribe_hub` (the hub → parakeet + its
+      role-failover chain, with observability); when that address is unknown,
+      only the local whisper-server, never some other hub;
     - on a *transport* failure against the hub (its process is down), retry the
       local whisper-server at ``whisper_base_url`` (the :8090 this app owns);
     - translation → ``config.translate_base_url`` (its own proven endpoint).
     """
+    hub = transcribe_hub(config)
+    if hub.url:
+        logger.info(f"📍 transcription hub {hub.url} (from {hub.source})")
+    else:
+        logger.warning(
+            f"⚠️ transcription hub address unknown ({hub.reason}); "
+            f"using the local whisper-server {whisper_base_url}"
+        )
     return TranscriptionClient(
-        config.transcribe_base_url,
+        hub.url or whisper_base_url,
         timeout=timeout,
         translate_base_url=config.translate_base_url,
         fallback_base_url=whisper_base_url,
@@ -290,10 +319,18 @@ def transcription_unavailable_reason(
     only when *both* are down — the same rule the webapp applies. When both
     are down the message names both.
     """
-    if whisper_running or hub_reachable(config.transcribe_base_url):
+    if whisper_running:
+        return None
+    hub = transcribe_hub(config)
+    if not hub.url:
+        return (
+            f"The transcription hub address is unknown ({hub.reason}) "
+            "and the local whisper-server is not running."
+        )
+    if hub_reachable(hub.url):
         return None
     return (
-        f"The transcription hub ({config.transcribe_base_url}) is unreachable "
+        f"The transcription hub ({hub.url}) is unreachable "
         "and the local whisper-server is not running."
     )
 

@@ -7,9 +7,11 @@ Two routes answer it, on both `local-llm-hub` and `local-llm-hub-lite`:
   one still loading its model included.
 
 The hub has a local ASR backend when a model of the first is a ``whisper``
-backend of the second. The hub asked is ``llm_hub_url``, or with none named the
-first of the usual places on this PC that answers as a hub. Anything that stops
-the question being answered is ``unknown``, never "no ASR".
+backend of the second. The hub asked is the one :mod:`src.hub_endpoint` is told
+about (``llm_hub_url``, the environment variable or the machine's endpoints
+file), or with none named the first of its candidate addresses on this PC that
+answers as a hub. Anything that stops the question being answered is
+``unknown``, never "no ASR".
 """
 
 from __future__ import annotations
@@ -25,9 +27,9 @@ from urllib.parse import urlsplit
 # Third-party imports
 import requests
 
-from src import runtime_files
+from src import hub_endpoint, runtime_files
 from src.asr_choice import CHOICE_HUB, CHOICE_OWN, CHOICE_UNKNOWN, FILE_NAME, AsrChoice
-from src.polish import HUB_CANDIDATES, HUB_PROBE_TIMEOUT_S
+from src.polish import HUB_PROBE_TIMEOUT_S
 from src.process_supervisor import is_port_in_use
 
 logger = logging.getLogger(__name__)
@@ -51,19 +53,22 @@ def ask_hub(
     port_held: PortProbe = is_port_in_use,
 ) -> AsrChoice:
     """The ASR choice this PC's hub setup leads to."""
-    url = configured_url.strip().rstrip("/")
-    if url:
-        host = urlsplit(url).hostname
-        if not host:
-            return AsrChoice(CHOICE_UNKNOWN, reason=f"llm_hub_url {url!r} is not a URL with a host")
-        if host not in _LOOPBACK_HOSTS:
-            return AsrChoice(CHOICE_OWN, reason=f"the configured hub {url} is not on this PC")
-        return _ask(url, session)
-    return _ask_usual_places(session, port_held)
+    named = hub_endpoint.configured(saved=configured_url)
+    if named is None:
+        return _ask_usual_places(session, port_held)
+    if not named.url:
+        return AsrChoice(CHOICE_UNKNOWN, reason=named.reason)
+    host = urlsplit(named.url).hostname
+    if not host:
+        return AsrChoice(CHOICE_UNKNOWN, reason=f"the hub address {named.url!r} has no host")
+    if host not in _LOOPBACK_HOSTS:
+        return AsrChoice(CHOICE_OWN, reason=f"the configured hub {named.url} is not on this PC")
+    return _ask(named.url, session)
 
 
 def _ask_usual_places(session: requests.Session, port_held: PortProbe) -> AsrChoice:
-    for url in HUB_CANDIDATES:
+    candidates = hub_endpoint.candidates()
+    for url in candidates:
         parts = urlsplit(url)
         # A closed loopback port can take seconds to refuse on Windows, which
         # would read as a hub that does not answer.
@@ -82,7 +87,7 @@ def _ask_usual_places(session: requests.Session, port_held: PortProbe) -> AsrCho
             return _ask(url, session)
     return AsrChoice(
         CHOICE_OWN,
-        reason=f"no hub is configured and none runs on {' or '.join(HUB_CANDIDATES)}",
+        reason=f"no hub is configured and none runs on {' or '.join(candidates)}",
     )
 
 

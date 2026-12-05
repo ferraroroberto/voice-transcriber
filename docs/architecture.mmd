@@ -78,6 +78,7 @@ flowchart TB
     TRANSCLIENT["transcription_client.py\nHTTP → hub transcribe role,\nlocal whisper fallback"]
     DIAGNOSTICS["diagnostics.py\nlog ring + port-owner introspection"]
     POLISH["polish.py\nlocal-llm-hub client"]
+    HUBENDPOINT["hub_endpoint.py (vendored)\nwhere the hub is on this PC"]
     HUBASR["hub_asr.py\nsetup asks the hub: does it serve\nspeech recognition on this PC"]
     ASRCHOICE["asr_choice.py\nconfig/asr_choice.json: hub | own | unknown"]
     POLISHPROMPTS["polish_prompts.py\nstyle-library loader"]
@@ -170,6 +171,9 @@ flowchart TB
   end
   TASKOSCLIENT -->|POST /api/tasks, loopback = owner| TASKOS
   POLISH -->|POST /v1/messages| LLMHUB
+  POLISH --> HUBENDPOINT
+  TRANSCLIENT --> HUBENDPOINT
+  HUBASR --> HUBENDPOINT
   HUBASR -->|GET /admin/api/roles, /v1/audio/health at setup| LLMHUB
   TRANSCLIENT -->|POST /v1/audio/transcriptions :8000, role| LLMHUB
   TRANSCLIENT -->|translate_base_url, task=translate :8091| LLMHUB
@@ -193,7 +197,7 @@ flowchart TB
   subgraph tests["tests/ — pytest + Playwright e2e"]
     UNITTESTS["test_*.py — src/ + webapp routes + auth"]
     E2E["e2e/ — pytest-playwright SPA smoke\n(Chromium + WebKit/iPhone)"]
-    VERIFYSHIP["scripts/verify-before-ship.ps1\npy_compile -> static/docs/structure/conventions/comment/\ninstruction/doc-refs/dead-code ratchets -> pytest (no smoke)\n-> diff-routed e2e on a disposable instance"]
+    VERIFYSHIP["scripts/verify-before-ship.ps1\npy_compile -> static/docs/structure/conventions/comment/\ninstruction/doc-refs/dead-code/port-host ratchets -> pytest (no smoke)\n-> diff-routed e2e on a disposable instance"]
   end
   VERIFYSHIP --> UNITTESTS
   VERIFYSHIP --> E2E
