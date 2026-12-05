@@ -147,7 +147,7 @@ A held port is not enough to be reused. The app asks the listener who it is (`GE
 Transcription and polish ask the vendored `src/hub_endpoint.py`; no tracked file holds a hub address. A computer whose hub listens somewhere else says so once, in its own `~/.fleet/endpoints.toml` (never committed), and restarts the app:
 
 ```toml
-local_llm_hub = "http://127.0.0.1:8020"
+local_llm_hub = "http://127.0.0.1:<port>"
 ```
 
 The first of these that is set wins:
