@@ -1,4 +1,4 @@
-"""Which LLM hub the app talks to when the machine's config names none.
+"""Which LLM hub the app talks to when nothing names one.
 
 Runs from a config file through `PolishClient`, with only the HTTP session
 faked: `local-llm-hub` listens on :8000, `local-llm-hub-lite` on :8020.
@@ -15,16 +15,23 @@ from unittest.mock import MagicMock
 import pytest
 import requests
 
+from src import hub_endpoint
 from src.polish import PolishClient, PolishError
 from src.webapp_config import SAMPLE_CONFIG_PATH, load_webapp_config, save_webapp_config
 
 FULL = "http://127.0.0.1:8000"
 LITE = "http://127.0.0.1:8020"
 _MODELS = {"object": "list", "data": [{"id": "some-model"}]}
+_HEALTHY = {"ok": True, "service": "local-llm-hub"}
+
+
+@pytest.fixture(autouse=True)
+def _detection_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(hub_endpoint.ENV_DETECT)
 
 
 class _Machine:
-    """What answers on this fake PC: base URL -> `/v1/models` body."""
+    """What answers on this fake PC: base URL -> its body, a hub's or not."""
 
     def __init__(self, listeners: Dict[str, object]) -> None:
         self.listeners = listeners
@@ -32,7 +39,7 @@ class _Machine:
         self.posted: List[str] = []
 
     def get(self, url: str, timeout: float) -> MagicMock:
-        base = url.removesuffix("/v1/models")
+        base = url.removesuffix("/v1/models").removesuffix("/healthz")
         self.asked.append(base)
         if base not in self.listeners:
             raise requests.ConnectionError("refused")
@@ -41,7 +48,7 @@ class _Machine:
         if isinstance(body, Exception):
             response.json.side_effect = body
         else:
-            response.json.return_value = body
+            response.json.return_value = _HEALTHY if body is _MODELS and url.endswith("/healthz") else body
         return response
 
     def post(self, url: str, **_: object) -> MagicMock:
@@ -97,7 +104,7 @@ def test_unset_url_prefers_8000_when_both_answer(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "body", [ValueError("not JSON"), {"status": "ok"}, ["a"]], ids=["html", "no-model-list", "not-an-object"]
+    "body", [ValueError("not JSON"), {"status": "ok"}, ["a"]], ids=["html", "other-service", "not-an-object"]
 )
 def test_a_listener_that_is_not_a_hub_is_passed_over(tmp_path, body):
     machine = _Machine({FULL: body, LITE: _MODELS})
@@ -123,7 +130,7 @@ def test_no_hub_at_all_sends_the_transcript_nowhere(tmp_path):
     machine = _Machine({})
     client = _client(tmp_path, {}, machine)
 
-    with pytest.raises(PolishError, match="no LLM hub answers"):
+    with pytest.raises(PolishError, match="no hub found on this machine"):
         client.polish("dirty", model="m")
     assert machine.posted == []
 

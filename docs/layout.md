@@ -13,7 +13,8 @@ voice-transcriber/
 │   ├── recorder.py                # sounddevice capture
 │   ├── transcription_client.py    # HTTP → whisper server
 │   ├── diagnostics.py             # log ring + port-owner introspection
-│   ├── polish.py                  # local-llm-hub client (system-prompt-driven polish); finds the hub when none is configured
+│   ├── polish.py                  # local-llm-hub client (system-prompt-driven polish)
+│   ├── hub_endpoint.py            # vendored: where the local LLM hub is (saved setting, variable, ~/.fleet/endpoints.toml, detection, default)
 │   ├── hub_asr.py                 # setup's question to the hub: does it serve speech recognition on this PC
 │   ├── asr_choice.py              # the recorded answer (config/asr_choice.json); stdlib-only, also the checklist probe
 │   ├── asset_check.py             # refuses a missing, empty or corrupt download before the fetch scripts open it
@@ -141,6 +142,7 @@ voice-transcriber/
 │   ├── docs_ratchet.py            # vendored docs ratchet (README size, history markers in README/docs)
 │   ├── docs_ratchet_gate.py       # the gate's wrapper around it: exit 3 (the docs could not be read) fails
 │   ├── structure_ratchet.py       # vendored structure ratchet (file size, function length, flat dirs, src→app imports, root layout)
+│   ├── port_host_ratchet.py       # vendored port-host ratchet (port, LAN host and hub-address literals)
 │   ├── conventions_ratchet.py     # vendored conventions ratchet (no-window, logging-not-print, no-drive-path, password-input-vendored)
 │   ├── conventions_ratchet_gate.py # the gate's wrapper around it: exit 3 (a file could not be parsed) fails
 │   ├── comment_ratchet.py         # vendored comment ratchet (issue references in product-code comments)

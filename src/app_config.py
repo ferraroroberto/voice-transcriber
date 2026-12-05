@@ -108,15 +108,19 @@ class AppConfig:
     # Push-to-talk threshold: hold the hotkey ≥ this many ms and release
     # ends the take. Anything shorter is treated as a tap (toggle).
     ptt_threshold_ms: int = 600
-    # Primary transcription endpoint. Defaults to the local-llm-hub on :8000,
-    # which resolves the `roles.audio.transcribe` chain — parakeet (Mac ANE)
-    # primary with an automatic whisper failover — and records the request in
-    # the hub's observability ring. No `model` field is sent, so the hub applies
-    # the role rather than a concrete model. When the hub process itself is
-    # unreachable, the client falls back to the local whisper-server the app
+    # A saved address for the primary transcription endpoint; empty means this
+    # computer's local-llm-hub (`transcription_client.transcribe_hub` says
+    # which). The hub resolves the `roles.audio.transcribe` chain — parakeet
+    # (Mac ANE) primary with an automatic whisper failover — and records the
+    # request in its observability ring. No `model` field is sent, so the hub
+    # applies the role rather than a concrete model. When the hub process itself
+    # is unreachable, the client falls back to the local whisper-server the app
     # already owns (see `build_transcription_client`), so dictation is never
     # worse than the pre-hub direct-:8090 path.
-    transcribe_base_url: str = "http://127.0.0.1:8000"
+    transcribe_base_url: str = ""
+    # The hub setup recorded as serving this PC's speech recognition, read from
+    # asr_choice.json; ranks below a saved or machine-wide address.
+    asr_hub_url: str = ""
     # Translation server URL — a second whisper-server instance loaded with
     # a translate-capable model (e.g. ggml-medium.bin). When the translate
     # toggle is on, requests route here instead of the primary turbo server.
@@ -210,8 +214,7 @@ def _caster_for(default: Any) -> Callable[[Any], Any]:
 def load_app_config(path: Optional[Path] = None) -> AppConfig:
     """Load `config/config.json` from next to this file (or an override).
 
-    When the ``asr_choice.json`` beside it records the hub's ASR, that hub is
-    the transcription endpoint.
+    ``asr_hub_url`` comes from the ``asr_choice.json`` beside it.
     """
     if path is None:
         path = Path(__file__).resolve().parent.parent / "config" / "config.json"
@@ -243,8 +246,7 @@ def load_app_config(path: Optional[Path] = None) -> AppConfig:
 
 def _with_asr_choice(config: AppConfig, config_dir: Path) -> AppConfig:
     choice = load_asr_choice(config_dir / ASR_CHOICE_FILE)
-    if choice is not None and choice.hub_asr_url:
-        config.transcribe_base_url = choice.hub_asr_url
+    config.asr_hub_url = choice.hub_asr_url if choice is not None else ""
     return config
 
 

@@ -15,7 +15,7 @@
   ],
   "_comment_polish_prompts": "polish_prompt_default picks one of the entries in config/polish_prompts.json (committed). Add new entries there to expose more polish styles in the webapp + tk window — no code change needed.",
   "polish_prompt_default": "filler-words",
-  "_comment_llm_hub": "llm_hub_url is the hub that polishes transcripts. Empty means auto-detect: the app looks for a hub on this PC, :8000 then :8020. A value always wins and is the only hub used.",
+  "_comment_llm_hub": "llm_hub_url is the hub that polishes transcripts. Empty means the computer's answer: FLEET_LOCAL_LLM_HUB_URL, else local_llm_hub in ~/.fleet/endpoints.toml, else the hub detected on this PC. A value always wins and is the only hub used.",
   "llm_hub_url": "",
   "_comment_retention": "history_retention_days is how long the audio is kept; transcript_retention_days is how long transcript text and meta.json are kept (never shorter than the audio window).",
   "history_retention_days": 30,

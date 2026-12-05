@@ -21,7 +21,7 @@ Transcription goes to [local-llm-hub](https://github.com/ferraroroberto/local-ll
 |---|---|---|
 | `8443` | The web app | This app's own. `webapp.port` in `config\config.json` changes it. Listens on every network interface |
 | `8090` | Speech recognition | Shared with the hub. Set in `config\whisper_server.yaml` |
-| `8000` | local-llm-hub | Not this app's. `transcribe_base_url` in `config\config.json` |
+| `8000` | local-llm-hub | Not this app's. Another address goes in `~/.fleet/endpoints.toml` ([where the hub is](configuration.md#where-the-hub-is)) |
 | `8091` | Translation | The hub's. `translate_base_url` in `config\config.json` ([translation](polish-and-translation.md#translation)) |
 
 With no `auth_token`, every caller that reaches `8443` is let in; with one, only this PC skips it ([remote access](remote-access.md)).

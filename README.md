@@ -3,8 +3,8 @@
 Local, fast, always-on voice-to-text. Audio goes to the local-llm-hub
 first (parakeet with a whisper failover); a bundled
 [`whisper.cpp`](https://github.com/ggerganov/whisper.cpp) server is the
-fallback when the hub is unreachable (see `transcribe_base_url` in
-[configuration](docs/configuration.md)). Setup asks a hub on this PC whether it
+fallback when the hub is unreachable (see
+[where the hub is](docs/configuration.md#where-the-hub-is)). Setup asks a hub on this PC whether it
 serves speech recognition, and when it does the app starts no whisper.cpp of
 its own ([the ASR choice](docs/configuration.md#the-asr-choice-setup-records)).
 Designed as a drop-in WhisperFlow replacement: tray-resident app, global

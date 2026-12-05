@@ -29,7 +29,7 @@ translate mode by design.
 
 ## Polish models
 
-Polish goes to the hub set by `llm_hub_url` in `config/webapp_config.json`. Empty means auto-detect, and it is what the sample ships, so a new install finds its own hub: the app looks on this PC for `local-llm-hub` on `:8000`, then `local-llm-hub-lite` on `:8020`, taking the first whose `GET /v1/models` returns a model list. It looks again after that hub stops answering. An absent key is auto-detect too. A value always wins: it is the only hub used, even while that hub is down. `setup.bat` never changes an existing value, so a config that already names a hub keeps it; set `""` there to switch to auto-detect. This setting covers polish only: transcription goes to `transcribe_base_url` ([configuration](configuration.md)).
+Polish goes to the hub set by `llm_hub_url` in `config/webapp_config.json`. Empty, which is what the sample ships, leaves it to the computer: `FLEET_LOCAL_LLM_HUB_URL`, else `local_llm_hub` in `~/.fleet/endpoints.toml`, else the hub detected on this PC, `:8000` then `:8020`, taking the first whose `GET /healthz` answers as a hub. A detected hub is looked for again after it stops answering. An absent key is the same as empty. A named address wins: it is the only hub used, even while that hub is down. `setup.bat` never changes an existing value, so a config that already names a hub keeps it; set `""` there to leave it to the computer. Transcription asks the same resolver with its own saved value ([where the hub is](configuration.md#where-the-hub-is)).
 
 Defaults to `gemini_flash` — the local-llm-hub alias for Google's
 Gemini Flash, routed via the `gemini` CLI on a Google AI Pro

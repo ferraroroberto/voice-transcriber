@@ -11,9 +11,10 @@ for the Google AI Pro path. When Anthropic or Google ship a new
 version, only the hub's `display_name` needs updating — these aliases
 stay the same.
 
-`llm_hub_url` in `config/webapp_config.json` names the hub, local or remote,
-and a named hub is the only one used. With none named, the client looks for
-one on this PC: `local-llm-hub` on :8000, then `local-llm-hub-lite` on :8020.
+Where the hub is comes from :mod:`src.hub_endpoint`: `llm_hub_url` in
+`config/webapp_config.json`, else `FLEET_LOCAL_LLM_HUB_URL`, else
+`~/.fleet/endpoints.toml` -- an address named any of these ways is the only one
+used -- else the hub detected on this PC.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from typing import Optional
 # Third-party imports
 import requests
 
+from . import hub_endpoint
 from .polish_prompts import FILLER_WORDS_SYSTEM_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -42,8 +44,6 @@ _OPEN_THINK_RE = re.compile(r"<think\b[^>]*>", re.IGNORECASE)
 POLISH_SYSTEM_PROMPT = FILLER_WORDS_SYSTEM_PROMPT
 
 DEFAULT_TIMEOUT = 120.0
-# Where a hub on this PC listens, in the order they are asked.
-HUB_CANDIDATES = ("http://127.0.0.1:8000", "http://127.0.0.1:8020")
 # `GET /v1/models` only lists the registry, so a hub that is up answers well inside this.
 HUB_PROBE_TIMEOUT_S = 2.0
 # Reasoning models (qwen3.5-*, glm) emit a <think>...</think> chain before
@@ -75,53 +75,53 @@ class PolishClient:
         base_url: str = "",
         timeout: float = DEFAULT_TIMEOUT,
     ) -> None:
-        # Empty means "no hub named": one is looked for when first needed.
-        self._configured = base_url.rstrip("/")
-        self._found = ""
+        # The saved setting; empty leaves the address to the hub resolver.
+        self._saved = base_url
         self.timeout = timeout
         self._session = requests.Session()
+        self._detector = hub_endpoint.Detector(hub_endpoint.candidates(), fetch=self._fetch_healthz)
 
     @property
     def base_url(self) -> str:
-        """The named hub, else the one found, else the first place looked."""
-        return self._configured or self._found or HUB_CANDIDATES[0]
+        """The named hub, else the one last detected; empty when unknown. Never blocks."""
+        return hub_endpoint.resolve(self._saved, detector_fn=self._last_detected).url
 
     def close(self) -> None:
         self._session.close()
 
     def is_reachable(self) -> bool:
         """Quick liveness check — the hub answers `GET /v1/models` on success."""
-        if not (self._configured or self._found):
-            return self._find_hub()
-        try:
-            r = self._session.get(self.base_url + "/v1/models", timeout=HUB_PROBE_TIMEOUT_S)
-        except requests.RequestException:
-            r = None
-        if r is not None and r.status_code == 200:
-            return True
-        if self._configured:
+        hub = self._hub()
+        if not hub.url:
             return False
-        self._found = ""
-        return self._find_hub()
+        if self._answers(hub.url):
+            return True
+        if hub.source != hub_endpoint.SOURCE_DETECTED:
+            return False
+        # A detected hub that went away: another may be listening.
+        self._detector.reset()
+        return bool(self._hub().url)
 
-    def _find_hub(self) -> bool:
-        """Keep the first candidate that answers as a hub; False when none does.
+    def _hub(self) -> hub_endpoint.HubEndpoint:
+        return hub_endpoint.resolve(self._saved, detect=True, detector_fn=self._detector.detect)
 
-        Any program can hold a port, so a 200 is not enough: the answer must be
-        a model list before a transcript is ever sent there.
-        """
-        for url in HUB_CANDIDATES:
-            try:
-                response = self._session.get(url + "/v1/models", timeout=HUB_PROBE_TIMEOUT_S)
-                body = response.json() if response.status_code == 200 else None
-            except (requests.RequestException, ValueError) as exc:
-                logger.debug(f"no hub at {url}: {exc}")
-                continue
-            if isinstance(body, dict) and isinstance(body.get("data"), list):
-                logger.info(f"🔎 llm_hub_url not set; using the hub at {url}")
-                self._found = url
-                return True
-        return False
+    def _last_detected(self) -> hub_endpoint.HubEndpoint:
+        found, _fresh = self._detector.cached()
+        return found or hub_endpoint.HubEndpoint("", hub_endpoint.SOURCE_UNKNOWN, "not looked for yet")
+
+    def _answers(self, url: str) -> bool:
+        try:
+            return self._session.get(url + "/v1/models", timeout=HUB_PROBE_TIMEOUT_S).status_code == 200
+        except requests.RequestException:
+            return False
+
+    def _fetch_healthz(self, url: str, timeout: float) -> tuple[int, object]:
+        """The detector's probe over this client's session; raises ``OSError`` on no answer."""
+        response = self._session.get(url, timeout=timeout)
+        try:
+            return response.status_code, response.json()
+        except ValueError:
+            return response.status_code, None
 
     def polish(
         self,
@@ -140,14 +140,19 @@ class PolishClient:
         if not text.strip():
             raise PolishError("nothing to polish (empty text)")
 
-        if not (self._configured or self._found or self._find_hub()):
+        # Someone is waiting on this call: a cached "no hub" is looked for again.
+        last, _fresh = self._detector.cached()
+        if last is not None and not last.url:
+            self._detector.reset()
+        hub = self._hub()
+        if not hub.url:
             raise PolishError(
-                f"no LLM hub answers on {' or '.join(HUB_CANDIDATES)}; start one, "
+                f"no LLM hub to polish with ({hub.reason}); start one, "
                 "or set llm_hub_url in config/webapp_config.json"
             )
 
         system_prompt = system if (system and system.strip()) else POLISH_SYSTEM_PROMPT
-        url = self.base_url + "/v1/messages"
+        url = hub.url + "/v1/messages"
         payload = {
             "model": model,
             "max_tokens": max_tokens,
@@ -169,9 +174,9 @@ class PolishClient:
                 headers={"Content-Type": "application/json"},
             )
         except requests.RequestException as exc:
-            # A found hub that stopped answering is looked for again next time.
+            # A detected hub that stopped answering is looked for again next time.
             if isinstance(exc, requests.ConnectionError):
-                self._found = ""
+                self._detector.reset()
             raise PolishError(
                 f"could not reach LLM hub at {url}: {exc}"
             ) from exc

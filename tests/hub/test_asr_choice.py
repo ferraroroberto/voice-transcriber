@@ -33,6 +33,7 @@ from src.asr_choice import (
 )
 from src.hub_asr import record_asr_choice
 from src.no_window import NO_WINDOW
+from src.transcription_client import transcribe_hub
 from src.whisper_server import HUB_ASR_ELSEWHERE, HUB_ASR_WAITING, WhisperServerManager
 from src.whisper_server import manager as manager_module
 
@@ -258,13 +259,13 @@ def test_every_other_choice_starts_whisper_cpp(tmp_path, choice):
 
 def test_the_hub_choice_sends_transcription_to_that_hub(tmp_path):
     shutil.copy(REPO_ROOT / "config" / "config.json", tmp_path / "config.json")
-    shipped = load_app_config(tmp_path / "config.json").transcribe_base_url
+    shipped = transcribe_hub(load_app_config(tmp_path / "config.json")).url
 
     _record(tmp_path, _Hub())
-    assert load_app_config(tmp_path / "config.json").transcribe_base_url == LITE
+    assert transcribe_hub(load_app_config(tmp_path / "config.json")).url == LITE
 
     _record(tmp_path, _Hub(roles=requests.ConnectionError("refused")), LITE)
-    assert load_app_config(tmp_path / "config.json").transcribe_base_url == shipped
+    assert transcribe_hub(load_app_config(tmp_path / "config.json")).url == shipped
 
 
 @pytest.mark.parametrize(

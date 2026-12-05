@@ -214,8 +214,8 @@ class TestLoadAppConfig:
 # ---------------------------------------------------------------------------
 
 class TestTranscribeBaseUrl:
-    def test_defaults_to_hub(self):
-        assert AppConfig().transcribe_base_url == "http://127.0.0.1:8000"
+    def test_no_address_is_saved_by_default(self):
+        assert AppConfig().transcribe_base_url == ""
 
     def test_loads_from_json(self, tmp_path):
         target = tmp_path / "c.json"
@@ -225,7 +225,7 @@ class TestTranscribeBaseUrl:
         )
         assert load_app_config(target).transcribe_base_url == "http://elsewhere:9000"
 
-    def test_absent_key_falls_back_to_default(self, tmp_path):
+    def test_absent_key_saves_no_address(self, tmp_path):
         target = tmp_path / "c.json"
         target.write_text(json.dumps({"language": "english"}), encoding="utf-8")
-        assert load_app_config(target).transcribe_base_url == "http://127.0.0.1:8000"
+        assert load_app_config(target).transcribe_base_url == ""
