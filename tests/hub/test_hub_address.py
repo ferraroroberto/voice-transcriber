@@ -15,8 +15,8 @@ import requests
 
 from src import transcription_client as tx
 from src.app_config import load_app_config
-from src.hub_asr import ask_hub
 from src.asr_choice import CHOICE_OWN, CHOICE_UNKNOWN
+from src.hub_asr import ask_hub
 from src.polish import PolishClient, PolishError
 from src.webapp_config import SAMPLE_CONFIG_PATH, load_webapp_config
 
