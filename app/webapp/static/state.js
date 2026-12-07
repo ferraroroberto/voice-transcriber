@@ -83,6 +83,7 @@ export const els = {
   gainBoostDb:      document.getElementById('gainBoostDb'),
   taskOsToggle:            document.getElementById('taskOsToggle'),
   vadAutoStopToggle:       document.getElementById('vadAutoStopToggle'),
+  liveTranscriptionToggle: document.getElementById('liveTranscriptionToggle'),
   autoStopSilence:  document.getElementById('autoStopSilence'),
   retentionDays:    document.getElementById('retentionDays'),
   buildInfo:        document.getElementById('buildInfo'),

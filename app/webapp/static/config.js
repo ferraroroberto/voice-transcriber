@@ -125,6 +125,11 @@ const SETTINGS = [
     show: (v) => setSwitch(els.gainBoostToggle, !!v), read: () => isOn(els.gainBoostToggle) },
   { key: 'gain_boost_db', el: () => els.gainBoostDb, event: 'change',
     show: (v) => { els.gainBoostDb.value = v ?? 12; }, read: () => asNumber(els.gainBoostDb, parseFloat) },
+  // Saved server-side as partial_interval_seconds (0 = off); read at the
+  // start of each take, so a change mid-take applies from the next one.
+  { key: 'rolling_transcription_enabled', el: () => els.liveTranscriptionToggle, event: 'click',
+    show: (v) => setSwitch(els.liveTranscriptionToggle, v !== false),
+    read: () => isOn(els.liveTranscriptionToggle) },
   { key: 'vad_auto_stop_enabled', el: () => els.vadAutoStopToggle, event: 'click',
     show: (v) => setSwitch(els.vadAutoStopToggle, !!v), read: () => isOn(els.vadAutoStopToggle) },
   // Shown in seconds ("1.5 s"), stored in milliseconds.

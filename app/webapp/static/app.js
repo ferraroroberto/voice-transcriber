@@ -234,6 +234,7 @@ function bindSwitches() {
   flipOnTap(els.translateToggle, renderRecordHeadLine);
   flipOnTap(els.gainBoostToggle);
   flipOnTap(els.vadAutoStopToggle);
+  flipOnTap(els.liveTranscriptionToggle);
   flipOnTap(els.taskOsToggle);
   flipOnTap(els.forceBuiltinMic, releaseCachedStream);
   // Persisted settings save as they change; registered after the

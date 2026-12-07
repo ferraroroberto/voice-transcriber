@@ -291,11 +291,26 @@ def config_to_client_dict(cfg: WebappConfig) -> Dict[str, Any]:
     other again — adding a client-visible knob is a dataclass-field edit,
     not a fifth hand-written dict.
     """
-    return {
+    data = {
         f.name: _field_value(cfg, f.name)
         for f in fields(WebappConfig)
         if f.name not in CLIENT_HIDDEN_FIELDS
     }
+    # The Settings switch reads this derived flag; the interval stays the
+    # stored source of truth (see rolling_interval_for).
+    data["rolling_transcription_enabled"] = cfg.partial_interval_seconds > 0
+    return data
+
+
+def rolling_interval_for(enabled: bool, current: float) -> float:
+    """The ``partial_interval_seconds`` to store for the Live transcription switch.
+
+    Off stores 0, which disables the partial worker. On keeps an interval that
+    is already positive and otherwise restores the default.
+    """
+    if not enabled:
+        return 0.0
+    return current if current > 0 else DEFAULT_PARTIAL_INTERVAL_SECONDS
 
 
 def text_retention_days(cfg: WebappConfig) -> int:

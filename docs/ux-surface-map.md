@@ -515,8 +515,10 @@ flowchart LR
   - Translate to English, a switch
   - Microphone, a select
   - Prefer the built-in mic, a switch
+  - Live transcription, a switch
 - **Does:**
   - Language and Translate apply to the next take and are not saved
+  - Live transcription saves and applies from the next take: on shows partial text while recording, off transcribes the whole take once at Stop
   - Microphone and Prefer the built-in mic save and drop the cached mic stream, so the next take re-opens the input
 - **States:** Microphone lists System default plus every input the browser names
 - **Why:** Language and Translate are per-session choices, so a different dictation language never sticks.

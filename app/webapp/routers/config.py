@@ -23,7 +23,12 @@ from src.app_config import resolve_iso
 from src.ffmpeg_tool import FFMPEG_INSTALL_COMMAND, find_ffmpeg
 from src.polish_prompts import load_polish_prompts
 from src.probe_cache import ProbeCache
-from src.webapp_config import WebappConfig, config_to_client_dict, update_webapp_config
+from src.webapp_config import (
+    WebappConfig,
+    config_to_client_dict,
+    rolling_interval_for,
+    update_webapp_config,
+)
 
 router = APIRouter()
 
@@ -45,9 +50,6 @@ async def get_config(request: Request) -> Dict[str, Any]:
                 }
                 for p in prompts
             ],
-            # Latency-collapse knob exposed read-only to the client so
-            # the JS can decide whether to subscribe to SSE partials.
-            "rolling_transcription_enabled": cfg.partial_interval_seconds > 0,
             # Languages exposed in the picker — narrowed by
             # AppConfig.enabled_languages when set, otherwise the full
             # 99-language Whisper list. Sorted alphabetically by label so
@@ -81,6 +83,14 @@ async def patch_config(request: Request) -> Dict[str, Any]:
         "task_os_enabled",
     }
     patch = {k: v for k, v in body.items() if k in allowed}
+    if "rolling_transcription_enabled" in body:
+        enabled = body["rolling_transcription_enabled"]
+        if not isinstance(enabled, bool):
+            raise HTTPException(
+                status_code=400, detail="rolling_transcription_enabled must be true or false",
+            )
+        current = current_webapp_config(request.app).partial_interval_seconds
+        patch["partial_interval_seconds"] = rolling_interval_for(enabled, current)
     try:
         new_cfg = update_webapp_config(**patch)
     except ValueError as exc:
