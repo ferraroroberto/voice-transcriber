@@ -199,11 +199,15 @@ replaced wholesale with the canonical version (whisper is a
 sliding-context model, so consecutive passes can disagree on earlier
 words as the take grows; the *final* pass wins).
 
-Config knobs in `config/webapp_config.json`:
+The **Live transcription** switch in **Settings › Dictation** turns this
+on or off. Off suits a slower PC: no partial passes run while you talk,
+and Stop transcribes the whole take once. The switch applies from the
+next take, and it is saved as `partial_interval_seconds` in
+`config/webapp_config.json`:
 
 - `partial_interval_seconds` — how often to re-run whisper while you
-  talk (default `2.0`; set to `0` to disable rolling transcription
-  entirely and fall back to the one-shot-on-stop behaviour).
+  talk (default `2.0`; `0` disables rolling transcription and falls
+  back to the one-shot-on-stop behaviour).
 
 ### Auto-stop on silence
 

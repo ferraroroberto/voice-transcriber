@@ -180,8 +180,10 @@ headers, so a remote consumer passes the token in the query string:
 `GET /api/sessions/{id}/events?token=<token>`. Same-host consumers need
 nothing.
 
-Disable rolling transcription entirely by setting
-`partial_interval_seconds: 0` in `config/webapp_config.json` — then no
+Disable rolling transcription entirely with the Settings › Dictation ›
+Live transcription switch (`POST /api/config` with
+`{"rolling_transcription_enabled": false}`, saved as
+`partial_interval_seconds: 0` in `config/webapp_config.json`) — then no
 `partial` events fire and you rely on `/finish` alone.
 
 ---

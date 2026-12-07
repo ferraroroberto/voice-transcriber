@@ -166,6 +166,7 @@ still covers the same logic via the parity port in
 | `tests\webapp\test_webapp_api_usage.py` | The vendored usage log mounted in the webapp — events land in the app's own usage SQLite file behind the bearer-token gate |
 | `tests\webapp\test_webapp_compression.py` | The stream-safe gzip middleware wiring — it's the outermost layer, and the session SSE feed still delivers its first chunk at once |
 | `tests\webapp\test_webapp_finish_partial.py` | `POST /api/sessions/{id}/finish`'s rolling-partial shortcut — serves the worker's last partial instead of a final whisper pass, plus the served-by stamp it leaves; a translate or different-language request falls through to the real transcription path |
+| `tests\webapp\test_webapp_live_transcription.py` | The Settings Live transcription switch — saved as `partial_interval_seconds` (0 = off) and reported as `rolling_transcription_enabled`; off runs no partial worker loop and Stop transcribes the whole file; a mid-take flip leaves that take's worker alone |
 | `tests\webapp\test_webapp_pcm_wav_no_ffmpeg.py` | A closed or open-ended 16 kHz mono PCM WAV take (upload, or streamed chunks then finish) transcribes with ffmpeg absent; a webm take still returns 503 |
 | `tests\test_orphan_css.py` | Every class a first-party `styles*.css` selector names is used by the static HTML/JS or the Python emitting markup (an orphaned rule fails) |
 | `tests\test_static_app_js.py` | `polishModelLabel` parity + source pins across the static/ JS module graph |
