@@ -121,6 +121,15 @@ class TestTranscribeWavBytes:
         url = fake.post.call_args.args[0]
         assert url == "http://server:8090/v1/audio/transcriptions"
 
+    def test_names_the_transcribe_feature_to_the_hub(self, mocker):
+        c = TranscriptionClient("http://server:8090")
+        fake = mocker.patch.object(c, "_session")
+        fake.post.return_value = _ok_response("hi")
+        c.transcribe_wav_bytes(b"WAV_BYTES")
+        assert fake.post.call_args.kwargs["headers"] == {
+            "X-Client-Id": "voice-transcriber/transcribe"
+        }
+
     def test_language_resolves_human_name_to_iso(self, mocker):
         c = TranscriptionClient("http://server:8090")
         fake = mocker.patch.object(c, "_session")
