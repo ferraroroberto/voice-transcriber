@@ -77,7 +77,9 @@ class TestIsReachable:
         fake_session.get.return_value = MagicMock(status_code=200)
         assert client.is_reachable() is True
         fake_session.get.assert_called_once_with(
-            "http://hub:8000/v1/models", timeout=2.0
+            "http://hub:8000/v1/models",
+            headers={"X-Client-Id": "voice-transcriber/hub-probe"},
+            timeout=2.0,
         )
 
     def test_returns_false_on_non_200(self, mocker):
@@ -116,6 +118,15 @@ class TestPolishHappyPath:
         result = client.polish("dirty input", model="gemini_flash")
         assert result.polished_text == "clean output"
         assert result.model == "gemini_flash"
+
+    def test_names_the_polish_feature_to_the_hub(self, mocker):
+        client = PolishClient(base_url="http://hub:8000")
+        fake_session = mocker.patch.object(client, "_session")
+        fake_session.post.return_value = self._ok_response()
+        client.polish("x", model="gemini_flash")
+        headers = fake_session.post.call_args.kwargs["headers"]
+        assert headers["X-Client-Id"] == "voice-transcriber/polish"
+        assert headers["Content-Type"] == "application/json"
 
     def test_wraps_text_in_transcript_tags(self, mocker):
         client = PolishClient(base_url="http://hub:8000")

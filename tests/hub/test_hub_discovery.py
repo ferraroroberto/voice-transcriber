@@ -38,7 +38,7 @@ class _Machine:
         self.asked: List[str] = []
         self.posted: List[str] = []
 
-    def get(self, url: str, timeout: float) -> MagicMock:
+    def get(self, url: str, timeout: float, headers: object = None) -> MagicMock:
         base = url.removesuffix("/v1/models").removesuffix("/healthz")
         self.asked.append(base)
         if base not in self.listeners:

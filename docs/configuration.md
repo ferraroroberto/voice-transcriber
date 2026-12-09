@@ -144,7 +144,7 @@ A held port is not enough to be reused. The app asks the listener who it is (`GE
 
 ### Where the hub is
 
-Transcription and polish ask the vendored `src/hub_endpoint.py`; no tracked file holds a hub address. A computer whose hub listens somewhere else says so once, in its own `~/.fleet/endpoints.toml` (never committed), and restarts the app:
+Transcription and polish ask the vendored `src/hub_endpoint.py`; no tracked file holds a hub address. Every request to the hub carries `X-Client-Id: voice-transcriber/<feature>` (`polish`, `transcribe` or `hub-probe`, built in `src/hub_client_id.py`), so the hub can say which feature sent it. A computer whose hub listens somewhere else says so once, in its own `~/.fleet/endpoints.toml` (never committed), and restarts the app:
 
 ```toml
 local_llm_hub = "http://127.0.0.1:<port>"

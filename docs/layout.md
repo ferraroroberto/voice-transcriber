@@ -15,6 +15,7 @@ voice-transcriber/
 │   ├── diagnostics.py             # log ring + port-owner introspection
 │   ├── polish.py                  # local-llm-hub client (system-prompt-driven polish)
 │   ├── hub_endpoint.py            # vendored: where the local LLM hub is (saved setting, variable, ~/.fleet/endpoints.toml, detection, default)
+│   ├── hub_client_id.py           # the X-Client-Id header every hub request carries, one id per feature
 │   ├── hub_asr.py                 # setup's question to the hub: does it serve speech recognition on this PC
 │   ├── asr_choice.py              # the recorded answer (config/asr_choice.json); stdlib-only, also the checklist probe
 │   ├── asset_check.py             # refuses a missing, empty or corrupt download before the fetch scripts open it

@@ -29,6 +29,7 @@ import requests
 
 from src import hub_endpoint, runtime_files
 from src.asr_choice import CHOICE_HUB, CHOICE_OWN, CHOICE_UNKNOWN, FILE_NAME, AsrChoice
+from src.hub_client_id import FEATURE_HUB_PROBE, client_id_headers
 from src.polish import HUB_PROBE_TIMEOUT_S
 from src.process_supervisor import is_port_in_use
 
@@ -75,7 +76,11 @@ def _ask_usual_places(session: requests.Session, port_held: PortProbe) -> AsrCho
         if not port_held(parts.hostname or "", parts.port or 80):
             continue
         try:
-            response = session.get(url + "/v1/models", timeout=HUB_PROBE_TIMEOUT_S)
+            response = session.get(
+                url + "/v1/models",
+                headers=client_id_headers(FEATURE_HUB_PROBE),
+                timeout=HUB_PROBE_TIMEOUT_S,
+            )
         except requests.RequestException as exc:
             return AsrChoice(
                 CHOICE_UNKNOWN,
@@ -161,7 +166,7 @@ def _get_json(
     timeout: float = HUB_PROBE_TIMEOUT_S,
 ) -> Dict[str, Any]:
     try:
-        response = session.get(url + path, timeout=timeout)
+        response = session.get(url + path, headers=client_id_headers(FEATURE_HUB_PROBE), timeout=timeout)
     except requests.RequestException as exc:
         raise _NoAnswer(f"no answer to GET {path} ({type(exc).__name__})") from exc
     if response.status_code not in statuses:

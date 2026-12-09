@@ -32,6 +32,7 @@ import requests
 from . import hub_endpoint
 from .app_config import AppConfig, resolve_iso
 from .disfluency import strip_disfluencies
+from .hub_client_id import FEATURE_HUB_PROBE, FEATURE_TRANSCRIBE, client_id_headers
 from .pooled_http import pooled_request
 from .snippets import apply_snippets
 from .speaker_label import strip_speaker_label
@@ -174,7 +175,13 @@ class TranscriptionClient:
             f"{', vocab=' + str(prompt.count(',') + 1) + ' terms' if prompt else ''})"
         )
         try:
-            response = self._session.post(url, data=data, files=files, timeout=self.timeout)
+            response = self._session.post(
+                url,
+                data=data,
+                files=files,
+                headers=client_id_headers(FEATURE_TRANSCRIBE),
+                timeout=self.timeout,
+            )
         except requests.RequestException as e:
             raise _Unreachable(url, e) from e
 
@@ -303,7 +310,12 @@ def hub_reachable(base_url: str, timeout: float = 2.0) -> bool:
     means the hub is the one that will serve the request.
     """
     try:
-        pooled_request("GET", base_url.rstrip("/") + "/v1/models", timeout=timeout)
+        pooled_request(
+            "GET",
+            base_url.rstrip("/") + "/v1/models",
+            headers=client_id_headers(FEATURE_HUB_PROBE),
+            timeout=timeout,
+        )
         return True
     except requests.RequestException:
         return False

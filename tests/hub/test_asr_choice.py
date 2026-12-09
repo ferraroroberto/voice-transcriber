@@ -66,9 +66,11 @@ class _Hub:
             ),
         }
         self.asked: List[str] = []
+        self.client_ids: List[object] = []
 
-    def get(self, url: str, timeout: float) -> MagicMock:
+    def get(self, url: str, timeout: float, headers: Optional[Dict[str, str]] = None) -> MagicMock:
         self.asked.append(url)
+        self.client_ids.append((headers or {}).get("X-Client-Id"))
         answer = self.answers.get(url, (404, {}))
         if isinstance(answer, Exception):
             raise answer
@@ -117,6 +119,14 @@ def test_a_local_asr_backend_records_the_hub(tmp_path, hub):
     choice = _record(tmp_path, hub)
 
     assert (choice.choice, choice.hub_url, choice.asr_port) == (CHOICE_HUB, LITE, 8090)
+
+
+def test_every_question_to_the_hub_names_its_feature(tmp_path):
+    hub = _Hub()
+    _record(tmp_path, hub)
+
+    assert hub.client_ids
+    assert set(hub.client_ids) == {"voice-transcriber/hub-probe"}
 
 
 @pytest.mark.parametrize(

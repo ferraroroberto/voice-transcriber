@@ -29,6 +29,7 @@ from typing import Optional
 import requests
 
 from . import hub_endpoint
+from .hub_client_id import FEATURE_HUB_PROBE, FEATURE_POLISH, client_id_headers
 from .polish_prompts import FILLER_WORDS_SYSTEM_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -111,13 +112,17 @@ class PolishClient:
 
     def _answers(self, url: str) -> bool:
         try:
-            return self._session.get(url + "/v1/models", timeout=HUB_PROBE_TIMEOUT_S).status_code == 200
+            return self._session.get(
+                url + "/v1/models",
+                headers=client_id_headers(FEATURE_HUB_PROBE),
+                timeout=HUB_PROBE_TIMEOUT_S,
+            ).status_code == 200
         except requests.RequestException:
             return False
 
     def _fetch_healthz(self, url: str, timeout: float) -> tuple[int, object]:
         """The detector's probe over this client's session; raises ``OSError`` on no answer."""
-        response = self._session.get(url, timeout=timeout)
+        response = self._session.get(url, headers=client_id_headers(FEATURE_HUB_PROBE), timeout=timeout)
         try:
             return response.status_code, response.json()
         except ValueError:
@@ -171,7 +176,7 @@ class PolishClient:
                 url,
                 json=payload,
                 timeout=self.timeout,
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", **client_id_headers(FEATURE_POLISH)},
             )
         except requests.RequestException as exc:
             # A detected hub that stopped answering is looked for again next time.
