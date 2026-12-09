@@ -80,7 +80,7 @@ voice-transcriber/
 │           ├── index.html         # tabbed SPA (Record · History; Settings opens from the header gear), big-button mobile-first
 │           ├── app.js             # module wiring / boot sequence
 │           ├── take.js            # the take lifecycle: states, legal moves, transition(), isTake()
-│           ├── recorder.js        # MediaRecorder capture and upload; drives the take lifecycle
+│           ├── recorder.js        # the app's side of a take: session, chunk upload, finish; drives the take lifecycle on the vendored recorder core
 │           ├── level.js           # VAD auto-stop
 │           ├── vad.js             # pure VAD helpers (Silence length → trigger ms)
 │           ├── labels.js          # pure label helpers (polish-model alias → display label)

@@ -201,12 +201,13 @@ surfaces:
       - "Incognito keeps the next take out of History"
     states:
       - "idle: 'Tap to start'"
-      - "starting: 'Requesting mic' or 'Reusing mic'"
-      - "recording: the circle is Stop and the timer runs, the screen wake lock is held"
+      - "starting: 'Requesting mic'"
+      - "recording: the circle is Stop and the timer runs, the screen wake lock is held, from the moment the mic is granted and whether or not the server has opened the take yet"
       - "silence auto-stop pending: 'Auto-stop on silence, keep talking to cancel'"
       - "finishing: the circle is a spinner and the status says Uploading or Finalising upload"
       - "paused while away: the page was hidden mid-take and the take is being finalised"
       - "failed: 'Failed, recording is still on the PC, see History' with a toast"
+      - "not saved: 'Failed, this take was not saved' with a toast, when no session could be created while recording or at Stop"
       - "mic refused or unavailable: a toast names the reason"
     why: one circle in four states keeps the tab's single primary action in one place.
     links:

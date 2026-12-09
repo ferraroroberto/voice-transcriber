@@ -4,10 +4,12 @@ Two transient network failures the SPA boot and the first tap explicitly
 anticipate (a cold-waking Tailscale link, a tunnel blip, Safari's "Load
 failed"), each of which used to kill Record for the rest of the page session:
 
-* ``startRecording()`` sets the mode to ``'starting'`` and then awaits
-  ``POST /api/sessions``. A rejected fetch left the mode stuck on
-  ``'starting'``, and ``onRecordToggle`` — which only acts on
-  ``'idle'``/``'recording'`` — ignored every later tap until a reload.
+* A take records from the moment the mic is granted and opens its server
+  session behind the recording. A session that cannot be created must not
+  leave the take stuck: Stop says the take was not saved and Record works
+  again. (Before, a rejected ``POST /api/sessions`` left the mode stuck on
+  ``'starting'``, and ``onRecordToggle`` ignored every later tap until a
+  reload.)
 * The live "rolling" transcript fills the box word-by-word via an SSE
   subscription that ``openPartialStream()`` opens only when the config says
   rolling is enabled. When the very first ``GET /api/config`` failed, the
@@ -15,9 +17,10 @@ failed"), each of which used to kill Record for the rest of the page session:
   while chunk upload and ``/finish`` kept working. The failure is invisible
   over loopback, where ``/api/config`` never fails.
 
-Here the first config load and the first session create are aborted at the
-network layer, then the session route is swapped for the working mock and
-Record is tapped again: it must start a real take and subscribe to partials.
+Here the first config load and every session create are aborted at the
+network layer: the take still records, Stop reports the failure, then the
+session route is swapped for the working mock and Record is tapped again: it
+must start a real take and subscribe to partials.
 ``desktop_only`` — WebKit can't fake a media stream.
 
 To watch it fail: revert the try/catch around the session create in
@@ -52,13 +55,16 @@ def test_record_survives_a_failed_config_load_and_a_failed_start(
         lambda r: events_requests.append(r.url) if "/events" in r.url else None,
     )
     page.goto(f"{base_url}/", wait_until="domcontentloaded")
-    page.wait_for_selector("#recordBtn", state="visible", timeout=8_000)
+    # The take records although its session cannot be created: nothing
+    # server-side sits between the tap and the recording.
+    start_recording(page)
+    page.wait_for_timeout(1_500)  # let the recorder cut a chunk worth sending
     page.click("#recordBtn")
 
     expect(page.locator("#toast")).to_contain_text("Could not create session")
     assert_toast_paint(page, error=True)
     expect(page.locator("#recordBtn")).to_have_attribute("aria-pressed", "false")
-    expect(page.locator("#recordStatus")).to_have_text("")
+    expect(page.locator("#recordStatus")).to_have_text("Failed — this take was not saved")
     surface(page, "record.start-failure")
     assert events_requests == []
 
@@ -75,9 +81,9 @@ def test_record_survives_a_failed_config_load_and_a_failed_start(
     page.fill("#transcript", "earlier text")
     page.click("#appendToggle")
     start_recording(page)
-    # openPartialStream() fires inside startRecording() before aria-pressed
-    # flips (which start_recording already waited for); give the SSE request
-    # a beat to leave the browser.
+    # openPartialStream() fires once the take's session opens, just after
+    # aria-pressed flips (which start_recording already waited for); give the
+    # SSE request a beat to leave the browser.
     page.wait_for_timeout(800)
 
     assert events_requests, (

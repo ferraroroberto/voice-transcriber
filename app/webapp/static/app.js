@@ -35,7 +35,6 @@ import {
   finalizeForBackground,
   onRecordToggle,
   populateMics,
-  releaseCachedStream,
   resumeRecording,
 } from './recorder.js';
 import { closePartialStream } from './partials.js';
@@ -196,7 +195,6 @@ function bindEvents() {
 
   bindSwitches();
   bindAppearance();
-  els.micSelect.addEventListener('change', releaseCachedStream);
   els.languageSelect.addEventListener('change', renderRecordHeadLine);
 
   bindPageLifecycle();
@@ -223,10 +221,7 @@ function bindNav() {
 
 function bindSwitches() {
   // Fleet switches (vendored component): a tap flips the state through the
-  // one setSwitch() write path; reads everywhere go through isOn(). Forcing
-  // built-in also invalidates the cached stream so the next record() picks
-  // up the new constraints (and re-prompts only if iOS deems the new device
-  // a different permission scope) — same reason micSelect stays on 'change'.
+  // one setSwitch() write path; reads everywhere go through isOn().
   const flipOnTap = (el, after) => el.addEventListener('click', () => {
     setSwitch(el, !isOn(el));
     if (after) after();
@@ -236,7 +231,7 @@ function bindSwitches() {
   flipOnTap(els.vadAutoStopToggle);
   flipOnTap(els.liveTranscriptionToggle);
   flipOnTap(els.taskOsToggle);
-  flipOnTap(els.forceBuiltinMic, releaseCachedStream);
+  flipOnTap(els.forceBuiltinMic);
   // Persisted settings save as they change; registered after the
   // flips above so a switch saves its new state.
   bindSettings();
@@ -266,19 +261,16 @@ function bindAppearance() {
 }
 
 function bindPageLifecycle() {
-  // Release the mic when the page goes away so the iOS recording
-  // indicator turns off — iOS keeps the permission grant for the
-  // document lifetime, so the next record won't re-prompt within
-  // the same page session. Also opportunistically reload config when
-  // the tab becomes visible again, in case Tailscale was asleep.
+  // Finalise a take when the page goes away (the recorder core releases the
+  // mic with it, so the iOS recording indicator turns off). Also
+  // opportunistically reload config when the tab becomes visible again, in
+  // case Tailscale was asleep.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       if (isTake('recording')) {
         // App switch / screen lock mid-record — finalise the take so it
         // is saved rather than dying silently. See finalizeForBackground.
         finalizeForBackground();
-      } else if (isTake('idle')) {
-        releaseCachedStream();
       }
     } else if (document.visibilityState === 'visible') {
       if (state.backgroundFinalized && isTake('finishing')) {
@@ -301,7 +293,6 @@ function bindPageLifecycle() {
     // best-effort finalise so the take is saved, not just left as
     // streamed chunks for History → Redo to recover.
     if (isTake('recording')) finalizeForBackground();
-    releaseCachedStream();
     closePartialStream();
   });
 }
