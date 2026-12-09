@@ -1,5 +1,8 @@
-/* Recording lifecycle — mic capture, chunked upload, background-finalise
- * / resume. The states and their legal moves are declared in take.js
+/* Recording lifecycle — the app's side of a take: the server session, the
+ * chunk upload, the finish call, background-finalise / resume. The mic and the
+ * MediaRecorder are the vendored recorder core (_vendored/recorder), which
+ * records the moment the mic is granted and holds the audio until the session
+ * opens. The states and their legal moves are declared in take.js
  * (idle → starting → recording → finishing → idle); this module drives them.
  *
  * The VU meter + VAD auto-stop live in level.js, the rolling-transcription
@@ -19,6 +22,7 @@ import {
 import { refreshHistory } from './history.js';
 import { setupLevelMeter, teardownLevelMeter } from './level.js';
 import { createLevelSource } from './_vendored/rec-wave/rec-wave.js';
+import { createRecorder } from './_vendored/recorder/recorder.js';
 import { attachMicNotice } from './_vendored/mic-notice/mic-notice.js';
 import { openPartialStream, closePartialStream } from './partials.js';
 import { acquireWakeLock, releaseWakeLock } from './wakelock.js';
@@ -74,14 +78,6 @@ export function mergeForAppend(prev, next) {
   return prevTrimmed + '\n\n' + next;
 }
 
-export function releaseCachedStream() {
-  if (state.stream) {
-    try { state.stream.getTracks().forEach(t => t.stop()); } catch (_) {}
-  }
-  state.stream = null;
-  state.streamKey = '';
-}
-
 // ----------------------------------------------------- mic enumeration
 
 export async function populateMics() {
@@ -116,120 +112,104 @@ export async function onRecordToggle() {
   if (isTake('recording')) return stopRecording('stop');
 }
 
-// A start that failed for a reason worth telling the user; the message is the
-// toast. Anything else thrown during start gets the generic one.
+// A failure worth telling the user about; the message is the toast. Anything
+// else thrown gets the generic one.
 class StartError extends Error {}
 
+// The take in flight: its recorder (the vendored recorder core), the server
+// session opening behind the recording, and why it ended if the user did not
+// ask. Null between takes.
+let activeTake = null;
+
+// Record is the tap: the mic is asked for inside it and the recording UI
+// follows the grant. The server session opens behind the recording (see
+// openTakeSession), so nothing server-side sits between tap and capture.
 async function startRecording({ forceAppend = false } = {}) {
   if (!transition('starting', 'record tapped')) return;
   beginTake({ forceAppend });
-  finishStarted = false;
   finishNote = '';
   hideResumeButton();
-  try {
-    await openTake();
-  } catch (err) {
-    failTake(err);
-  }
-}
-
-// Everything between the tap and the mic being live. Any throw lands in
-// failTake, so no step has to reset the mode by hand.
-async function openTake() {
   // Built inside the tap: iOS resumes an AudioContext only within a gesture.
   primeLevelSource();
-
-  const stream = await acquireStream();
-
-  // Re-enumerate now that labels may be visible (iOS reveals after grant).
-  populateMics();
-
-  // If we left an incognito session lingering from a previous take,
-  // clean it up before starting a new one so disk stays tidy.
-  await cleanupIncognitoSession();
-
-  const incognito = isOn(els.incognitoToggle);
-  const session = await createSession(incognito);
-  if (incognito) state.incognitoSessionId = session.session_id;
-
-  state.partialBaseTranscript =
-    (appendActive() && state.transcript)
-      ? state.transcript.replace(/\s+$/, '')
-      : '';
-  armRecorder(stream);
-  state.sessionId = session.session_id;
-
-  state.startedAt = Date.now();
-  transition('recording', 'mic live');
-  // Live partials land in the transcript, so show it.
-  state.textView = 'transcript';
-  renderTextCard();
-
-  setupLevelMeter(stream, () => stopRecording('silence'));
-  watchTakeLevel(stream);
-  acquireWakeLock();
-  startTimer();
-  openPartialStream(state.sessionId);
-
-  els.recordLabel.innerHTML = LABEL_STOP;
-  els.recordTimer.hidden = false;
-  els.recordTimer.textContent = '00:00';
-  els.recordStatus.textContent = 'Recording…';
-  els.recordBtn.setAttribute('aria-pressed', 'true');
+  els.recordStatus.textContent = 'Requesting mic…';
+  const take = { rec: null, session: null, incognito: isOn(els.incognitoToggle), micLost: false };
+  activeTake = take;
+  take.rec = createRecorder({
+    constraints: { audio: buildAudioConstraints() },
+    openSession: signal => openTakeSession(take, signal),
+    onRecording: info => onTakeRecording(take, info),
+    onEnd: result => onTakeEnded(take, result),
+    onError: failStart,
+  });
+  await take.rec.start();
 }
 
-// A throw anywhere in openTake. Before the mic went live the take is dropped
-// and the button is usable again; once recording the recorder is running, so
-// the take finishes the normal way and what was streamed is kept.
-function failTake(err) {
-  console.error('[recorder] starting the take failed:', err);
-  if (isTake('recording')) {
-    showToast('Recording hit a problem — finishing the take', 'error');
-    stopRecording('setup failed');
-    return;
-  }
-  endCapture();
-  disarmRecorder();
-  releaseCachedStream();
+// The mic was refused or the recorder could not be built: nothing was
+// recorded, so the take is dropped and the button is usable again.
+function failStart(err, stage) {
+  console.error(`[recorder] starting the take failed (${stage}):`, err);
+  activeTake = null;
+  clearTakeLevel();
   els.recordStatus.textContent = '';
-  showToast(err instanceof StartError ? err.message : 'Could not start recording', 'error');
+  showToast(stage === 'mic' ? 'Mic permission denied' : 'Could not start recording', 'error');
   transition('idle', 'start failed');
 }
 
-// The live mic stream for the current constraints: the cached grant when it
-// still matches, otherwise a fresh getUserMedia. Throws a StartError when the
-// user denies the permission.
-async function acquireStream() {
-  const constraints = buildAudioConstraints();
-  const wantedKey = JSON.stringify(constraints);
-  let stream = state.stream;
-
-  if (stream && state.streamKey === wantedKey && stream.getAudioTracks().every(t => t.readyState === 'live')) {
-    // Reuse the existing grant — no permission prompt.
-    els.recordStatus.textContent = 'Reusing mic…';
-    return stream;
-  }
-  releaseCachedStream();
-  els.recordStatus.textContent = 'Requesting mic…';
+// The mic is live and the recorder is running: show it. Everything here is
+// synchronous; a throw finishes the take the normal way so what was recorded
+// is kept.
+function onTakeRecording(take, { stream, mime }) {
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: constraints,
-      video: false,
-    });
+    state.mimeType = mime;
+    transition('recording', 'mic live');
+    els.recordLabel.innerHTML = LABEL_STOP;
+    els.recordTimer.hidden = false;
+    els.recordTimer.textContent = '00:00';
+    els.recordStatus.textContent = 'Recording…';
+    els.recordBtn.setAttribute('aria-pressed', 'true');
+
+    state.partialBaseTranscript =
+      (appendActive() && state.transcript)
+        ? state.transcript.replace(/\s+$/, '')
+        : '';
+    state.startedAt = Date.now();
+    // Live partials land in the transcript, so show it.
+    state.textView = 'transcript';
+    renderTextCard();
+
+    watchMicEnd(take, stream);
+    setupLevelMeter(stream, () => stopRecording('silence'));
+    watchTakeLevel(stream);
+    acquireWakeLock();
+    startTimer();
+    // Labels become visible after the grant (iOS), so list the mics again.
+    populateMics();
   } catch (err) {
-    console.warn('mic permission denied:', err);
-    throw new StartError('Mic permission denied');
+    console.error('[recorder] setting up the live take failed:', err);
+    showToast('Recording hit a problem — finishing the take', 'error');
+    stopRecording('setup failed');
   }
-  state.stream = stream;
-  state.streamKey = wantedKey;
-  return stream;
 }
 
-// POST the server-side session for this take. Throws a StartError when the
-// request fails.
-async function createSession(incognito) {
+// Open the take's server session. Chunks recorded before it answers are held
+// by the recorder and flushed to the sink returned here, in order. A session
+// that never opens leaves the take on the single upload (sendAsOneUpload).
+function openTakeSession(take, signal) {
+  take.session = openServerSession(take.incognito);
+  return take.session.then(id => {
+    if (signal.aborted) return null;
+    state.sessionId = id;
+    openPartialStream(id);
+    return enqueueChunkUpload;
+  });
+}
+
+// Clean up a lingering incognito session from the previous take, then create
+// this take's. Throws a StartError when the request fails.
+async function openServerSession(incognito) {
+  await cleanupIncognitoSession();
   try {
-    const sessionRes = await authFetch('/api/sessions', {
+    const res = await authFetch('/api/sessions', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
@@ -238,58 +218,37 @@ async function createSession(incognito) {
         source: 'webapp',
       }),
     });
-    if (!sessionRes.ok) throw new Error(`HTTP ${sessionRes.status}`);
-    return await sessionRes.json();
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const session = await res.json();
+    if (incognito) state.incognitoSessionId = session.session_id;
+    return session.session_id;
   } catch (err) {
     console.warn('creating the session failed:', err);
     throw new StartError('Could not create session');
   }
 }
 
-function armRecorder(stream) {
-  const mimeType = pickMimeType();
-  state.mimeType = mimeType;
-  state.recorder = new MediaRecorder(stream, mimeType ? {mimeType} : undefined);
-  state.stream = stream;
-
-  // Stream every chunk to disk on the PC the moment it arrives — if the
-  // phone dies mid-record, the partial recording is still recoverable.
-  state.recorder.ondataavailable = e => {
-    if (!e.data || e.data.size === 0) return;
-    enqueueChunkUpload(e.data);
-  };
-  state.recorder.onstop = () => onRecorderStopped(mimeType);
-  // The recorder can end a take on its own (unsupported state, encoder
-  // failure) and so can the mic (unplugged, permission revoked); both take
-  // the same way out as a tap on Stop.
-  state.recorder.onerror = e => {
-    console.error('[recorder] MediaRecorder error', e && e.error);
-    stopRecording('recorder-error');
-  };
-  watchMicEnd(stream);
-  state.recorder.start(1000); // 1 s chunk cadence — survives connection drops
+// Send the whole take as one chunk: the session never opened while recording,
+// so the audio only exists in the browser. The session still being created
+// is reused; one that failed is tried once more.
+async function sendAsOneUpload(take, blob) {
+  if (!blob) throw new StartError('Nothing was recorded');
+  let id = null;
+  try { id = await take.session; } catch (_) { /* tried once while recording */ }
+  if (!id) id = await openServerSession(take.incognito);
+  state.sessionId = id;
+  enqueueChunkUpload(blob);
 }
 
-// Drop the recorder's handlers and the reference so a stale recorder can't
-// finish a later take.
-function disarmRecorder() {
-  const rec = state.recorder;
-  state.recorder = null;
-  if (!rec) return;
-  rec.ondataavailable = null;
-  rec.onstop = null;
-  rec.onerror = null;
-  if (rec.state !== 'inactive') {
-    try { rec.stop(); } catch (_) {}
-  }
-}
-
-// The cached stream is reused across takes, so the listener lives only as
-// long as this take (removed in endCapture).
+// The mic ending (unplugged, permission revoked) ends the recorder on its own;
+// this only names the reason. The listener lives as long as this take.
 let stopWatchingMic = null;
 
-function watchMicEnd(stream) {
-  const onEnded = () => stopRecording('mic-lost');
+function watchMicEnd(take, stream) {
+  const onEnded = () => {
+    take.micLost = true;
+    stopRecording('mic-lost');
+  };
   const tracks = stream.getAudioTracks();
   tracks.forEach(t => t.addEventListener('ended', onEnded));
   stopWatchingMic = () => tracks.forEach(t => t.removeEventListener('ended', onEnded));
@@ -297,9 +256,7 @@ function watchMicEnd(stream) {
 
 // Everything a take owes on the way out of `recording`, whatever ended it:
 // a tap, silence, backgrounding, the recorder or the mic. Safe to call twice.
-// `state.stream` stays cached so the next record reuses the grant — the iOS
-// mic indicator lingers but there is no re-prompt; it is released on
-// visibilitychange/pagehide or when the mic selection changes.
+// The recorder core releases the mic itself when the take ends.
 function endCapture() {
   stopTimer();
   teardownLevelMeter();
@@ -315,15 +272,11 @@ function endCapture() {
 // toast so it never looks like a normal stop.
 const SELF_STOP_NOTES = {
   'recorder-stopped': 'The recorder stopped',
-  'recorder-error': 'The recorder hit an error',
   'mic-lost': 'The mic was disconnected',
 };
 
 // The reason the current take finished, when it was not a normal stop.
 let finishNote = '';
-
-// onRecorderStopped has begun for this take; its second call is a no-op.
-let finishStarted = false;
 
 function withNote(text) {
   return finishNote ? `${finishNote} — ${text}` : text;
@@ -343,13 +296,14 @@ function beginFinish(reason) {
 }
 
 function stopRecording(reason = 'stop') {
-  if (!state.recorder || !beginFinish(reason)) return;
-  if (state.recorder.state === 'inactive') {
-    // Already stopped (an errored recorder): its stop event may be past.
-    onRecorderStopped(state.mimeType);
-    return;
+  const take = activeTake;
+  if (!take || !beginFinish(reason)) return;
+  try {
+    take.rec.stop();
+  } catch (err) {
+    // The recorder already ended on its own; its stop event settles the take.
+    console.warn('[recorder] stop on an ended recorder:', err);
   }
-  try { state.recorder.stop(); } catch (err) { onRecorderStopped(state.mimeType); }
 }
 
 // Mobile browsers can't keep a web page recording in the background.
@@ -436,27 +390,37 @@ function enqueueChunkUpload(chunk) {
   });
 }
 
-// The recorder's stop event for this take; runs once however the take ended.
-async function onRecorderStopped(mimeType) {
-  if (finishStarted) return;
-  finishStarted = true;
+// Waits for every queued chunk to land, showing how many are left; the server
+// only transcodes and transcribes once the take is whole.
+async function flushUploads() {
+  const flushStatus = setInterval(() => {
+    if (state.pendingUploads > 0) {
+      els.recordStatus.textContent = withNote(
+        `Finalising upload · ${state.pendingUploads} chunk${state.pendingUploads === 1 ? '' : 's'} left`);
+    }
+  }, 200);
+  els.recordStatus.textContent = withNote('Finalising upload…');
+  try {
+    await state.uploadChain;
+  } finally {
+    clearInterval(flushStatus);
+  }
+}
+
+// The recorder core's end of this take (the mic is already released); runs
+// once however the take ended. `result.streamed` says the session connected
+// and took the chunks as they were recorded, otherwise the whole take is
+// `result.blob`.
+async function onTakeEnded(take, result) {
+  if (activeTake === take) activeTake = null;
   // A recorder that stopped by itself arrives here still `recording`.
-  if (isTake('recording')) beginFinish('recorder-stopped');
+  if (isTake('recording')) beginFinish(take.micLost ? 'mic-lost' : 'recorder-stopped');
   // Captured before the finally clears the flag — drives whether the
   // Resume button is offered once this take settles.
   const wasBackgrounded = state.backgroundFinalized;
   try {
-    // Wait for any in-flight chunks to land before asking the server
-    // to transcode + transcribe.
-    const flushStatus = setInterval(() => {
-      if (state.pendingUploads > 0) {
-        els.recordStatus.textContent = withNote(
-          `Finalising upload · ${state.pendingUploads} chunk${state.pendingUploads === 1 ? '' : 's'} left`);
-      }
-    }, 200);
-    els.recordStatus.textContent = withNote('Finalising upload…');
-    await state.uploadChain;
-    clearInterval(flushStatus);
+    if (!result.streamed) await sendAsOneUpload(take, result.blob);
+    await flushUploads();
 
     const elapsedSec = Math.max(0, (Date.now() - state.startedAt) / 1000);
     els.recordStatus.textContent =
@@ -516,15 +480,20 @@ async function onRecorderStopped(mimeType) {
     refreshHistory();
   } catch (err) {
     console.error(err);
-    els.recordStatus.textContent = 'Failed — recording is still on the PC, see History';
-    showToast('Transcribe failed: ' + truncate(err.message || String(err), 120), 'error');
+    if (err instanceof StartError) {
+      // No session ever opened, so the audio never left the browser.
+      els.recordStatus.textContent = 'Failed — this take was not saved';
+      showToast(err.message, 'error');
+    } else {
+      els.recordStatus.textContent = 'Failed — recording is still on the PC, see History';
+      showToast('Transcribe failed: ' + truncate(err.message || String(err), 120), 'error');
+    }
     refreshHistory();
   } finally {
     els.recordBtn.disabled = false;
     els.recordLabel.innerHTML = LABEL_RECORD;
     els.recordTimer.hidden = true;
     els.recordBtn.setAttribute('aria-pressed', 'false');
-    state.recorder = null;
     finishNote = '';
     transition('idle', 'take settled');
     renderTextCard();
@@ -546,20 +515,6 @@ function buildAudioConstraints() {
     if (hit) return { deviceId: { exact: hit.value } };
   }
   return true;
-}
-
-function pickMimeType() {
-  if (!('MediaRecorder' in window)) return null;
-  const candidates = [
-    'audio/webm;codecs=opus',
-    'audio/webm',
-    'audio/mp4;codecs=mp4a.40.2', // iOS Safari often only supports this
-    'audio/mp4',
-  ];
-  for (const m of candidates) {
-    if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
-  }
-  return null;
 }
 
 // ----------------------------------------------------- timer

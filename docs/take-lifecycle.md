@@ -24,8 +24,8 @@ The set is closed. Adding a state means adding it to `TAKE_STATES` and to the tr
 | From | To | When |
 |---|---|---|
 | `idle` | `starting` | Record or Continue is tapped |
-| `starting` | `recording` | the recorder is armed and the mic is live |
-| `starting` | `idle` | the mic is denied, the session create fails, or any setup step throws |
+| `starting` | `recording` | the mic is granted and the recorder runs; the server session is not waited for |
+| `starting` | `idle` | the mic is denied or the recorder cannot be built |
 | `recording` | `finishing` | a tap on Stop, silence, the app being backgrounded, the recorder stopping or erroring, or the mic ending |
 | `finishing` | `idle` | the take has settled, with a transcript or a failure message |
 
@@ -37,12 +37,16 @@ Every other move is refused: `transition(next, reason)` logs a console error and
 
 - a tap on Stop, and the silence auto-stop
 - `finalizeForBackground()` (page hidden or discarded)
-- the recorder's own `stop` event, `MediaRecorder.onerror`, and the `ended` event of the mic's track
-- a throw after the mic went live, which finishes the take and keeps what was streamed
+- the recorder's own `stop` event and the `ended` event of the mic's track
+- a throw after the mic went live, which finishes the take and keeps what was recorded
 
-A throw before the mic went live drops the take instead: the recorder and the cached mic stream are released, a toast says why, and the move is `starting` to `idle`.
+A refused mic or an unbuildable recorder drops the take instead: the vendored recorder core has already released the mic, a toast says why, and the move is `starting` to `idle`.
 
-When the take ended without the user asking (recorder stopped, recorder error, mic disconnected), the reason shows in the status line and a toast.
+When the take ended without the user asking (recorder stopped, mic disconnected), the reason shows in the status line and a toast.
+
+## Start path
+
+The recording starts the moment the mic is granted (the vendored `_vendored/recorder` core, which also releases the mic when the take ends, so the next take asks for it again). The server session opens behind the recording: chunks recorded before it answers are held in the browser and sent first, in order, once it does, and the live-partials stream opens then. A stop before the session answers sends the take as one chunk, reusing the session being created; a session that failed is created once more at the stop. When that fails too the status says `Failed — this take was not saved`, because the audio never left the browser. The core logs one `[dictation] timing` line per take (mic, recording, first chunk, session) for diagnosing a slow start.
 
 ## Per-take flags
 
@@ -55,7 +59,7 @@ Readers ask `isTake('idle')`, `isTake('recording')` or `isTake('finishing')`; no
 | Module | Asks |
 |---|---|
 | `app/webapp/static/recorder.js` | whether Record starts or stops a take, and whether backgrounding finalises one |
-| `app/webapp/static/app.js` | the page-visibility handler: finalise, release the cached mic, re-acquire the wake lock, show the "finalising" line |
+| `app/webapp/static/app.js` | the page-visibility handler: finalise, re-acquire the wake lock, show the "finalising" line |
 | `app/webapp/static/level.js` | whether the silence auto-stop may fire |
 | `app/webapp/static/partials.js` | whether a partial may write the live status line |
 | `app/webapp/static/ui.js` | the Text card's context line and whether Polish is enabled |

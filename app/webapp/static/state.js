@@ -98,9 +98,6 @@ export const state = {
   // Reset — keeps incognito sessions from piling up on disk even
   // though they're already filtered out of the History list.
   incognitoSessionId: null,
-  recorder:    null,
-  stream:      null,
-  streamKey:   '',          // constraints fingerprint for the cached stream
   uploadChain: Promise.resolve(),  // serializes uploads so server appends in order
   pendingUploads: 0,
   bytesSent:   0,           // running total of chunk bytes uploaded

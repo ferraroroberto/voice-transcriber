@@ -27,8 +27,8 @@ const h = vi.hoisted(() => {
     },
   });
   const freshState = () => ({
-    mode: 'idle', sessionId: null, incognitoSessionId: null, recorder: null,
-    stream: null, streamKey: '', uploadChain: Promise.resolve(), pendingUploads: 0,
+    mode: 'idle', sessionId: null, incognitoSessionId: null,
+    uploadChain: Promise.resolve(), pendingUploads: 0,
     bytesSent: 0, hadDroppedChunk: false, startedAt: 0, timer: null,
     transcript: '', partialBaseTranscript: '', backgroundFinalized: false,
     forceAppend: false, vadStopFired: false, vadSilenceSince: 0, partialVersion: 0,
@@ -65,6 +65,8 @@ vi.mock('../_vendored/icons/icons.js', () => ({ icon: () => '' }));
 vi.mock('../_vendored/rec-wave/rec-wave.js', () => ({
   createLevelSource: () => ({ close: h.closeLevelSource }),
 }));
+// The vendored recorder core (_vendored/recorder) is the real module here: it
+// is the one that owns the mic and the MediaRecorder.
 vi.mock('../_vendored/mic-notice/mic-notice.js', () => ({
   attachMicNotice: () => h.stopNotice,
 }));
@@ -153,19 +155,34 @@ class FakeMediaRecorder {
   static throwOnConstruct = false;
   static last = null;
   static isTypeSupported() { return true; }
-  constructor() {
+  constructor(stream, opts) {
     if (FakeMediaRecorder.throwOnConstruct) throw new Error('unsupported type');
     this.state = 'inactive';
+    this.mimeType = (opts && opts.mimeType) || '';
+    this.listeners = {};
     FakeMediaRecorder.last = this;
   }
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  emit(type, ev = {}) { (this.listeners[type] || []).forEach(fn => fn(ev)); }
   start() { this.state = 'recording'; }
+  // A real recorder hands over its last chunk, then fires stop.
   stop() {
+    if (this.state === 'inactive') throw new Error('InvalidStateError');
     this.state = 'inactive';
-    queueMicrotask(() => this.onstop && this.onstop());
+    queueMicrotask(() => {
+      this.emit('dataavailable', { data: new Blob(['audio']) });
+      this.emit('stop');
+    });
   }
+  // A chunk the recorder cut while the take runs.
+  chunk() { this.emit('dataavailable', { data: new Blob(['audio']) }); }
 }
 
 let track;
+
+// `session`: 'ok' answers at once, 'fails' never works, 'fails-once' refuses the
+// first POST, 'held' waits for `releaseSession()`.
+let releaseSession = null;
 
 function installBrowser({ mic = 'granted', session = 'ok' } = {}) {
   track = new FakeTrack();
@@ -183,9 +200,15 @@ function installBrowser({ mic = 'granted', session = 'ok' } = {}) {
       enumerateDevices: vi.fn(async () => []),
     },
   });
+  let sessionPosts = 0;
+  const held = new Promise(res => { releaseSession = res; });
   h.authFetch.mockImplementation(async (url) => {
     if (url === '/api/sessions') {
-      if (session === 'fails') throw new Error('network down');
+      sessionPosts += 1;
+      if (session === 'fails' || (session === 'fails-once' && sessionPosts === 1)) {
+        throw new Error('network down');
+      }
+      if (session === 'held') await held;
       return { ok: true, json: async () => ({ session_id: 's1' }) };
     }
     return {
@@ -206,7 +229,10 @@ function expectNothingLeftRunning() {
   expect(h.closePartialStream).toHaveBeenCalled();
   expect(h.stopNotice).toHaveBeenCalled();
   expect(track.handlers.size).toBe(0);
+  expect(track.stop).toHaveBeenCalled();
 }
+
+const callsTo = (suffix) => h.authFetch.mock.calls.filter(c => String(c[0]).split('?')[0].endsWith(suffix));
 
 describe('recorder exits', () => {
   beforeEach(() => { vi.useFakeTimers(); });
@@ -235,12 +261,12 @@ describe('recorder exits', () => {
     expect(track.handlers.size).toBe(1);
 
     const rec = FakeMediaRecorder.last;
-    const settled = rec.onstop();
+    rec.state = 'inactive';
+    rec.emit('stop');
     expect(isTake('finishing')).toBe(true);
     expect(h.state.timer).toBeNull();
     expect(h.teardownLevelMeter).toHaveBeenCalledTimes(1);
     expect(h.releaseWakeLock).toHaveBeenCalledTimes(1);
-    await settled;
     await vi.runAllTimersAsync();
 
     expect(isTake('idle')).toBe(true);
@@ -259,20 +285,6 @@ describe('recorder exits', () => {
     expectNothingLeftRunning();
   });
 
-  it('a recorder error finishes the take once', async () => {
-    installBrowser();
-    await onRecordToggle();
-    const rec = FakeMediaRecorder.last;
-    rec.state = 'inactive';
-    rec.onerror({ error: new Error('encoder failed') });
-    expect(isTake('finishing')).toBe(true);
-    await rec.onstop();
-    await vi.runAllTimersAsync();
-    expect(isTake('idle')).toBe(true);
-    expect(h.authFetch.mock.calls.filter(c => String(c[0]).includes('/finish'))).toHaveLength(1);
-    expectNothingLeftRunning();
-  });
-
   it('a second tap while finishing does nothing', async () => {
     installBrowser();
     await onRecordToggle();
@@ -280,7 +292,7 @@ describe('recorder exits', () => {
     await onRecordToggle();
     await done;
     await vi.runAllTimersAsync();
-    expect(h.authFetch.mock.calls.filter(c => String(c[0]).includes('/finish'))).toHaveLength(1);
+    expect(callsTo('/finish')).toHaveLength(1);
     expect(isTake('idle')).toBe(true);
   });
 
@@ -314,30 +326,104 @@ describe('recorder start failures', () => {
     expect(isTake('recording')).toBe(true);
   });
 
-  it('a failed session create returns the button to idle', async () => {
-    installBrowser({ session: 'fails' });
-    await onRecordToggle();
-    expect(isTake('idle')).toBe(true);
-    expect(h.showToast).toHaveBeenCalledWith('Could not create session', 'error');
-    expect(track.stop).toHaveBeenCalled();
-    expect(h.els.recordStatus.textContent).toBe('');
-  });
-
   it('a denied mic permission returns the button to idle', async () => {
     installBrowser({ mic: 'denied' });
     await onRecordToggle();
     expect(isTake('idle')).toBe(true);
     expect(h.showToast).toHaveBeenCalledWith('Mic permission denied', 'error');
     expect(h.authFetch).not.toHaveBeenCalled();
+    expect(h.els.recordStatus.textContent).toBe('');
   });
 
   it('a throw once the mic is live finishes the take instead of leaking it', async () => {
     installBrowser();
-    h.openPartialStream.mockImplementation(() => { throw new Error('stream setup exploded'); });
+    h.acquireWakeLock.mockImplementation(() => { throw new Error('wake lock exploded'); });
     await onRecordToggle();
     expect(isTake('finishing')).toBe(true);
     await vi.runAllTimersAsync();
     expect(isTake('idle')).toBe(true);
+    expectNothingLeftRunning();
+  });
+});
+
+describe('recording starts before the server session', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('records while the session is still being created, then flushes in order', async () => {
+    installBrowser({ session: 'held' });
+    await onRecordToggle();
+
+    // Recording, with the session POST still unanswered and nothing uploaded.
+    expect(isTake('recording')).toBe(true);
+    expect(callsTo('/api/sessions')).toHaveLength(1);
+    expect(h.openPartialStream).not.toHaveBeenCalled();
+    const rec = FakeMediaRecorder.last;
+    rec.chunk();
+    rec.chunk();
+    expect(callsTo('/chunk')).toHaveLength(0);
+
+    releaseSession();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.state.sessionId).toBe('s1');
+    expect(h.openPartialStream).toHaveBeenCalledWith('s1');
+    expect(callsTo('/chunk')).toHaveLength(2);
+
+    await onRecordToggle();
+    await vi.runAllTimersAsync();
+    expect(callsTo('/chunk')).toHaveLength(3);
+    expect(callsTo('/finish')).toHaveLength(1);
+    expect(isTake('idle')).toBe(true);
+    expectNothingLeftRunning();
+  });
+
+  it('a stop before the session answers sends the take as one upload', async () => {
+    installBrowser({ session: 'held' });
+    await onRecordToggle();
+    FakeMediaRecorder.last.chunk();
+
+    const done = onRecordToggle();
+    releaseSession();
+    await done;
+    await vi.runAllTimersAsync();
+
+    expect(callsTo('/api/sessions')).toHaveLength(1);
+    expect(callsTo('/chunk')).toHaveLength(1);
+    expect(callsTo('/finish')).toHaveLength(1);
+    expect(h.openPartialStream).not.toHaveBeenCalled();
+    expect(isTake('idle')).toBe(true);
+    expectNothingLeftRunning();
+  });
+
+  it('a session that failed while recording is created again at the stop', async () => {
+    installBrowser({ session: 'fails-once' });
+    await onRecordToggle();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isTake('recording')).toBe(true);
+
+    await onRecordToggle();
+    await vi.runAllTimersAsync();
+
+    expect(callsTo('/api/sessions')).toHaveLength(2);
+    expect(callsTo('/chunk')).toHaveLength(1);
+    expect(callsTo('/finish')).toHaveLength(1);
+    expect(isTake('idle')).toBe(true);
+  });
+
+  it('a session that never opens says the take was not saved', async () => {
+    installBrowser({ session: 'fails' });
+    await onRecordToggle();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isTake('recording')).toBe(true);
+
+    await onRecordToggle();
+    await vi.runAllTimersAsync();
+
+    expect(isTake('idle')).toBe(true);
+    expect(h.showToast).toHaveBeenCalledWith('Could not create session', 'error');
+    expect(h.els.recordStatus.textContent).toContain('not saved');
+    expect(callsTo('/finish')).toHaveLength(0);
+    expect(h.els.recordBtn.disabled).toBe(false);
     expectNothingLeftRunning();
   });
 });
