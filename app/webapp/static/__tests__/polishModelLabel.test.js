@@ -19,7 +19,7 @@ describe('polishModelLabel', () => {
     ['gemini_lite',   'Gemini Lite'],
     ['gemini_flash',  'Gemini Flash'],
     ['gemini_pro',    'Gemini Pro'],
-  ])('title-cases %s → %s', (id, expected) => {
+  ])('title-cases %s to %s', (id, expected) => {
     expect(polishModelLabel(id)).toBe(expected);
   });
 

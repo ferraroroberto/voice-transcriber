@@ -190,6 +190,11 @@ try {
     & $python -m scripts.ux_surface_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "ux surface ratchet failed (an unmarked, unmapped, stale or duplicate surface, a stale map page, or a file could not be read)." }
 
+    # Design lint: a new design-system contract finding, or a vendored UI file edited here, fails the ship; exit 3 (not confirmed) fails too.
+    Write-Host "==> design lint ratchet (design contracts, vendored bytes)..." -ForegroundColor Cyan
+    & $python "scripts/design_lint_ratchet.py"
+    if ($LASTEXITCODE -ne 0) { Fail "design lint ratchet failed or was NOT CONFIRMED." }
+
     # Request budget ratchet: a fixed-rate browser poll, a poll under 2 s, an unwatched
     # server loop, a directory scan in a handler, default-pool work, a missing timing
     # middleware. Call the wrapper: it maps exit 3 (a file could not be read or parsed) to a
