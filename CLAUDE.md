@@ -26,6 +26,7 @@ The pre-ship gate also runs the ratchets below: vendored scripts, rules in `.fle
 - `[runtime_write_ratchet]`: `docs/runtime-write-ratchet.md`.
 - `[usage_track_ratchet]`: `docs/usage-track-ratchet.md`.
 - `[ux_surface_ratchet]`: `docs/ux-surface-ratchet.md`.
+- `[design_lint_ratchet]`: `docs/design-lint-ratchet.md`.
 - `[request_budget_ratchet]`: `docs/request-budget-ratchet.md`. Local: polls use the vendored `poll` helper and the middleware is the vendored `src/request_timing.py`.
 - `[windows_only_ratchet]`: `docs/windows-only-ratchet.md`.
 - `[probe_fake_ratchet]`: `docs/probe-fake-ratchet.md`. Per-platform fakes go in `tests/probes/`; carry a `MAC_NIGHTLY: unverified` line into the finish report and PR body.

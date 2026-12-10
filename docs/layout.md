@@ -157,6 +157,7 @@ voice-transcriber/
 │   ├── ux_surface_ratchet.py      # vendored UX surface ratchet (data-surface ids, the map, its generated page)
 │   ├── ux_surface_ratchet_gate.py # the gate's wrapper around it: exit 3 (a file could not be read or closed) fails
 │   ├── ux_surface_map.py          # vendored generator for docs/ux-surface-map.md from docs/ux-surfaces.yaml
+│   ├── design_lint_ratchet.py     # vendored design lint ratchet (design contract findings, in-app vendored edits)
 │   ├── request_budget_ratchet.py  # vendored request budget ratchet (fixed-rate polls, short polls, unwatched loops, default-pool work, timing middleware)
 │   ├── request_budget_scan.py     # vendored JS and Python readers the request budget ratchet loads
 │   ├── request_budget_ratchet_gate.py # the gate's wrapper around it: exit 3 (a file could not be read or parsed) fails
