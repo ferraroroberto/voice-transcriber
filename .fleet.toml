@@ -280,14 +280,15 @@ baseline = ".ratchets/structure.json"
 # the tunnel on Windows. logging-not-print: app/ and src/ are library code. no-drive-path:
 # paths come from config, never a literal drive. password-input-vendored: a password input
 # lives only in the vendored sign-in sheet. login-lockout: the password route goes through
-# the vendored src/login_lockout.py. secret-compare and git-wrapper stay off
+# the vendored src/login_lockout.py. hub-client-id: every hub request carries the X-Client-Id
+# header (built in src/hub_client_id.py). secret-compare and git-wrapper stay off
 # because the repo has no constant-time-compare or git-spawn helper to route through.
 # Exit 3 (a file could not be parsed) fails the gate as NOT CONFIRMED. Whole tree, never
 # path-routed. Procedure + limits: project-scaffolding docs/conventions-ratchet.md.
 [conventions_ratchet]
 enabled  = true
 baseline = ".ratchets/conventions.json"
-rules    = ["no-window", "logging-not-print", "no-drive-path", "password-input-vendored", "nav-standalone-head", "login-lockout", "subprocess-timeout", "browser-per-iteration", "state-literal", "state-set-repeat", "state-write", "path-sep", "launcher-tmp-ignored"]
+rules    = ["no-window", "logging-not-print", "no-drive-path", "password-input-vendored", "nav-standalone-head", "login-lockout", "subprocess-timeout", "browser-per-iteration", "state-literal", "state-set-repeat", "state-write", "path-sep", "launcher-tmp-ignored", "hub-client-id"]
 
 # Outbound HTTP goes through the pooled session, not a bare requests call.
 [[conventions_ratchet.must_use]]
