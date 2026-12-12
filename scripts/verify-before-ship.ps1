@@ -241,6 +241,14 @@ try {
     if ($personalExit -eq 3) { Fail "personal data ratchet NOT CONFIRMED (a term rule had no term list, or a file could not be read)." }
     if ($personalExit -ne 0) { Fail "personal data ratchet failed (a file gained personal data, or a bad table, term list or baseline)." }
 
+    # Opt-in via .fleet.toml [security_ratchet]. Maintained scanners (ruff bandit codes, Semgrep,
+    # pip-audit) keyed into one baseline: exit 1 is a new High finding, or a new finding in a touched
+    # file; exit 3 is "not confirmed" (a listed scanner missing or silent). Both fail.
+    Write-Host "==> security ratchet..." -ForegroundColor Cyan
+    & $python "scripts/security_ratchet.py"
+    if ($LASTEXITCODE -eq 3) { Fail "security ratchet NOT CONFIRMED (exit 3) -- a listed scanner is not installed or did not answer." }
+    if ($LASTEXITCODE -ne 0) { Fail "security ratchet failed (see findings above)." }
+
     # Port host ratchet: a port, LAN host or local hub address written in a script or code
     # file. Exit 3 (the tree could not be read through) is its own failure, never a pass.
     # Whole tree, never routed.
