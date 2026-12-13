@@ -34,6 +34,7 @@ The pre-ship gate also runs the ratchets below: vendored scripts, rules in `.fle
 - `[install_standard_ratchet]`: `docs/install-standard-ratchet.md`.
 - `[personal_data_ratchet]`: `docs/personal-data-ratchet.md`.
 - `[glossary_ratchet]`: `docs/glossary-ratchet.md`.
+- `[security_ratchet]`: `docs/security-ratchet.md`. semgrep and pip-audit are isolated tools on `PATH`.
 Before declaring any webapp-touching change done, run the pre-ship gate:
 `C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -File scripts/verify-before-ship.ps1`
 (never bare `pwsh` — a 0-byte WindowsApps reparse stub that fails non-interactively).
