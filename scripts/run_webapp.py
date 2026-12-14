@@ -22,11 +22,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.webapp.manager import (  # noqa: E402
-    WebappRuntimeConfig,
-    build_webapp_command,
-    cert_paths,
-)
+from app.webapp.manager import build_webapp_command, cert_paths, WebappRuntimeConfig  # noqa: E402
 
 HOST = WebappRuntimeConfig.host
 PORT = 8443
