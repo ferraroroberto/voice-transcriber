@@ -21,8 +21,8 @@
 # .runtime-write-ratchet-baseline.json; exit 3 fails too), the usage track ratchet (no
 # control, sheet or built id above .usage-track-ratchet-baseline.json, the usage log
 # wired; exit 3 fails too), the UX surface ratchet (every surface root carries a
-# data-surface id with an entry in docs/ux-surfaces.yaml and the generated
-# docs/ux-surface-map.md is current, beyond .ux-surface-ratchet-baseline.json; exit 3
+# data-surface id with an entry in docs/ux-surfaces.yaml, the map renders and its
+# generated page is not committed, beyond .ratchets/ux-surface.json; exit 3
 # fails too), the request budget ratchet (no file's count of fixed-rate polls, short polls,
 # unwatched loops, default-pool work or a missing timing middleware above
 # .request-budget-ratchet-baseline.json; exit 3 fails too), the windows-only ratchet (no
@@ -183,12 +183,13 @@ try {
 
     # UX surface ratchet: a surface root with no data-surface id, an id with no entry in
     # docs/ux-surfaces.yaml, an entry no element carries, one id on two surfaces, a link to
-    # no entry, or a docs/ux-surface-map.md page not regenerated from the map. Call the
+    # no entry, a map that cannot be rendered, or a committed docs/ux-surface-map.md page
+    # (generated on demand, never committed). Call the
     # wrapper: it maps exit 3 (a file could not be read or closed) to a failure
     # (tests/ratchets/test_ratchet_stages.py pins it). Whole tree, never routed.
-    Write-Host "==> ux surface ratchet (surface ids, the map and its page)..." -ForegroundColor Cyan
+    Write-Host "==> ux surface ratchet (surface ids and the map)..." -ForegroundColor Cyan
     & $python -m scripts.ux_surface_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "ux surface ratchet failed (an unmarked, unmapped, stale or duplicate surface, a stale map page, or a file could not be read)." }
+    if ($LASTEXITCODE -ne 0) { Fail "ux surface ratchet failed (an unmarked, unmapped, stale or duplicate surface, a map that cannot be rendered, a committed generated page, or a file could not be read)." }
 
     # Design lint: a new design-system contract finding, or a vendored UI file edited here, fails the ship; exit 3 (not confirmed) fails too.
     Write-Host "==> design lint ratchet (design contracts, vendored bytes)..." -ForegroundColor Cyan

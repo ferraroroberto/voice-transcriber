@@ -119,8 +119,7 @@ voice-transcriber/
 │   ├── testing.md                 # pytest, Playwright, pre-ship gate, per-file coverage
 │   ├── webapp-architecture.md     # webapp design & architecture record
 │   ├── architecture.mmd           # hand-authored internal-structure diagram
-│   ├── ux-surfaces.yaml           # UX surface map: every tab, sheet, dialog, menu, state and gesture (the source)
-│   ├── ux-surface-map.md          # the readable page, generated from the map, never hand-edited
+│   ├── ux-surfaces.yaml           # UX surface map: every tab, sheet, dialog, menu, state and gesture (`ux_surface_map.py` writes its readable page, not committed)
 │   ├── consuming-the-session-api.md  # session API integration guide
 │   ├── iphone-debugging.md        # iOS PWA / cert troubleshooting
 │   └── market-scan/               # market research notes
@@ -154,9 +153,9 @@ voice-transcriber/
 │   ├── doc_refs_ratchet_gate.py   # the gate's wrapper around it: exit 3 (a doc could not be read) fails
 │   ├── dead_code_ratchet.py       # vendored dead code ratchet (functions, classes and methods nothing references)
 │   ├── dead_code_ratchet_gate.py  # the gate's wrapper around it: exit 3 (a Python file could not be parsed) fails
-│   ├── ux_surface_ratchet.py      # vendored UX surface ratchet (data-surface ids, the map, its generated page)
+│   ├── ux_surface_ratchet.py      # vendored UX surface ratchet (data-surface ids and the map)
 │   ├── ux_surface_ratchet_gate.py # the gate's wrapper around it: exit 3 (a file could not be read or closed) fails
-│   ├── ux_surface_map.py          # vendored generator for docs/ux-surface-map.md from docs/ux-surfaces.yaml
+│   ├── ux_surface_map.py          # vendored generator: docs/ux-surfaces.yaml to a readable page, on demand
 │   ├── design_lint_ratchet.py     # vendored design lint ratchet (design contract findings, in-app vendored edits)
 │   ├── request_budget_ratchet.py  # vendored request budget ratchet (fixed-rate polls, short polls, unwatched loops, default-pool work, timing middleware)
 │   ├── request_budget_scan.py     # vendored JS and Python readers the request budget ratchet loads
