@@ -71,6 +71,7 @@ LEAF_VALIDITY_DAYS = 395           # Apple/WebKit reject leaf certs > 398 days
                                    # 1-day backdate below makes the resulting
                                    # lifetime LEAF_VALIDITY_DAYS + 1 = 396 days,
                                    # giving a 2-day margin under Apple's cap.
+RSA_KEY_BITS = 3072                # CA and leaf; a reused CA keeps the size it was minted with
 
 
 def main() -> int:
@@ -286,7 +287,7 @@ def _load_or_build_ca(out_dir: Path, force_new: bool = False):
 
 
 def _build_ca():
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    key = rsa.generate_private_key(public_exponent=65537, key_size=RSA_KEY_BITS)
     name = x509.Name([
         x509.NameAttribute(NameOID.COMMON_NAME, CA_COMMON_NAME),
         x509.NameAttribute(NameOID.ORGANIZATION_NAME, CA_ORG),
@@ -325,7 +326,7 @@ def _build_ca():
 
 
 def _build_leaf(ca_key, ca_cert, hostnames: Set[str], ips: Set[ipaddress.IPv4Address]):
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    key = rsa.generate_private_key(public_exponent=65537, key_size=RSA_KEY_BITS)
     subject = x509.Name([
         x509.NameAttribute(NameOID.COMMON_NAME, "voice-transcriber.local"),
         x509.NameAttribute(NameOID.ORGANIZATION_NAME, CA_ORG),

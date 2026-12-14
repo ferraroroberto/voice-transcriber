@@ -92,11 +92,13 @@ def main() -> int:
     if args.clear:
         cfg.auth_token = ""
         save_webapp_config(cfg)
+        # security-exempt: logs the config file's path, never the token
         log.info("🧹 Cleared auth_token in %s", DEFAULT_CONFIG_PATH)
         log.info("   The webapp's auth gate is now OFF.")
         return 0
 
     if cfg.auth_token and not args.force:
+        # security-exempt: logs the config file's path, never the token
         log.info(
             "ℹ️  auth_token is already set in %s.\n"
             "   Re-run with --force to rotate, or --clear to disable.",

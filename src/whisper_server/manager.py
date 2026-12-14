@@ -359,7 +359,7 @@ def load_config(config_path: Optional[Path] = None) -> ServerConfig:
 
     return ServerConfig(
         host=str(server.get("host", "127.0.0.1")),
-        bind_host=str(server.get("bind_host", "0.0.0.0")),
+        bind_host=str(server.get("bind_host", "127.0.0.1")),
         port=int(server.get("port", 8090)),
         binary_path=_resolve_binary(project_root, str(binary.get("path", "vendor/whisper.cpp/whisper-server"))),
         model_path=(project_root / str(model.get("path", "vendor/whisper.cpp/models/ggml-large-v3-turbo.bin"))).resolve(),

@@ -90,6 +90,7 @@ def is_port_in_use(host: str, port: int, timeout: float = 0.2) -> bool:
     inside is ready to answer requests. `0.0.0.0` (a bind host, not
     something you can connect *to*) is normalized to the loopback address.
     """
+    # security-exempt: compares a configured bind address to pick the loopback probe target; opens no listener
     probe_host = host if host != "0.0.0.0" else "127.0.0.1"
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.settimeout(timeout)

@@ -185,7 +185,7 @@ mode: external   # or: local
 
 server:
   host: "127.0.0.1"
-  bind_host: "0.0.0.0"
+  bind_host: "127.0.0.1"
   port: 8090           # fixed — collides on purpose if a second instance tries
 
 binary:
@@ -202,6 +202,11 @@ args:
   - "--inference-path"
   - "/v1/audio/transcriptions"
 ```
+
+`bind_host` is the address a spawned whisper-server listens on. It has no
+authentication, so the default is this PC only; the app, and a hub on the same
+PC, reach it over loopback. Set `0.0.0.0` only if another machine must call
+`:8090` directly, on a network you trust.
 
 Change `model.path` to point at any other ggml model you've downloaded,
 e.g. `models/ggml-small.bin` after `python scripts/download_model.py
