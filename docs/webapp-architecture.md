@@ -160,11 +160,10 @@ matters once the Cloudflare tunnel (or a Tailscale peer reaching
 `:8443` directly) exposes the app beyond the PC — a built-in,
 dormant-by-default token gate covers both.
 
-- **Default off, loopback only.** `auth_token` defaults to `""`. With an
-  empty token the middleware short-circuits only for loopback callers
-  (the tk window, local probes/scripts) — that flow keeps working
-  unchanged, zero config required. The Cloudflare tunnel is the
-  exception: `src/tunnel.py`'s `publish_refusal_reason` refuses to spawn
+- **Default off.** `auth_token` defaults to `""`. With an empty token the
+  middleware lets every caller that reaches `:8443` through, LAN and
+  Tailscale peers included — zero config required. The Cloudflare tunnel is
+  the exception: `src/tunnel.py`'s `publish_refusal_reason` refuses to spawn
   cloudflared at all while `auth_token` is empty, so the tunnel will
   not publish without a token configured first (`scripts/gen_token.py`).
 - **Loopback always bypasses.** `client.host in {"127.0.0.1", "::1"}`

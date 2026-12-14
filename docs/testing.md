@@ -117,6 +117,7 @@ still covers the same logic via the parity port in
 | `tests\probes\test_port_owner.py` | `port_owner` fed each platform's listener scan: CUDA DLLs beside a Windows binary, a refused macOS system-wide scan, an IPv6 framework-Python listener, a Linux socket with no pid |
 | `tests\probes\test_adopted_pid.py` | Which process the whisper manager may stop (path case, symlinks, refused scans, reused pid, not listening) and what `describe` reports when memory cannot be read, per platform |
 | `tests\test_whisper_server_manager.py` | `WhisperServerManager` across process boundaries — `stop` / `logs` / `status` work off the PID file and log file a prior process left on disk, not in-memory state |
+| `tests\asr\test_bind_default.py` | A spawned whisper-server listens on loopback unless the config says otherwise, both for an omitted `bind_host` and for the tracked `config/whisper_server.yaml` |
 | `tests\asr\test_shared_port.py` | Who owns the shared ASR port — real fake listeners for a hub ASR backend, whisper.cpp, a non-ASR program and a silent one: adopt with engine and model, refuse without spawning, spawn our own on a free port, and the same facts in `/api/status` |
 | `tests\build_watch\test_no_self_reload.py` | No page script outside `_vendored/` calls `location.reload()`: a newer build is offered by the build-watch prompt, never reloaded by itself |
 | `tests\test_e2e_live_guard.py` | Live-tray adoption guard — free-port autoboot vs. refuse-without-opt-in |

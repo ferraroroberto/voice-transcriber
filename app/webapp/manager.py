@@ -58,6 +58,7 @@ class WebappRuntimeConfig:
     are not used for binding.
     """
     enabled: bool = True
+    # security-exempt: the phone reaches the webapp over the LAN or tailnet, so it listens on every interface; BearerTokenMiddleware gates non-loopback callers once auth_token is set (docs/remote-access.md)
     host: str = "0.0.0.0"
     port: int = 8443
     startup_timeout_seconds: float = 15.0
@@ -82,7 +83,7 @@ def load_config(raw: Optional[Dict[str, Any]] = None) -> WebappRuntimeConfig:
     raw = raw or {}
     return WebappRuntimeConfig(
         enabled=bool(raw.get("enabled", True)),
-        host=str(raw.get("host", "0.0.0.0")),
+        host=str(raw.get("host", WebappRuntimeConfig.host)),
         port=int(raw.get("port", 8443)),
         server=str(raw.get("server", "hypercorn")),
     )
@@ -99,6 +100,7 @@ def cert_paths(project_root: Optional[Path] = None) -> Optional[tuple[Path, Path
 
 
 def _probe_url(scheme: str, host: str, port: int) -> str:
+    # security-exempt: compares a configured bind address to pick the loopback probe target; opens no listener
     return f"{scheme}://{host if host != '0.0.0.0' else '127.0.0.1'}:{port}"
 
 

@@ -32,7 +32,7 @@ mode: external
 
 server:
   host: "127.0.0.1"        # host this app talks to (and, for `local`, binds)
-  bind_host: "0.0.0.0"     # what whisper-server binds to when we spawn it
+  bind_host: "127.0.0.1"   # what we spawn it on; whisper-server has no auth, so this PC only
   port: 8090               # fixed — collides on purpose with any other instance
 
 binary:
