@@ -68,10 +68,12 @@ def test_recording_runs_while_the_session_is_still_being_created(
     assert chunk_requests == []
     surface(page, "record.recorder")
 
-    # The session answers: the held chunks are sent first, in order.
-    held[0].fulfill(json=_SESSION)
-    page.wait_for_timeout(1_500)
-    assert len(chunk_requests) >= 2, chunk_requests
+    # The session answers: the held chunks are sent first, in order. Live chunks
+    # come a second apart, so only the held backlog can make two inside 900 ms.
+    with page.expect_request(
+        lambda r: r.url.endswith("/chunk") and len(chunk_requests) >= 2, timeout=900
+    ):
+        held[0].fulfill(json=_SESSION)
 
     page.click("#recordBtn")
     expect(page.locator("#transcript")).to_have_value("spoken words", timeout=10_000)

@@ -20,6 +20,8 @@ ruff>=0.17.1
 # WebKit is the iOS-Safari engine family — the suite runs every test in
 # both a Chromium-desktop and a WebKit/iPhone projection (issue #31).
 pytest-playwright>=0.5
+# The gate runs the browser suite on two workers (-n 2).
+pytest-xdist>=3.6
 # >=1.61: WebKit build 2287 (Playwright 1.60 and older) leaves
 # WebKitNetworkProcess helpers stuck mid-exit — see issue #292.
 playwright>=1.61

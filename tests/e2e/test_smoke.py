@@ -227,6 +227,30 @@ def _walk_text_size(page: Page) -> None:
     assert page.evaluate(_ROOT_PX) == _TEXT_STEPS["large"]
 
 
+def _walk_settings_sheets(page: Page) -> None:
+    """Settings must be open: each of its two sheets opens and closes, and
+    opening Delete all takes deletes nothing."""
+    deletes: list[str] = []
+    page.on("request", lambda r: deletes.append(r.url) if r.method == "DELETE" else None)
+    page.click("#cleanAll")
+    sheet = page.locator("#deleteAllSheet")
+    expect(sheet).to_be_visible()
+    surface(page, "settings.delete-all-sheet")
+    sheet.locator(".detail-close").click()
+    expect(sheet).to_be_hidden()
+    assert deletes == []
+
+    # Settings › Polish › Instructions shows the prompt a Polish sends in a
+    # sheet: it names the chosen style and closes from its x.
+    page.click("#openPromptSheet")
+    prompt = page.locator("#promptSheet")
+    expect(prompt).to_be_visible()
+    expect(page.locator("#promptSheetNote")).to_contain_text("Style:")
+    surface(page, "settings.prompt-sheet")
+    prompt.locator(".detail-close").click()
+    expect(prompt).to_be_hidden()
+
+
 def test_services_names_the_hub_asr_choice(authed_page: Page, base_url: str) -> None:
     """When setup chose the hub's ASR, an empty fallback port reads as waiting
     for it, not as a service that is down."""
@@ -275,8 +299,11 @@ def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     expect(page.locator("#saveSettings")).to_have_count(0)
     expect(page.locator("#settingsPanel .settings-group-label")).to_have_count(8)
 
-    page.click("#gainBoostToggle")
-    page.wait_for_timeout(300)
+    # The answer, not the request: the route handler has recorded the post by then.
+    with page.expect_response(
+        lambda r: r.url.endswith("/api/config") and r.request.method == "POST", timeout=5_000
+    ):
+        page.click("#gainBoostToggle")
     assert len(posted) == 1 and set(posted[0]) == {"gain_boost_enabled"}, posted
 
     retention = page.locator("#retentionDays")
@@ -305,29 +332,15 @@ def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     expect(page.locator("#buildInfo")).not_to_have_text("…")
     expect(page.locator("#buildReadout")).to_contain_text("Build: ")
 
-    deletes: list[str] = []
-    page.on("request", lambda r: deletes.append(r.url) if r.method == "DELETE" else None)
-    page.click("#cleanAll")
-    sheet = page.locator("#deleteAllSheet")
-    expect(sheet).to_be_visible()
-    surface(page, "settings.delete-all-sheet")
-    sheet.locator(".detail-close").click()
-    expect(sheet).to_be_hidden()
-    assert deletes == []
-
-    # Settings › Polish › Instructions shows the prompt a Polish sends in a
-    # sheet: it names the chosen style and closes from its x.
-    page.click("#openPromptSheet")
-    prompt = page.locator("#promptSheet")
-    expect(prompt).to_be_visible()
-    expect(page.locator("#promptSheetNote")).to_contain_text("Style:")
-    surface(page, "settings.prompt-sheet")
-    prompt.locator(".detail-close").click()
-    expect(prompt).to_be_hidden()
+    _walk_settings_sheets(page)
 
     walk_data_structure(page)
 
     _walk_text_size(page)
+
+    # One post per change, the toggle's included. Read last, so a late duplicate
+    # has had the whole test to arrive.
+    assert [sorted(p) for p in posted] == [["gain_boost_enabled"], ["history_retention_days"]], posted
 
 
 def test_sign_in_sheet_wrong_then_correct_password(

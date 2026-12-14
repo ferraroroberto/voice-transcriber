@@ -25,8 +25,9 @@ must start a real take and subscribe to partials.
 
 To watch it fail: revert the try/catch around the session create in
 ``recorder.js`` (the toast never shows and the second tap never records), or
-revert the ``openPartialStream`` gate in ``partials.js`` to
-``!state.config.rolling_transcription_enabled`` (``/events`` never fires).
+make ``openPartialStream`` in ``partials.js`` require
+``state.config.rolling_transcription_enabled`` and drop that key from the
+offline defaults in ``config.js`` (``/events`` never fires).
 """
 
 from __future__ import annotations
@@ -50,9 +51,11 @@ def test_record_survives_a_failed_config_load_and_a_failed_start(
         route.abort() if route.request.method == "POST" else route.fallback()
     ))
     events_requests: list[str] = []
+    # Session streams only: the usage log posts to a path ending in /events too.
     page.on(
         "request",
-        lambda r: events_requests.append(r.url) if "/events" in r.url else None,
+        lambda r: events_requests.append(r.url)
+        if "/api/sessions/" in r.url and "/events" in r.url else None,
     )
     page.goto(f"{base_url}/", wait_until="domcontentloaded")
     # The take records although its session cannot be created: nothing
@@ -80,16 +83,11 @@ def test_record_survives_a_failed_config_load_and_a_failed_start(
     ))
     page.fill("#transcript", "earlier text")
     page.click("#appendToggle")
-    start_recording(page)
     # openPartialStream() fires once the take's session opens, just after
-    # aria-pressed flips (which start_recording already waited for); give the
-    # SSE request a beat to leave the browser.
-    page.wait_for_timeout(800)
-
-    assert events_requests, (
-        "live-partial SSE stream (/events) was never opened after a failed "
-        "/api/config — openPartialStream() gated itself off on a fallback config"
-    )
+    # aria-pressed flips. A timeout here means it gated itself off on the
+    # fallback config left by the failed /api/config.
+    with page.expect_request("**/api/sessions/*/events**", timeout=5_000):
+        start_recording(page)
     expect(page.locator("#transcript")).to_have_value("earlier text\n\nlive words")
     expect(page.locator("#textMeta")).to_have_text("Live text · refined when you stop")
     surface(page, "record.live-partial")

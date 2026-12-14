@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.e2e.conftest import _spawn
+from tests.e2e.conftest import _free_tcp_port, _server_log_name, _spawn
 
 _WRITE_ACTIVITY = (
     "from src import activity_log; "
@@ -40,3 +40,19 @@ def test_spawned_app_writes_nothing_under_the_real_data_root(
             raise
 
     assert list(real_root.rglob("*")) == [], "the spawned app wrote into the real data root"
+
+
+def test_two_xdist_workers_are_never_handed_the_same_port_or_log(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ports: dict[str, list[int]] = {}
+    logs: set[str] = set()
+    monkeypatch.setenv("PYTEST_XDIST_WORKER_COUNT", "2")
+    for worker in ("gw0", "gw1"):
+        monkeypatch.setenv("PYTEST_XDIST_WORKER", worker)
+        ports[worker] = [_free_tcp_port() for _ in range(10)]
+        logs.add(_server_log_name())
+
+    assert {p % 2 for p in ports["gw0"]} == {0}
+    assert {p % 2 for p in ports["gw1"]} == {1}
+    assert len(logs) == 2
