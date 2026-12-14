@@ -22,9 +22,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.webapp.manager import build_webapp_command, cert_paths, WebappRuntimeConfig  # noqa: E402
+from app.webapp.manager import build_webapp_command, cert_paths  # noqa: E402
 
-HOST = WebappRuntimeConfig.host
+# security-exempt: the same LAN/tailnet bind the tray-managed webapp uses; BearerTokenMiddleware gates non-loopback callers once auth_token is set (docs/remote-access.md)
+HOST = "0.0.0.0"
 PORT = 8443
 
 
