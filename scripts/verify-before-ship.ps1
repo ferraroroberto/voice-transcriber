@@ -36,8 +36,8 @@
 # includes a missing term list, fails too), the port host ratchet (no script or code
 # file's count of port, host or hub-address literals above .ratchets/port-host.json;
 # exit 3 fails too), the non-e2e pytest suite, then
-# the Playwright e2e suite (Chromium + WebKit/iPhone projections) against a
-# disposable webapp the script boots itself on a free port. The e2e stage is routed by the diff
+# the Playwright e2e suite (Chromium + WebKit/iPhone projections) on two workers,
+# each against its own disposable webapp on a free port. The e2e stage is routed by the diff
 # (scripts/e2e_route.py over the .fleet.toml [e2e] rules): nothing for a
 # docs/backend-only diff, a smoke target or one surface's slice for a narrow one,
 # and the whole suite for anything the router cannot read.
@@ -47,7 +47,7 @@
 #   (never bare pwsh -- it's a 0-byte WindowsApps reparse stub on this machine that fails non-interactively)
 #
 # A tray on :8443 may be running or not — autoboot picks a free port for
-# its own disposable webapp and tears it down on exit, so the running tray
+# each disposable webapp and tears it down on exit, so the running tray
 # is never touched. Exits non-zero on the first failure with the offending
 # output left visible.
 #
@@ -297,6 +297,22 @@ try {
         }
     }
 
+    # webkit-budget-covered:begin
+    # True only when the e2e leg's own report shows the request-budget test ran and
+    # passed on WebKit. A narrowed leg, a skipped test, a renamed module or an
+    # unreadable report all answer false, so the WebKit stage below still runs.
+    function Test-LegRanWebkitBudget([string]$Report) {
+        try { [xml]$junit = Get-Content -LiteralPath $Report -Raw -Encoding UTF8 } catch { return $false }
+        if ($null -eq $junit) { return $false }
+        $cases = @($junit.SelectNodes("//testcase[@classname='tests.e2e.test_request_budget']") |
+            Where-Object { $_.name -like '*`[webkit*' })
+        if ($cases.Count -eq 0) { return $false }
+        return @($cases | Where-Object { $_.SelectNodes("failure|error|skipped").Count -gt 0 }).Count -eq 0
+    }
+    # webkit-budget-covered:end
+    $legReport = Join-Path ([IO.Path]::GetTempPath()) "vt-e2e-leg-$PID.xml"
+    Remove-Item -LiteralPath $legReport -ErrorAction SilentlyContinue
+
     if ($tier -eq "skip") {
         Write-Host "==> pytest e2e: skipped, diff touches no e2e surface" -ForegroundColor Cyan
         Write-Host "    reason: $routeReason" -ForegroundColor DarkGray
@@ -307,6 +323,9 @@ try {
         # A `surface` slice over several modules arrives space-joined; pytest needs
         # each as its own argument. No browser named = the conftest's both projections.
         $e2eArgs = @($e2eTarget -split '\s+' | Where-Object { $_ })
+        # Two workers, each with its own disposable webapp (pytest-xdist). Passed here
+        # only: a bare run, the design review and the Mac nightly stay serial.
+        $e2eArgs += @("-n", "2")
         foreach ($b in ($e2eBrowsers -split ',' | Where-Object { $_ })) {
             $e2eArgs += @("--browser", $b)
         }
@@ -315,7 +334,7 @@ try {
         try {
             # The plugin appends this run's per-test timings to the primary
             # checkout's `[e2e] progress_log` for /e2e-audit.
-            & $python -m pytest @e2eArgs -q -p tests.e2e._progress_log
+            & $python -m pytest @e2eArgs -q -p tests.e2e._progress_log "--junitxml=$legReport"
             $e2eExit = $LASTEXITCODE
         }
         finally {
@@ -330,11 +349,14 @@ try {
     elseif ($tier -eq "static") {
         Write-Host "[SKIP] request budget on webkit - an inert-asset diff runs only the smoke target" -ForegroundColor DarkGray
     }
+    elseif (Test-LegRanWebkitBudget $legReport) {
+        Write-Host "[SKIP] request budget on webkit - the e2e leg above ran it on WebKit and it passed" -ForegroundColor DarkGray
+    }
     else {
-        # The Mac nightly runs the request-budget tests on WebKit, which the Chromium
-        # slice above never does. 0 passed; 4 (WebKit not installed) and 5 (the repo
-        # has no budget test) are "not run", printed as such and never as a pass;
-        # anything else, 3 (not confirmed) included, fails the gate.
+        # The Mac nightly runs the request-budget tests on WebKit, so a leg that did
+        # not prove it ran them there runs them here. 0 passed; 4 (WebKit not
+        # installed) and 5 (the repo has no budget test) are "not run", printed as
+        # such and never as a pass; anything else, 3 (not confirmed) included, fails.
         Write-Host "==> request budget on webkit..." -ForegroundColor Cyan
         $env:VT_E2E_AUTOBOOT = "1"
         try {
@@ -354,6 +376,8 @@ try {
             Fail "request budget on webkit failed (exit $webkitBudget): a budget test failed on WebKit, or the run could not be confirmed."
         }
     }
+
+    Remove-Item -LiteralPath $legReport -ErrorAction SilentlyContinue
 
     # Runtime write probe, second half: any file the unit and e2e runs left under a code folder.
     Write-Host "==> runtime write probe..." -ForegroundColor Cyan

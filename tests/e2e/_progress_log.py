@@ -154,7 +154,8 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     # A run that executed nothing (collection error) would only displace a real one.
-    if not _recorder or not _recorder.nodes:
+    # Under xdist the controller sees every report; a worker would record its share again.
+    if not _recorder or not _recorder.nodes or hasattr(session.config, "workerinput"):
         return
     run = _recorder.finish(int(exitstatus))
     try:

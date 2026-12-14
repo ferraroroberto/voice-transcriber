@@ -58,14 +58,17 @@ def _repo_with_worktree(tmp_path: Path) -> tuple[Path, Path]:
     return primary, worktree
 
 
-def test_a_worktree_run_is_recorded_in_the_primary_checkout(tmp_path: Path) -> None:
+@pytest.mark.parametrize("workers", [[], ["-n", "2"]], ids=["serial", "xdist"])
+def test_a_worktree_run_is_recorded_in_the_primary_checkout(
+    tmp_path: Path, workers: list[str]
+) -> None:
     primary, worktree = _repo_with_worktree(tmp_path)
     scratch = tmp_path / "temp"
     scratch.mkdir()
     env = {**os.environ, progress.TIER_ENV: "full", "TEMP": str(scratch), "TMP": str(scratch),
            "TMPDIR": str(scratch), "PYTHONUTF8": "1"}
     run = subprocess.run(
-        [sys.executable, "-m", "pytest", "tests/e2e", "-q", "-p", "tests.e2e._progress_log"],
+        [sys.executable, "-m", "pytest", "tests/e2e", "-q", "-p", "tests.e2e._progress_log", *workers],
         cwd=worktree, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
         creationflags=NO_WINDOW, timeout=RUN_TIMEOUT_S,
     )
@@ -76,6 +79,7 @@ def test_a_worktree_run_is_recorded_in_the_primary_checkout(tmp_path: Path) -> N
     assert not (worktree / "webapp").exists()
     text = (primary / "webapp" / "verify-progress.log").read_text(encoding="utf-8")
     assert text.startswith(f"{progress.HEADER} ")
+    assert text.count(progress.HEADER) == 1, "one run, one record, however many workers"
     assert "] e2e routing: tier=full" in text
     assert "] START tests/e2e/test_two.py::test_passes" in text
     assert "] DONE  tests/e2e/test_two.py::test_passes (" in text

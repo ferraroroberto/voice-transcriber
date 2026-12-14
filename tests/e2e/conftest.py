@@ -98,6 +98,7 @@ _AUTOBOOT_ENV = "VT_E2E_AUTOBOOT"
 # is using.
 _LIVE_ENV = "VT_E2E_LIVE"
 _LIVE_PORT = 8443
+_PORT_ATTEMPTS = 200
 
 # Bounded default Playwright timeout (issue #69).  A stuck auto-waiting
 # action (click / goto / wait_for_selector with no explicit timeout=) now
@@ -142,9 +143,27 @@ def _autoboot_enabled(config: pytest.Config) -> bool:
 
 
 def _free_tcp_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
+    """A free loopback port that no other xdist worker of this run can be handed.
+
+    The port is released before the server binds it, so two workers asking at
+    once could both get it, and one would then drive the other's server. Each
+    takes only the ports in its own residue class; a serial run takes any.
+    """
+    index = int(os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw"))
+    count = int(os.environ.get("PYTEST_XDIST_WORKER_COUNT", "1"))
+    for _ in range(_PORT_ATTEMPTS):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            port = int(s.getsockname()[1])
+        if port % count == index:
+            return port
+    raise RuntimeError(f"no free port for worker {index} of {count} in {_PORT_ATTEMPTS} tries")
+
+
+def _server_log_name() -> str:
+    """One log per xdist worker, so two servers never truncate each other's."""
+    worker = os.environ.get("PYTEST_XDIST_WORKER", "")
+    return f"e2e-autoboot-webapp{'-' + worker if worker else ''}.log"
 
 
 def _cert_paths() -> Optional[tuple[Path, Path]]:
@@ -235,7 +254,8 @@ def _autoboot_server() -> Iterator[str]:
     """
     logs_dir = _REPO_ROOT / "webapp"  # gitignored runtime dir
     logs_dir.mkdir(parents=True, exist_ok=True)
-    log = (logs_dir / "e2e-autoboot-webapp.log").open(
+    log_name = _server_log_name()
+    log = (logs_dir / log_name).open(
         "w", encoding="utf-8", errors="replace"
     )
     proc: Optional[subprocess.Popen] = None
@@ -260,7 +280,7 @@ def _autoboot_server() -> Iterator[str]:
             _terminate(proc)
             pytest.fail(
                 f"autoboot: webapp did not answer /healthz at {base} "
-                "within 20s — see webapp/e2e-autoboot-webapp.log"
+                f"within 20s — see webapp/{log_name}"
             )
         logger.info("✅ autoboot: webapp ready at %s", base)
         yield base
@@ -388,7 +408,7 @@ def _seed_token_init_script(token: str) -> str:
 def _shared_context(
     browser: Browser, browser_context_args: dict, auth_token: str
 ) -> Iterator[BrowserContext]:
-    """One browser context per engine for every ``authed_page`` test.
+    """One browser context per engine and worker for every ``authed_page`` test.
 
     A fresh context starts with an empty HTTP cache and closes its connections
     to the app on teardown; each closed connection parks a loopback ephemeral
