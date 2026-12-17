@@ -71,6 +71,55 @@ class TestLoopbackBypass:
         assert resp.status_code == 200
 
 
+class TestCrossOriginWriteOnBypass:
+    """A page on another site, open in the PC's own browser, reaches the app as
+    loopback; its writes must not ride the token bypass."""
+
+    def test_cross_origin_write_is_refused(self, webapp_client, loopback_client):
+        _, app, _ = webapp_client
+        app.state.webapp_config.auth_token = "secret-token"
+        resp = loopback_client.post(
+            "/api/save-text",
+            headers={"Origin": "https://evil.example"},
+            json={"text": "planted"},
+        )
+        assert resp.status_code == 403
+
+    def test_cross_origin_write_is_refused_with_the_gate_off(self, webapp_client):
+        client, app, _ = webapp_client
+        assert app.state.webapp_config.auth_token == ""
+        resp = client.post(
+            "/api/save-text",
+            headers={"Origin": "null"},
+            json={"text": "planted"},
+        )
+        assert resp.status_code == 403
+
+    def test_same_origin_write_passes(self, webapp_client, loopback_client):
+        _, app, _ = webapp_client
+        app.state.webapp_config.auth_token = "secret-token"
+        resp = loopback_client.post(
+            "/api/save-text",
+            headers={"Origin": "http://testserver"},
+            json={"text": "mine"},
+        )
+        assert resp.status_code == 200
+
+    def test_write_without_origin_passes(self, webapp_client, loopback_client):
+        _, app, _ = webapp_client
+        app.state.webapp_config.auth_token = "secret-token"
+        resp = loopback_client.post("/api/save-text", json={"text": "script"})
+        assert resp.status_code == 200
+
+    def test_cross_origin_read_is_not_refused(self, webapp_client, loopback_client):
+        _, app, _ = webapp_client
+        app.state.webapp_config.auth_token = "secret-token"
+        resp = loopback_client.get(
+            "/api/config", headers={"Origin": "https://evil.example"}
+        )
+        assert resp.status_code == 200
+
+
 class TestNonLoopback:
     def test_missing_token_returns_401(self, webapp_client, non_loopback_client):
         _, app, _ = webapp_client

@@ -6,6 +6,9 @@ Split out of ``server.py`` so the auth gate is a self-contained unit —
 
 from __future__ import annotations
 
+# Standard library imports
+from urllib.parse import urlsplit
+
 # Third-party imports
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -57,6 +60,27 @@ _AUTH_EXEMPT_EXACT = frozenset(
 )
 
 
+_SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
+def is_cross_origin_write(request: Request) -> bool:
+    """True for a browser write whose page came from another origin.
+
+    A request admitted without a token (loopback, or no token configured)
+    carries no credential, so a page on another site open in a browser that
+    can reach the app could otherwise send it a form-style write that needs
+    no CORS preflight. Browsers name the page's origin on every such write;
+    scripts and the tray send no ``Origin`` and are not affected.
+    """
+    if request.method in _SAFE_METHODS:
+        return False
+    origin = request.headers.get("origin")
+    if origin is None:
+        return False
+    host = request.headers.get("host") or request.url.netloc
+    return urlsplit(origin).netloc.lower() != host.lower()
+
+
 class BearerTokenMiddleware(BaseHTTPMiddleware):
     """Require Authorization: Bearer <token> on API endpoints.
 
@@ -67,6 +91,8 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
       default.
     - Loopback callers (127.0.0.1, ::1) always bypass — the tk window
       and any local scripts keep working without the token.
+    - A request admitted by either rule above is refused when it is a
+      write from a page of another origin (``is_cross_origin_write``).
     - The page itself (`/`, `/static/*`) and probes (`/healthz`,
       `/install-ca`) are exempt so the JS can boot, read the token
       from `?token=...`, and attach it to subsequent API fetches.
@@ -83,6 +109,11 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         token = (self._get_token() or "").strip()
         if not token or is_pc_itself(request):
+            if is_cross_origin_write(request):
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "cross-origin request refused"},
+                )
             request.state.auth_passed = True
             return await call_next(request)
 
