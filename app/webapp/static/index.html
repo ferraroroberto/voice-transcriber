@@ -55,6 +55,7 @@
   <link rel="stylesheet" href="/static/_vendored/mic-notice/mic-notice.css?v=__VENDORED_MIC_NOTICE_MIC_NOTICE_CSS__">
   <link rel="stylesheet" href="/static/styles.css?v=__STYLES_CSS__">
   <link rel="stylesheet" href="/static/_vendored/settings-group/settings-group.css?v=__VENDORED_SETTINGS_GROUP_SETTINGS_GROUP_CSS__">
+  <link rel="stylesheet" href="/static/_vendored/security-settings/security-settings.css?v=__VENDORED_SECURITY_SETTINGS_SECURITY_SETTINGS_CSS__">
   <link rel="stylesheet" href="/static/styles-views.css?v=__STYLES_VIEWS_CSS__">
   <title>Whisper</title>
 </head>
@@ -499,6 +500,13 @@
         <span class="settings-row-label">Audio conversion</span>
         <span id="svcAudioValue" class="settings-row-value">…</span>
       </div>
+      </section>
+
+      <!-- The fleet Security group: the Password row opens the vendored Set password
+           sheet (security-settings builds the sheet; app.js binds the row). -->
+      <h3 class="settings-group-label" id="settingsGroupSecurity">Security</h3>
+      <section class="card settings-group" aria-labelledby="settingsGroupSecurity" data-surface="shared.security">
+        <button type="button" class="settings-row" id="securityPasswordRow" aria-haspopup="dialog" data-track="security.password"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-lock" /></svg><span class="settings-row-label">Password</span><span class="settings-row-value" data-security-password-state></span><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right" /></svg></button>
       </section>
 
       <!-- One row per SQLite file the app keeps; the vendored data-structure

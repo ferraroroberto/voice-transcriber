@@ -433,7 +433,7 @@ surfaces:
       - "the gear in either header"
     holds:
       - "the title and a close button"
-      - "the eight groups: Dictation, Sound, Polish, History, Display, Services, Data structure, About"
+      - "the nine groups: Dictation, Sound, Polish, History, Display, Services, Security, Data structure, About"
     does:
       - "the close button, Escape and the backdrop return to the tab underneath"
       - "opening it refreshes the Services values and the Data structure rows"
@@ -448,6 +448,7 @@ surfaces:
       - to: settings.history
       - to: settings.display
       - to: settings.services
+      - to: shared.security
       - to: settings.data-structure
       - to: settings.about
   - id: settings.dictation
@@ -526,6 +527,40 @@ surfaces:
       - "Local fallback reads Waiting for the hub's ASR, or Left to the hub, when setup chose the hub's speech recognition"
       - "Unknown while a probe has not answered or the poll failed"
       - "only a down probe is tinted"
+  - id: shared.security
+    area: settings
+    title: Security
+    root: data-surface
+    reach:
+      - "Settings, Security"
+    holds:
+      - "one Password row: Set or Not set, with a chevron"
+    does:
+      - "a tap opens the Set password sheet"
+      - "the row reads the route once, the first time Settings opens"
+    states:
+      - "Unknown when the route could not be read; the row still opens the sheet"
+    why: setting the password used to need a terminal; the script stays as the fallback.
+    links:
+      - to: shared.set-password
+        via: the Password row
+  - id: shared.set-password
+    area: settings
+    title: Set password sheet
+    root: data-surface
+    reach:
+      - "Settings, Security, Password"
+    holds:
+      - "(stamped by the vendored security-settings component itself)"
+      - "New password and Confirm fields, the 8-character minimum, Save"
+    does:
+      - "Save posts the password to the app's own route; the sheet never shows what the server said, only a fixed message"
+      - "after a save it says that sign-ins use the new password from now on, and offers Done"
+    states:
+      - "a password under 8 characters, or two entries that differ, is refused before any request"
+      - "Saving… with both fields read-only while the request is pending"
+      - "a refused or unreachable save says so on one line and keeps the sheet open"
+    why: every sign-in reads the stored hash, so no restart is needed here; the sheet still offers the app's restart when a route says one is.
   - id: settings.data-structure
     area: settings
     title: Data structure

@@ -95,7 +95,7 @@ Do this before any other device can reach the app: with no token, every caller t
 
 ## 9. Optional: set the sign-in password (human)
 
-You type the password twice. Only a salted hash is stored.
+You type the password twice, at least 8 characters. Only a salted hash is stored.
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.password set

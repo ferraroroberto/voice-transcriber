@@ -155,8 +155,8 @@ class TestLoginEndpoint:
         client, app, _ = webapp_client
         app.state.webapp_config.auth_token = "secret-token"
         app.state.webapp_config.auth_password = "letmein"
-        password.set_password("4321")
-        assert client.post("/api/login", json={"password": "4321"}).json()["token"] == "secret-token"
+        password.set_password("43214321")
+        assert client.post("/api/login", json={"password": "43214321"}).json()["token"] == "secret-token"
         assert client.post("/api/login", json={"password": "letmein"}).status_code == 401
 
     def test_503_when_no_password_configured(self, webapp_client):

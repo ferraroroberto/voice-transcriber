@@ -74,6 +74,7 @@ from src.polish import PolishClient
 from src.request_timing import RequestTimingMiddleware, default_executor
 from src.runtime_data import runtime_data_dir, runtime_db_path
 from src.schema_routes import SchemaDatabase
+from src.security_routes import security_router
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from src.static_versioning import BuildInfo
 from src.usage_log import usage_router
@@ -209,6 +210,20 @@ def _mount_restart(app: FastAPI) -> None:
     ))
 
 
+def _mount_security(app: FastAPI) -> None:
+    """Settings > Security: set the sign-in password from the page.
+
+    Behind the same gate as the restart (a token, or this PC). Every login reads
+    the stored hash, so a new password applies at once and nothing needs a restart.
+    """
+    app.include_router(security_router(
+        guard=require_authenticated,
+        restart_needed=lambda: False,
+        # The old plaintext value still counts as a password until a hash replaces it.
+        legacy=lambda: current_webapp_config(app).auth_password,
+    ))
+
+
 def _add_middleware(app: FastAPI) -> None:
     """The middleware stack, innermost first: bearer gate, request timing, gzip."""
     # Read the token from the live config on every request so a rotation
@@ -303,6 +318,7 @@ def create_app() -> FastAPI:
     )
     app.include_router(data_structure.router)
     _mount_restart(app)
+    _mount_security(app)
 
     logger.info(
         f"ℹ️  webapp build {BUILD_INFO.git_sha} "

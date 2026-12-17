@@ -267,6 +267,54 @@ def test_services_names_the_hub_asr_choice(authed_page: Page, base_url: str) -> 
     surface(page, "settings.services")
 
 
+def test_settings_sets_the_password_from_the_security_group(authed_page: Page, base_url: str) -> None:
+    """Settings > Security > Password reads Set or Not set and opens the Set password sheet:
+    a short or mismatched entry is refused before any request, a good one posts once and the
+    sheet says when it applies. The route is stubbed, so no run touches the real password."""
+    page = authed_page
+    posted: list[dict] = []
+
+    def _route(route):
+        if route.request.method == "POST":
+            posted.append(json.loads(route.request.post_data or "{}"))
+            route.fulfill(json={"restart_needed": False, "access_token_created": False})
+        else:
+            route.fulfill(json={"configured": False})
+
+    page.route("**/api/security/password", _route)
+    _navigate_collecting_errors(page, base_url)
+    page.click("#paneRecord .home-settings")
+    row = page.locator("#securityPasswordRow")
+    expect(row.locator("[data-security-password-state]")).to_have_text("Not set")
+
+    row.click()
+    sheet = page.locator("dialog.security-password")
+    expect(sheet).to_be_visible()
+    save = sheet.locator(".security-password-save")
+    expect(save).to_be_disabled()
+    sheet.locator(".security-password-new").fill("short")
+    sheet.locator(".security-password-confirm").fill("short")
+    save.click()
+    expect(sheet.locator(".security-password-error")).to_have_text("The password must be at least 8 characters")
+    sheet.locator(".security-password-new").fill("a-new-password")
+    sheet.locator(".security-password-confirm").fill("another-password")
+    save.click()
+    expect(sheet.locator(".security-password-error")).to_have_text("The two passwords differ")
+    assert posted == []
+
+    sheet.locator(".security-password-confirm").fill("a-new-password")
+    save.click()
+    expect(sheet.locator(".security-password-title")).to_have_text("Password saved")
+    expect(sheet.locator(".security-password-hint")).to_have_text("Sign-ins use the new password from now on.")
+    expect(sheet.locator(".security-password-restart")).to_be_hidden()
+    expect(row.locator("[data-security-password-state]")).to_have_text("Set")
+    assert posted == [{"password": "a-new-password"}]
+    surface(page, "shared.set-password")
+    sheet.locator(".security-password-done").click()
+    expect(sheet).to_be_hidden()
+    surface(page, "shared.security")
+
+
 def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     """Settings (#265): inset groups with no Save button; each control posts
     only its own field the moment it changes, and a refused save puts the
@@ -297,7 +345,7 @@ def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     page.wait_for_selector("#polishStyle option", state="attached", timeout=5_000)
     page.click("#paneRecord .home-settings")
     expect(page.locator("#saveSettings")).to_have_count(0)
-    expect(page.locator("#settingsPanel .settings-group-label")).to_have_count(8)
+    expect(page.locator("#settingsPanel .settings-group-label")).to_have_count(9)
 
     # The answer, not the request: the route handler has recorded the post by then.
     with page.expect_response(

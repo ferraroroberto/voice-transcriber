@@ -14,7 +14,8 @@ import { initUsageLog } from './_vendored/usage-log/usage-log.js';
 import { initDataStructure } from './_vendored/data-structure/data-structure.js';
 import { bindTextSize } from './_vendored/text-size/text-size.js';
 import { buildReadoutText, fmtBuildTime } from './_vendored/page-foot/page-foot.js';
-import { initRestartSheet } from './_vendored/page-foot/restart-sheet.js';
+import { initRestartSheet, openRestartSheet } from './_vendored/page-foot/restart-sheet.js';
+import { bindSecuritySettings } from './_vendored/security-settings/security-settings.js';
 import { initStartupUpdate } from './_vendored/page-foot/startup-update.js';
 import { bindAutoUpdate } from './_vendored/auto-update/auto-update.js';
 import { els, state, captureTokenFromURL, getStoredToken } from './state.js';
@@ -95,9 +96,22 @@ const dataStructure = initDataStructure(document.getElementById('dataStructure')
   copyText: (text) => writeClipboard(text, document.querySelector('.data-structure-sheet')),
 });
 
+// Settings > Security: the Password row reads the route once, on the first visit to
+// Settings, so a page load that never opens Settings makes no request for it. The
+// sheet updates the row itself after a save.
+let securityBound = false;
+
 function openSettings() {
   const page = settingsPage();
   if (!page.open) page.showModal();
+  if (!securityBound) {
+    securityBound = true;
+    bindSecuritySettings(document.getElementById('securityPasswordRow'), {
+      fetchJson: restartGet,
+      postJson: restartPost,
+      restart: openRestartSheet,
+    });
+  }
   refreshStatus();
   dataStructure.refresh();
 }
