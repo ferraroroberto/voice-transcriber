@@ -27,7 +27,7 @@ notes: |
   | Phone and narrow window | any touch screen, or a mouse below 1100px | floating bottom pill (an inline tab bar on a mouse below 1100px) | a modal sheet over the list |
   | Wide | 1100px and up with a mouse | left rail | a detail pane beside the list that always shows a take |
 
-  **Where state lives.** Theme and text size are per-device (`localStorage`). Language, Translate and the two recorder switches (Append, Incognito) are per-session choices that are not saved. Every other Settings choice saves to the server as it changes; there is no Save button.
+  **Where state lives.** Theme and text size are per-device (`localStorage`). Language (on Record), Translate and the two recorder switches (Append, Incognito) are per-session choices that are not saved. Every other Settings choice saves to the server as it changes; there is no Save button.
 
   **Gating.** Send to task-os (a menu row and its Settings switch) is off until Settings turns it on. Share shows only in a browser that has a share sheet. Redo shows only for a take whose audio is still kept. Polish is disabled with its reason when the LLM hub is down.
 
@@ -193,10 +193,11 @@ surfaces:
       - "the take timer"
       - "the status line"
       - "the mic notice slot"
-      - "the Append and Incognito switches"
+      - "the Language select and the Append and Incognito switches"
     does:
       - "Record starts a take, Stop finishes it"
       - "Continue this text starts a new take that adds to the text on screen"
+      - "Language sets the language the next take is transcribed in, and is the one language choice the app holds: the header line and every take read it"
       - "Append makes the next take add to the text instead of replacing it"
       - "Incognito keeps the next take out of History"
     states:
@@ -394,11 +395,12 @@ surfaces:
       - "the full text"
       - "Copy"
       - "Redo transcription"
-      - "Length, Language, Source, Served by"
+      - "Length, Language (a select), Source, Served by"
       - "Delete take"
     does:
       - "Copy copies the full text, on plain HTTP too"
       - "Redo transcription sends the saved audio through again and puts the result in the Text card"
+      - "the Language select starts on the take's language; redoing with another one transcribes in it and the take, its History chip and the sheet keep the new language"
       - "Delete take arms on the first tap ('Tap again to delete') and deletes on the second"
     states:
       - "the preview shows at once and the full text replaces it when it arrives"
@@ -456,18 +458,17 @@ surfaces:
     title: Dictation
     root: data-surface
     holds:
-      - "Language, a select"
       - "Translate to English, a switch"
       - "Microphone, a select"
       - "Prefer the built-in mic, a switch"
       - "Live transcription, a switch"
     does:
-      - "Language and Translate apply to the next take and are not saved"
+      - "Translate applies to the next take and is not saved; the language it translates from is Record's Language select"
       - "Live transcription saves and applies from the next take: on shows partial text while recording, off transcribes the whole take once at Stop"
       - "Microphone and Prefer the built-in mic save and drop the cached mic stream, so the next take re-opens the input"
     states:
       - "Microphone lists System default plus every input the browser names"
-    why: Language and Translate are per-session choices, so a different dictation language never sticks.
+    why: Translate is a per-session choice, so it never sticks.
   - id: settings.sound
     area: settings
     title: Sound

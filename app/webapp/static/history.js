@@ -560,6 +560,22 @@ function languageLabel(lang) {
   return hit ? hit.label : capitalize(String(lang));
 }
 
+// The Language fact is a select so Redo can run in another language. Preset
+// to the take's own language; a take that predates the field (or holds one the
+// list no longer names) gets its own first option so nothing is silently
+// swapped, and redoing in it sends no language, as before.
+function fillTakeLanguage(lang) {
+  const sel = els.takeLanguage;
+  sel.innerHTML = '';
+  const known = languageIso(lang);
+  if (!known) sel.appendChild(new Option(languageLabel(lang), lang || ''));
+  for (const l of (state.config && state.config.languages) || []) {
+    if (typeof l === 'object') sel.appendChild(new Option(l.label, l.iso));
+  }
+  sel.value = known || lang || '';
+  sel.dataset.initial = sel.value;
+}
+
 function formatClock(sec) {
   const total = Math.round(sec);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
@@ -639,7 +655,7 @@ async function openTakeSheet(s) {
   els.takeSheetText.textContent = s.polished_preview || s.transcript_preview || '';
   els.takeSheetText.scrollTop = 0;
   els.takeLength.textContent = lengthLabel(s, '');
-  els.takeLanguage.textContent = languageLabel(s.language);
+  fillTakeLanguage(s.language);
   els.takeSource.textContent = sourceLabel(s.source);
   els.takeServedBy.textContent = servedByLabel(s);
   // Past the audio window only the text is left, so there is nothing to redo.
@@ -687,8 +703,11 @@ export function initTakeSheet() {
   });
   els.takeRedo.addEventListener('click', () => {
     const id = sheetTake && sheetTake.session_id;
+    // Unchanged → no language query, so the server reuses the take's own.
+    const lang = els.takeLanguage.value;
+    const changed = lang !== els.takeLanguage.dataset.initial;
     closeTakeSheet();
-    if (id) retranscribe(id);
+    if (id) retranscribe(id, changed ? lang : '');
   });
   // Two taps on the same row delete: the first arms it ("Tap again to
   // delete"), the second confirms. It disarms after a few seconds and
@@ -706,7 +725,7 @@ export function initTakeSheet() {
   });
 }
 
-async function retranscribe(id) {
+async function retranscribe(id, language = '') {
   // Redo repoints state.sessionId at the old take; mid-recording that would
   // redirect the live take's remaining /chunk and /finish calls to it.
   if (!isTake('idle')) {
@@ -715,7 +734,10 @@ async function retranscribe(id) {
   }
   showToast('Re-transcribing…');
   try {
-    const r = await authFetch(`/api/sessions/${id}/retranscribe`, { method: 'POST' });
+    const r = await authFetch(
+      `/api/sessions/${id}/retranscribe` + (language ? `?language=${encodeURIComponent(language)}` : ''),
+      { method: 'POST' },
+    );
     if (!r.ok) throw new Error(await r.text());
     const data = await r.json();
     state.sessionId = id;
