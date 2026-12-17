@@ -61,6 +61,7 @@ HTML_STAMPED_ASSETS = (
     "_vendored/segmented/segmented.css",
     "_vendored/switch/switch.css",
     "_vendored/settings-group/settings-group.css",
+    "_vendored/security-settings/security-settings.css",
     "_vendored/select-native/select-native.css",
     "_vendored/modal/modal.css",
     "_vendored/data-structure/data-structure.css",

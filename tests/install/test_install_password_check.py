@@ -65,7 +65,7 @@ def _password_file(root: Path) -> Path:
 
 
 def test_a_stored_hash_reads_available(clone: Path) -> None:
-    password.set_password("1234", _password_file(clone))
+    password.set_password("12345678", _password_file(clone))
     assert _state(clone) == "available"
 
 

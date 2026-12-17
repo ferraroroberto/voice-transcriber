@@ -48,7 +48,7 @@ the token sometimes doesn't carry over. A short password fixes both:
 & .\.venv\Scripts\python.exe -m src.password set
 ```
 
-It prompts twice; any non-empty password works, a short PIN included. Only a salted hash is stored, in `config/app_password.json` (git-ignored), through the vendored `src/password.py` every fleet app shares. Until it has run, an older plaintext `auth_password` in `webapp_config.json` still signs in; after, that value is ignored and can be deleted. When set, the webapp shows
+It prompts twice; a new password has at least 8 characters, and one already stored that is shorter keeps working until it is changed. The same change is on the page: **Settings, Security, Password** opens a Set password sheet (new and confirm) that stores the same hash, and a new password applies to the next sign-in with no restart. The script stays as the fallback. Only a salted hash is stored, in `config/app_password.json` (git-ignored), through the vendored `src/password.py` every fleet app shares. Until it has run, an older plaintext `auth_password` in `webapp_config.json` still signs in; after, that value is ignored and can be deleted. When set, the webapp shows
 the vendored sign-in sheet (`dialog.sign-in`) any time an API call returns 401:
 
 1. User opens `https://<your-host>` on a fresh device.
