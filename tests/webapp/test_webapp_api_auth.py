@@ -125,6 +125,16 @@ class TestNonLoopback:
         resp = non_loopback_client.get("/healthz")
         assert resp.status_code == 200
 
+    @pytest.mark.parametrize("path", ["/healthz-detail", "/install-ca-key"])
+    def test_route_sharing_an_exempt_prefix_still_needs_the_token(
+        self, webapp_client, non_loopback_client, path
+    ):
+        _, app, _ = webapp_client
+        app.state.webapp_config.auth_token = "secret-token"
+        app.add_api_route(path, lambda: {"private": True})
+        resp = non_loopback_client.get(path)
+        assert resp.status_code == 401
+
     def test_static_is_exempt(self, webapp_client, non_loopback_client):
         _, app, _ = webapp_client
         app.state.webapp_config.auth_token = "secret-token"

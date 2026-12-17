@@ -49,7 +49,9 @@ def require_authenticated(request: Request) -> None:
         raise HTTPException(status_code=401, detail="missing or invalid bearer token")
 
 
-_AUTH_EXEMPT_PREFIXES = ("/static/", "/healthz", "/install-ca")
+# Only the static mount is a prefix; every other exempt route matches whole,
+# so a later route that merely starts with "/healthz" is still gated.
+_AUTH_EXEMPT_PREFIXES = ("/static/",)
 _AUTH_EXEMPT_EXACT = frozenset(
     {"/", "/healthz", "/install-ca", "/api/login", "/api/version"}
 )
