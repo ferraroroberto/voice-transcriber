@@ -231,14 +231,22 @@
   bottom: env(safe-area-inset-bottom, 0px);
   z-index: 3;
 }
-.take-sheet-copy .icon { width: var(--icon-inline); height: var(--icon-inline); }
-/* Delete take below it is a 48px tint; a shorter Copy would leave the
-   destructive control the largest one in the sheet. */
-.take-sheet-copy { height: 48px; min-height: 48px; }
+.take-sheet-copy .icon,
+.take-sheet-redo .icon { width: var(--icon-inline); height: var(--icon-inline); }
+/* Delete take below is a 48px tint; a shorter Copy or Redo would leave the
+   destructive control the largest one in the sheet, and the two stacked
+   buttons read as one pair only at the same height. */
+.take-sheet-copy,
+.take-sheet-redo { height: 48px; min-height: 48px; }
 /* A surface button's tap target grows 4px on each side, so the button
    stacked under Copy needs an 8px gap. */
 .take-sheet-redo { margin-top: var(--space-sm); }
-.take-sheet-redo .icon { width: var(--icon-inline); height: var(--icon-inline); }
+/* The app's bare .row carries an 8px vertical margin, which would sit between
+   a row's content and the next separator and push the text off centre. The
+   facts block owns the space around its rows instead, so each row's content
+   sits midway between its separators. */
+.take-sheet-facts { margin: var(--space-sm) 0; }
+.take-sheet-facts .row { margin: 0; }
 /* The values read quieter than their labels (the modal styles every row
    span as a bold label). */
 .take-card .row .take-sheet-value {
