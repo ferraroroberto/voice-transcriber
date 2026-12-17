@@ -73,8 +73,8 @@ existing token back.
 A named Cloudflare tunnel binds a subdomain you own (e.g.
 `voice.your-domain.net`) to your home PC, so the public URL stays
 the same on every launch — bookmark once, forever. **Free** if you
-already own a domain on Cloudflare. The tray brings it up
-automatically alongside whisper + the webapp.
+already own a domain on Cloudflare. The tray runs it only while it is
+switched on (see Daily use): it is off by default.
 
 Pair it with **Cloudflare Access** (also free for personal use) and
 the bearer token, and you have three layers in front of the webapp:
@@ -136,9 +136,13 @@ network reachability. Both layers run independently.
 
 ### Daily use
 
-Just `tray.bat`. The tray detects `webapp/cloudflared.yml` and
-spawns cloudflared alongside everything else — the public URL is
-live as soon as the tray icon turns green. Open
+Just `tray.bat`. The tunnel is **off by default**: with
+`webapp/cloudflared.yml` in place the tray runs cloudflared only while
+`webapp/tunnel_switch.json` says `{"on": true}` (an optional `until`,
+ISO-8601 with a UTC offset, closes it at that moment) and stops it when the
+switch goes off. App Launcher's Settings > Security writes that file; the
+tray checks it every few seconds, so no restart is needed, and cloudflared
+logs to `webapp/cloudflared.log` (`src/tunnel_switch.py`). While it is on, open
 `https://voice.your-domain.net` on the work PC / phone:
 Cloudflare Access prompts for Google sign-in the first time, drops
 a session cookie, subsequent visits are seamless.

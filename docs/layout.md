@@ -48,6 +48,7 @@ voice-transcriber/
 │   ├── inject.py                  # clipboard + caret paste
 │   ├── mic_glyph.py               # runtime state-tinted tray renderer
 │   ├── tunnel.py                  # cloudflared spawn/persist/stop
+│   ├── tunnel_switch.py           # whether the tunnel is switched on (webapp/tunnel_switch.json)
 │   ├── ffmpeg_tool.py             # finds ffmpeg (PATH, vendor/, winget folders); the one install command; the installer's probe
 │   ├── probe_cache.py             # background-refreshed cache for slow reachability probes (/api/status)
 │   ├── process_supervisor.py      # shared adopt-or-spawn primitives: ownership ladder, spawn recipe, stop, readiness (whisper + webapp managers)

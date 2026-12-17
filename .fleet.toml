@@ -398,6 +398,13 @@ function   = "wait_until_ready"
 interval_s = 0.4
 why        = "polls a server it just started until it answers or its deadline passes; runs once per start, never after"
 
+# The tray's tunnel switch: one small local file read per beat, no request.
+[[request_budget.loops]]
+path       = "app/tray/service_supervisor.py"
+function   = "ServiceSupervisor._supervise_tunnel"
+interval_s = 5
+why        = "follows webapp/tunnel_switch.json so App Launcher can open and close the tunnel without a restart; a local file read, never a request"
+
 # [comment_ratchet] -- the scaffold's baseline-and-ratchet for issue references in
 # product-code comments. The gate (scripts/verify-before-ship.ps1) runs
 # scripts/comment_ratchet.py through scripts/comment_ratchet_gate.py: a file's count of
