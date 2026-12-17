@@ -407,6 +407,9 @@ html, body {
   text-overflow: ellipsis;
   cursor: pointer;
 }
+/* The select's own chevron: the one cue that the value is a choice. */
+.select-chevron { flex: none; color: var(--muted); pointer-events: none; }
+.mode-language .select-chevron { margin-left: -8px; }
 .mode-select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

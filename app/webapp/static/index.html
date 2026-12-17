@@ -325,7 +325,7 @@
           <div id="recordStatus" class="record-status">Tap to start</div>
           <div id="micNotice" data-surface="record.mic-notice" hidden></div>
           <div class="record-modes">
-            <label class="mode-item mode-language" title="The language the next take is transcribed in"><svg class="icon" aria-hidden="true"><use href="#i-globe" /></svg><span>Language</span><select id="languageSelect" class="mode-select" aria-label="Language" data-track="record.language"></select></label>
+            <label class="mode-item mode-language" title="The language the next take is transcribed in"><svg class="icon" aria-hidden="true"><use href="#i-globe" /></svg><span>Language</span><select id="languageSelect" class="mode-select" aria-label="Language" data-track="record.language"></select><svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg></label>
             <div class="mode-item" title="Append the next take to the current text instead of replacing it"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span>Append</span><button id="appendToggle" type="button" class="toggle" role="switch" aria-checked="false"
                     aria-label="Append" data-track="record.append"><span class="knob"></span><span class="toggle-label">OFF</span></button></div>
             <div class="mode-item" title="Don't save the next take to History"><svg class="icon" aria-hidden="true"><use href="#i-venetian-mask" /></svg><span>Incognito</span><button id="incognitoToggle" type="button" class="toggle" role="switch" aria-checked="false"
@@ -539,7 +539,7 @@
       <button id="takeRedo" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.redo"><svg class="icon" aria-hidden="true"><use href="#i-rotate-cw" /></svg> Redo transcription</button>
       <div class="take-sheet-facts">
         <div class="row"><span>Length</span><span id="takeLength" class="take-sheet-value"></span></div>
-        <div class="row"><span>Language</span><select id="takeLanguage" class="take-sheet-value take-sheet-select" aria-label="Language to redo in" data-track="take.language"></select></div>
+        <div class="row"><span>Language</span><select id="takeLanguage" class="take-sheet-value take-sheet-select" aria-label="Language to redo in" data-track="take.language"></select><svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg></div>
         <div class="row"><span>Source</span><span id="takeSource" class="take-sheet-value"></span></div>
         <div class="row"><span>Served by</span><span id="takeServedBy" class="take-sheet-value"></span></div>
       </div>
