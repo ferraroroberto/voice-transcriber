@@ -384,3 +384,54 @@ def test_empty_history_shows_the_empty_state(authed_page: Page, base_url: str) -
     expect(authed_page.locator("#paneHistory .empty-state")).to_contain_text("No takes yet")
     expect(authed_page.locator("#latestCard")).to_be_hidden()
     surface(authed_page, "history.empty")
+
+
+def test_redo_runs_in_the_language_chosen_in_the_take_sheet(
+    authed_page: Page, base_url: str
+) -> None:
+    """The sheet's Language fact is a select preset to the take's language
+    (#642): redoing with another one sends it, redoing with the preset sends
+    no language so the server reuses the take's own. Record holds the one
+    dictation language picker, so Settings no longer carries a second."""
+    _phone(authed_page)
+    _mock_sessions(authed_page)
+    _texts(authed_page, ["sess-00", "sess-02"])
+    redo_urls: list[str] = []
+
+    def _redo(route: Route) -> None:
+        redo_urls.append(route.request.url)
+        route.fulfill(json={"session_id": "sess-02", "transcript": "texto rehecho", "language": "en"})
+
+    authed_page.route("**/api/sessions/sess-02/retranscribe**", _redo)
+    authed_page.goto(f"{base_url}/", wait_until="domcontentloaded")
+
+    record_language = authed_page.locator("#paneRecord #languageSelect")
+    expect(record_language).to_be_visible()
+    expect(authed_page.locator("#settingsPanel #languageSelect")).to_have_count(0)
+    authed_page.wait_for_function("document.getElementById('languageSelect').options.length > 1")
+
+    authed_page.click("#tabHistory")
+    rows = authed_page.locator("#historyGroups .take-row")
+    sheet = authed_page.locator("#takeSheet")
+    language = sheet.locator("#takeLanguage")
+
+    def _open_sess_02() -> None:
+        rows.nth(1).locator(".history-more").click()  # sess-02, the Spanish take
+        authed_page.get_by_role("menuitem", name="Open take").click()
+        expect(sheet).to_be_visible()
+
+    _open_sess_02()
+    expect(language).to_have_value("es")
+    assert language.evaluate("el => getComputedStyle(el).textAlignLast") == "right"
+
+    language.select_option("en")
+    sheet.locator("#takeRedo").click()
+    expect(authed_page.locator("#toast")).to_have_text("Done")
+    assert redo_urls[-1].endswith("/api/sessions/sess-02/retranscribe?language=en"), redo_urls
+
+    _open_sess_02()
+    expect(language).to_have_value("es")  # the sheet reads the take, not the last redo
+    sheet.locator("#takeRedo").click()
+    expect(authed_page.locator("#toast")).to_have_text("Done")
+    assert redo_urls[-1].endswith("/api/sessions/sess-02/retranscribe"), redo_urls
+    surface(authed_page, "history.take-sheet")

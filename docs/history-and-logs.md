@@ -77,7 +77,7 @@ the take in the middle, one overflow button on the right:
   the take's full text with one **Copy**; *Redo
   transcription* re-runs whisper on the saved raw audio (useful when a
   phone died mid-record and you want to pull the transcript afterwards);
-  the take's facts (*Length*, *Language*, *Source*, *Served by*); and
+  the take's facts (*Length*, *Language*, *Source*, *Served by*), where *Language* is a select preset to the take's language, so a take dictated in the wrong language is redone in the right one; and
   *Delete take* last, as red text: the first tap turns it into *Tap again
   to delete*, the second calls `DELETE /api/sessions/{id}` to remove that
   one take. Cleaner than deleting every take.

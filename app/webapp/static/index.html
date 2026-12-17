@@ -325,6 +325,7 @@
           <div id="recordStatus" class="record-status">Tap to start</div>
           <div id="micNotice" data-surface="record.mic-notice" hidden></div>
           <div class="record-modes">
+            <label class="mode-item mode-language" title="The language the next take is transcribed in"><svg class="icon" aria-hidden="true"><use href="#i-globe" /></svg><span>Language</span><select id="languageSelect" class="mode-select" aria-label="Language" data-track="record.language"></select><svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg></label>
             <div class="mode-item" title="Append the next take to the current text instead of replacing it"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span>Append</span><button id="appendToggle" type="button" class="toggle" role="switch" aria-checked="false"
                     aria-label="Append" data-track="record.append"><span class="knob"></span><span class="toggle-label">OFF</span></button></div>
             <div class="mode-item" title="Don't save the next take to History"><svg class="icon" aria-hidden="true"><use href="#i-venetian-mask" /></svg><span>Incognito</span><button id="incognitoToggle" type="button" class="toggle" role="switch" aria-checked="false"
@@ -422,8 +423,8 @@
   <!-- Settings: the vendored full page (settings-group), opened by every
        pane's header gear over the current tab. Each row is a lead glyph, a
        plain label and its current value; switches, selects and small numbers
-       sit inline and save as they change (no Save button). Language and
-       Translate stay per-session choices. -->
+       sit inline and save as they change (no Save button). Translate stays a
+       per-session choice; the dictation language lives on Record. -->
   <dialog id="paneSettings" class="settings-page" data-surface="settings.page" aria-labelledby="settingsTitle" data-track-view="settings">
     <header class="settings-page-head">
       <h2 class="settings-page-title" id="settingsTitle">Settings</h2>
@@ -432,8 +433,7 @@
     <div id="settingsPanel" class="settings-page-body">
       <h3 class="settings-group-label" id="settingsGroupDictation">Dictation</h3>
       <section class="card settings-group" data-surface="settings.dictation" aria-labelledby="settingsGroupDictation">
-        <label class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-globe" /></svg><span class="settings-row-label">Language</span><select id="languageSelect" class="settings-row-select" data-track="settings.language"></select><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg></label>
-        <label class="settings-row" title="Speak in the language above; the text comes out in English. The first take after a pause can take a few seconds longer."><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-globe" /></svg><span class="settings-row-label">Translate to English</span><button id="translateToggle" type="button" class="toggle" role="switch" aria-checked="false"
+        <label class="settings-row" title="Speak in the language chosen on Record; the text comes out in English. The first take after a pause can take a few seconds longer."><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-globe" /></svg><span class="settings-row-label">Translate to English</span><button id="translateToggle" type="button" class="toggle" role="switch" aria-checked="false"
                 aria-label="Translate to English" data-track="settings.translate"><span class="knob"></span><span class="toggle-label">OFF</span></button></label>
         <label class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mic" /></svg><span class="settings-row-label">Microphone</span><select id="micSelect" class="settings-row-select" data-track="settings.microphone"></select><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg></label>
         <label class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-smartphone" /></svg><span class="settings-row-text"><span class="settings-row-label">Prefer the built-in mic</span><span class="settings-row-hint">Skips Bluetooth headsets</span></span><button id="forceBuiltinMic" type="button" class="toggle" role="switch" aria-checked="false"
@@ -539,7 +539,7 @@
       <button id="takeRedo" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.redo"><svg class="icon" aria-hidden="true"><use href="#i-rotate-cw" /></svg> Redo transcription</button>
       <div class="take-sheet-facts">
         <div class="row"><span>Length</span><span id="takeLength" class="take-sheet-value"></span></div>
-        <div class="row"><span>Language</span><span id="takeLanguage" class="take-sheet-value"></span></div>
+        <div class="row"><span>Language</span><select id="takeLanguage" class="take-sheet-value take-sheet-select" aria-label="Language to redo in" data-track="take.language"></select><svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg></div>
         <div class="row"><span>Source</span><span id="takeSource" class="take-sheet-value"></span></div>
         <div class="row"><span>Served by</span><span id="takeServedBy" class="take-sheet-value"></span></div>
       </div>
