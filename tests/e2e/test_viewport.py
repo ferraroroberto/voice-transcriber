@@ -35,6 +35,17 @@ _INSET_JS = """() => {
   };
 }"""
 
+_TAKE_SHEET_JS = """() => {
+  const h = s => document.querySelector(s).getBoundingClientRect().height;
+  const rows = [...document.querySelectorAll('#takeDetail .take-sheet-facts .row')];
+  return {
+    copy: h('#takeCopy'),
+    redo: h('#takeRedo'),
+    gaps: rows.slice(0, -1).map((r, i) =>
+      rows[i + 1].getBoundingClientRect().top - r.getBoundingClientRect().bottom),
+  };
+}"""
+
 # Matches playwright.devices["iPhone 15 Pro Max"]["viewport"]["width"].
 _IPHONE_15_PRO_MAX_WIDTH = 430
 
@@ -109,6 +120,15 @@ def _wide_layout(page: Page, base_url: str) -> None:
     expect(page.locator("#historyGroups .take-row.open")).to_have_count(1)
     for control in ("#takeCopy", "#takeRedo", "#takeDelete"):
         expect(detail.locator(control)).to_be_visible()
+    # Copy and Redo are one pair at one height, and each facts row's content
+    # sits midway between its separators: no margin between a row and the next
+    # separator (it would push the text above centre), in either theme.
+    for scheme in ("light", "dark"):
+        page.evaluate("t => { document.documentElement.dataset.theme = t; }", scheme)
+        sheet = page.evaluate(_TAKE_SHEET_JS)
+        assert sheet["copy"] == sheet["redo"], (scheme, sheet)
+        assert sheet["gaps"] == [0, 0, 0], (scheme, sheet)
+    page.evaluate("() => { delete document.documentElement.dataset.theme; }")
     # The picked row's tint fills the day card's content box: as far in from
     # each border as the Latest take card's own padding, in either theme.
     for scheme in ("light", "dark"):
