@@ -13,6 +13,7 @@ Routes are split across ``app/webapp/routers/`` — one module per concern:
     GET  /api/status                → whisper + LLM hub probes   (config)
 
     POST /api/login                 → swap password for token   (auth)
+    GET/POST /api/security/password → read / set the password   (security_routes)
 
     POST   /api/sessions[...]       → record / transcribe / polish / history
     POST   /api/polish-text         → polish pasted text         (sessions)
