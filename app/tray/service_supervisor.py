@@ -21,7 +21,7 @@ from typing import Callable, Optional
 
 from app.webapp.manager import WebappManager
 from app.webapp.manager import load_config as load_webapp_runtime_config
-from src import AppConfig
+from src import AppConfig, tunnel_switch
 from src.process_supervisor import stop_popen
 from src.tunnel import (
     CloudflaredNotFoundError,
@@ -69,10 +69,13 @@ class ServiceSupervisor:
         self._tunnel_url_file = tunnel_url_file
         self._project_root = project_root
         self._cloudflared_proc: Optional[subprocess.Popen] = None
-        # Cloudflare named tunnel — auto-spawned alongside whisper + uvicorn
-        # so a single launch ('tray.bat') brings everything up. Hostname is
-        # read from webapp/cloudflared.yml; missing config skips the tunnel.
+        # Cloudflare named tunnel — off unless webapp/tunnel_switch.json turns
+        # it on (src/tunnel_switch.py). Hostname is read from
+        # webapp/cloudflared.yml; a missing config skips the tunnel entirely.
         self.tunnel_hostname: Optional[str] = read_tunnel_hostname(tunnel_config_path)
+        self._tunnel_lock = threading.Lock()
+        self._tunnel_stop = threading.Event()
+        self._tunnel_next_try = 0.0
 
     # ------------------------------------------------------------- lifecycle
 
@@ -84,12 +87,13 @@ class ServiceSupervisor:
         if self.webapp.config.enabled:
             threading.Thread(target=self.start_webapp, daemon=True).start()
         if self.tunnel_hostname is not None:
-            threading.Thread(target=self.start_tunnel, daemon=True).start()
+            threading.Thread(target=self._supervise_tunnel, name="tunnel", daemon=True).start()
 
     def stop_all(self) -> None:
         """Shutdown ordering: tunnel first so the public URL goes 5xx
         immediately while the rest of the cleanup runs, then webapp, then
         whisper-server."""
+        self._tunnel_stop.set()
         self.stop_tunnel()
         try:
             webapp_status = self.webapp.status()
@@ -153,18 +157,51 @@ class ServiceSupervisor:
 
     # ------------------------------------------------------------- tunnel
 
-    def start_tunnel(self) -> None:
-        """Spawn cloudflared against webapp/cloudflared.yml so the
-        persistent public URL comes up alongside everything else.
-        Best-effort — a missing cloudflared binary or a failed launch
-        is logged but doesn't take the tray down."""
+    def _supervise_tunnel(self) -> None:
+        """Keep cloudflared matching the switch file until the tray quits."""
+        while not self._tunnel_stop.is_set():
+            try:
+                self.reconcile_tunnel()
+            except Exception as exc:  # noqa: BLE001 — the loop must outlive one bad pass
+                logger.warning(f"⚠️  tunnel reconcile failed: {exc}")
+            self._tunnel_stop.wait(tunnel_switch.RECONCILE_SECONDS)
+
+    def tunnel_running(self) -> bool:
+        proc = self._cloudflared_proc
+        return proc is not None and proc.poll() is None
+
+    def reconcile_tunnel(self) -> None:
+        """Start or stop cloudflared so it matches ``webapp/tunnel_switch.json``."""
+        wanted = tunnel_switch.tunnel_wanted()
+        with self._tunnel_lock:
+            if wanted and not self.tunnel_running():
+                if time.monotonic() < self._tunnel_next_try:
+                    return
+                if self._cloudflared_proc is not None:
+                    logger.warning(
+                        f"⚠️  cloudflared exited (code={self._cloudflared_proc.returncode}); restarting"
+                    )
+                    self._cloudflared_proc = None
+                logger.info("ℹ️  tunnel switched on — starting cloudflared")
+                if not self.start_tunnel():
+                    self._tunnel_next_try = time.monotonic() + tunnel_switch.RETRY_AFTER_FAILURE_SECONDS
+            elif not wanted and self._cloudflared_proc is not None:
+                logger.info("ℹ️  tunnel switched off — stopping cloudflared")
+                self._stop_tunnel_locked()
+
+    def start_tunnel(self) -> bool:
+        """Spawn cloudflared against webapp/cloudflared.yml; ``False`` when
+        it did not start. Best-effort — a missing cloudflared binary or a
+        failed launch is logged but doesn't take the tray down."""
         refusal = publish_refusal_reason(current_auth_token())
         if refusal is not None:
             logger.warning(f"⚠️  Cloudflare tunnel not started: {refusal}")
             self._notify("Cloudflare tunnel", f"Not started — {refusal}")
-            return
+            return False
         try:
-            self._cloudflared_proc = spawn_cloudflared(self._tunnel_config_path, self._project_root)
+            self._cloudflared_proc = spawn_cloudflared(
+                self._tunnel_config_path, self._project_root, log_file=tunnel_switch.LOG_FILE,
+            )
         except CloudflaredNotFoundError:
             logger.warning(
                 "⚠️  cloudflared not on PATH — public URL won't be reachable. "
@@ -174,19 +211,24 @@ class ServiceSupervisor:
                 "Cloudflare tunnel",
                 "cloudflared not on PATH — install via winget",
             )
-            return
+            return False
         except OSError as exc:
             logger.warning(f"⚠️  cloudflared failed to launch: {exc}")
             self._notify("Cloudflare tunnel", f"Failed to start: {exc}")
-            return
+            return False
         logger.info(
             f"🌍 Cloudflare tunnel started → https://{self.tunnel_hostname} "
             f"(pid={self._cloudflared_proc.pid})"
         )
         if self.tunnel_hostname is not None:
             persist_tunnel_url(self.tunnel_hostname, self._tunnel_url_file)
+        return True
 
     def stop_tunnel(self) -> None:
+        with self._tunnel_lock:
+            self._stop_tunnel_locked()
+
+    def _stop_tunnel_locked(self) -> None:
         proc = self._cloudflared_proc
         if proc is None:
             return

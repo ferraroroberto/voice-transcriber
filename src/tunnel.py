@@ -87,14 +87,19 @@ def publish_refusal_reason(auth_token: str) -> Optional[str]:
 
 
 def spawn_cloudflared(
-    config_path: Path, cwd: Path, *, capture_output: bool = False
+    config_path: Path,
+    cwd: Path,
+    *,
+    capture_output: bool = False,
+    log_file: Optional[Path] = None,
 ) -> subprocess.Popen:
     """Start ``cloudflared tunnel --config <config_path> run``.
 
     Raises ``CloudflaredNotFoundError`` when the binary isn't on PATH.
     ``capture_output=True`` (the headless script, which streams the log to
     its own stdout) pipes stdout+stderr merged as text; the tray's
-    fire-and-forget use leaves them on ``DEVNULL``.
+    fire-and-forget use leaves them on ``DEVNULL``, so it passes
+    ``log_file`` as cloudflared's own ``--logfile`` to keep the connection log.
     """
     bin_path = shutil.which("cloudflared")
     if bin_path is None:
@@ -102,7 +107,10 @@ def spawn_cloudflared(
             "cloudflared not found on PATH. Install: "
             "winget install Cloudflare.cloudflared"
         )
-    cmd = [bin_path, "tunnel", "--config", str(config_path), "run"]
+    cmd = [bin_path, "tunnel", "--config", str(config_path)]
+    if log_file is not None:
+        cmd += ["--logfile", str(log_file)]
+    cmd.append("run")
     logger.info(f"🌐 Starting cloudflared: {' '.join(cmd)}")
     kw: dict = dict(cwd=str(cwd))
     if capture_output:
