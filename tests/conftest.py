@@ -195,7 +195,9 @@ def webapp_client(tmp_path: Path, monkeypatch):
     app.state.webapp_config.auth_token = ""
     app.state.webapp_config.auth_password = ""
 
-    client = TestClient(app)
+    # The PC itself: a token-less remote caller is refused, and most tests
+    # exercise the routes, not the gate (test_webapp_api_auth.py does that).
+    client = TestClient(app, client=("127.0.0.1", 50000))
     overrides = {"polish": polish_mock, "transcription": tx_mock, "wsm": fake_wsm}
     return client, app, overrides
 

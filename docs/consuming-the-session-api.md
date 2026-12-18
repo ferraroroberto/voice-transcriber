@@ -46,7 +46,7 @@ Same-host callers need no auth and `verify=False` on the loopback cert.
 |---|---|---|
 | Base URL | `https://127.0.0.1:8443` | your Cloudflare URL, e.g. `https://voice.<domain>` |
 | TLS | self-signed loopback cert → `verify=False` | Cloudflare terminates TLS; normal verification |
-| Auth | **none** — loopback IPs bypass the gate | bearer token required when enabled |
+| Auth | **none** — loopback IPs bypass the gate | bearer token always required; with none configured remote access is off |
 
 **Loopback bypass.** `app/webapp/middleware.py` lets any caller from
 `127.0.0.1`, `::1`, or `localhost` through without a token — the same
@@ -58,9 +58,9 @@ browser keeps a secure context for `getUserMedia`. A same-host HTTP
 client must skip verification (`httpx.Client(verify=False)` /
 `curl -k`) — the cert is not in your client's trust store.
 
-**Remote auth (only if the token gate is on).** When
-`auth_token` is set in `config/webapp_config.json`, non-loopback callers
-must present it as either:
+**Remote auth.** Non-loopback callers must present the `auth_token`
+from `config/webapp_config.json`; while it is empty every remote call is
+refused. Present it as either:
 
 - `Authorization: Bearer <token>` header (preferred for API clients), or
 - `?token=<token>` query string (needed for `EventSource`, which can't
@@ -514,7 +514,7 @@ with httpx.Client(base_url=BASE, verify=False, timeout=None) as c:
 | Status | When | Notes |
 |---|---|---|
 | `400` | empty `/upload`, or `/finish` with no chunks; unknown polish model | bad request shape |
-| `401` | remote caller, token gate on, token missing/wrong | loopback never sees this |
+| `401` | remote caller, token missing/wrong, or no token configured on the PC | loopback never sees this |
 | `404` | unknown `session_id`; `/retranscribe` with no raw audio | |
 | `424` | polish failed (LLM hub unreachable) | 424 not 502 so the JSON body survives the Cloudflare tunnel |
 | `500` | transcode (ffmpeg) failure | |

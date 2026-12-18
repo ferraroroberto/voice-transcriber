@@ -97,7 +97,7 @@ def test_status_whisper_that_never_answered_is_unknown(webapp_client):
         {"whisper": broken, "llm_hub": lambda: True, "ffmpeg": lambda: True},
         wait_s=0.05,
     )
-    body = TestClient(app).get("/api/status").json()
+    body = TestClient(app, client=("127.0.0.1", 50000)).get("/api/status").json()
     assert body["whisper"]["running"] is None
     assert body["whisper"]["detail"] == "not checked yet"
     assert body["whisper"]["base_url"] == "http://stub:8090"

@@ -15,6 +15,7 @@ import threading
 import pytest
 from fastapi.testclient import TestClient
 
+from app.webapp.middleware import NO_TOKEN_DETAIL
 from app.webapp.routers.auth import make_login_alert
 from src.login_lockout import FREE_ATTEMPTS, LoginLockout
 
@@ -52,12 +53,39 @@ def loopback_client(webapp_client):
 
 
 class TestNoTokenConfigured:
-    def test_unauthenticated_requests_succeed(self, webapp_client):
-        client, app, _ = webapp_client
-        # Default fixture has auth_token == "" so the gate is off.
+    """With no token there is nothing a remote caller could present, so only
+    the PC itself is served."""
+
+    def test_loopback_works_without_a_token(self, webapp_client, loopback_client):
+        _, app, _ = webapp_client
         assert app.state.webapp_config.auth_token == ""
-        resp = client.get("/api/config")
-        assert resp.status_code == 200
+        assert loopback_client.get("/api/config").status_code == 200
+
+    def test_remote_caller_is_refused(self, webapp_client, non_loopback_client):
+        _, app, _ = webapp_client
+        assert app.state.webapp_config.auth_token == ""
+        resp = non_loopback_client.get("/api/config")
+        assert resp.status_code == 401
+        assert resp.json()["detail"] == NO_TOKEN_DETAIL
+
+    def test_remote_write_is_refused(self, webapp_client, non_loopback_client):
+        resp = non_loopback_client.post("/api/sessions", json={})
+        assert resp.status_code == 401
+
+    def test_remote_query_token_cannot_match_an_empty_one(
+        self, webapp_client, non_loopback_client
+    ):
+        assert non_loopback_client.get("/api/config?token=").status_code == 401
+
+    def test_remote_page_still_boots(self, webapp_client, non_loopback_client):
+        assert non_loopback_client.get("/healthz").status_code == 200
+
+    def test_startup_logs_why(self, webapp_client, caplog):
+        _, app, _ = webapp_client
+        with caplog.at_level(logging.ERROR, logger="app.webapp.server"):
+            with TestClient(app):
+                pass
+        assert any("No auth_token configured" in r.message for r in caplog.records)
 
 
 class TestLoopbackBypass:
@@ -296,9 +324,13 @@ class _AlertOutcome(logging.Handler):
 
 
 @pytest.fixture
-def lockout_rig(webapp_client):
-    """The app with a lock-out on a fake clock and a fake alert notifier."""
-    client, app, _ = webapp_client
+def lockout_rig(webapp_client, non_loopback_client):
+    """The app with a lock-out on a fake clock and a fake alert notifier.
+
+    The client is remote: the PC itself is never locked out.
+    """
+    _, app, _ = webapp_client
+    client = non_loopback_client
     cfg = app.state.webapp_config
     cfg.auth_password = "correct horse battery"
     cfg.auth_token = "tok"
@@ -349,7 +381,7 @@ class TestLoginLockoutRoute:
         text = notifier.sent[0]
         assert "voice-transcriber" in text
         assert "3 wrong passwords" in text
-        assert "testclient" in text
+        assert "10.0.0.42" in text
         for secret in ("guess-", "correct horse", "tok", "bot-secret", "chat-secret"):
             assert secret not in text
 
@@ -384,10 +416,11 @@ class TestLoginLockoutRoute:
 
 
 class TestLoginThrottling:
-    """End-to-end: repeated rejections stop being answered on their merits."""
+    """End-to-end: repeated rejections from a remote caller stop being answered on their merits."""
 
-    def test_repeated_rejections_eventually_return_429(self, webapp_client):
-        client, app, _ = webapp_client
+    def test_repeated_rejections_eventually_return_429(self, webapp_client, non_loopback_client):
+        _, app, _ = webapp_client
+        client = non_loopback_client
         app.state.webapp_config.auth_password = "correct horse battery"
         app.state.webapp_config.auth_token = "tok"
 
@@ -400,8 +433,9 @@ class TestLoginThrottling:
         assert codes[:FREE_ATTEMPTS] == [401] * FREE_ATTEMPTS
         assert codes[-1] == 429
 
-    def test_throttled_response_carries_retry_after(self, webapp_client):
-        client, app, _ = webapp_client
+    def test_throttled_response_carries_retry_after(self, webapp_client, non_loopback_client):
+        _, app, _ = webapp_client
+        client = non_loopback_client
         app.state.webapp_config.auth_password = "correct horse battery"
         app.state.webapp_config.auth_token = "tok"
         for i in range(FREE_ATTEMPTS + 2):
@@ -409,8 +443,9 @@ class TestLoginThrottling:
         assert resp.status_code == 429
         assert int(resp.headers["Retry-After"]) >= 1
 
-    def test_correct_password_still_works_inside_the_allowance(self, webapp_client):
-        client, app, _ = webapp_client
+    def test_correct_password_still_works_inside_the_allowance(self, webapp_client, non_loopback_client):
+        _, app, _ = webapp_client
+        client = non_loopback_client
         app.state.webapp_config.auth_password = "correct horse battery"
         app.state.webapp_config.auth_token = "tok"
         for i in range(FREE_ATTEMPTS - 1):
@@ -420,8 +455,9 @@ class TestLoginThrottling:
         )
         assert resp.status_code == 200
 
-    def test_success_resets_the_counter(self, webapp_client):
-        client, app, _ = webapp_client
+    def test_success_resets_the_counter(self, webapp_client, non_loopback_client):
+        _, app, _ = webapp_client
+        client = non_loopback_client
         app.state.webapp_config.auth_password = "correct horse battery"
         app.state.webapp_config.auth_token = "tok"
         for i in range(FREE_ATTEMPTS - 1):

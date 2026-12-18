@@ -42,8 +42,8 @@ def is_pc_itself(request: Request) -> bool:
 def require_authenticated(request: Request) -> None:
     """Route dependency: refuse unless :class:`BearerTokenMiddleware` let this call in.
 
-    The middleware marks a request it admitted by auth (no token configured,
-    loopback, or a matching token); the exempt paths (``/``, ``/static/*``,
+    The middleware marks a request it admitted by auth (loopback, or a
+    matching token); the exempt paths (``/``, ``/static/*``,
     login) are admitted without that mark. A route that must never be reachable
     on an exempt path, such as the restart, depends on this so it cannot be
     mounted open, and an app built without the middleware refuses it too.
@@ -60,14 +60,18 @@ _AUTH_EXEMPT_EXACT = frozenset(
 )
 
 
+# A remote caller is told why it was refused when the PC has no token at all,
+# so a phone that cannot connect points the owner at the fix, not at a typo.
+NO_TOKEN_DETAIL = "remote access is off until an auth_token is configured"
+
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 def is_cross_origin_write(request: Request) -> bool:
     """True for a browser write whose page came from another origin.
 
-    A request admitted without a token (loopback, or no token configured)
-    carries no credential, so a page on another site open in a browser that
+    A loopback request is admitted without a token and so carries no
+    credential, so a page on another site open in a browser that
     can reach the app could otherwise send it a form-style write that needs
     no CORS preflight. Browsers name the page's origin on every such write;
     scripts and the tray send no ``Origin`` and are not affected.
@@ -86,13 +90,13 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
 
     Behaviour:
 
-    - If the configured token is empty, the middleware short-circuits
-      and every request passes through unauthenticated. This is the
-      default.
     - Loopback callers (127.0.0.1, ::1) always bypass — the tk window
       and any local scripts keep working without the token.
-    - A request admitted by either rule above is refused when it is a
-      write from a page of another origin (``is_cross_origin_write``).
+    - Every other caller needs the token. With no token configured none
+      can match, so a remote caller is refused (``NO_TOKEN_DETAIL``) and
+      the app serves only the PC itself until a token is set.
+    - A loopback request is refused when it is a write from a page of
+      another origin (``is_cross_origin_write``).
     - The page itself (`/`, `/static/*`) and probes (`/healthz`,
       `/install-ca`) are exempt so the JS can boot, read the token
       from `?token=...`, and attach it to subsequent API fetches.
@@ -108,7 +112,7 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         token = (self._get_token() or "").strip()
-        if not token or is_pc_itself(request):
+        if is_pc_itself(request):
             if is_cross_origin_write(request):
                 return JSONResponse(
                     status_code=403,
@@ -122,6 +126,13 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
             path.startswith(p) for p in _AUTH_EXEMPT_PREFIXES
         ):
             return await call_next(request)
+
+        if not token:
+            return JSONResponse(
+                status_code=401,
+                content={"detail": NO_TOKEN_DETAIL},
+                headers={"WWW-Authenticate": 'Bearer realm="voice-transcriber"'},
+            )
 
         presented = ""
         auth_header = request.headers.get("authorization", "")

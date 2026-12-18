@@ -158,14 +158,16 @@ PC, burning local hardware and (for the `claude-*` models) Claude
 subscription quota. Loopback traffic is inherently local, so this only
 matters once the Cloudflare tunnel (or a Tailscale peer reaching
 `:8443` directly) exposes the app beyond the PC — a built-in,
-dormant-by-default token gate covers both.
+built-in token gate covers both.
 
-- **Default off.** `auth_token` defaults to `""`. With an empty token the
-  middleware lets every caller that reaches `:8443` through, LAN and
-  Tailscale peers included — zero config required. The Cloudflare tunnel is
-  the exception: `src/tunnel.py`'s `publish_refusal_reason` refuses to spawn
-  cloudflared at all while `auth_token` is empty, so the tunnel will
-  not publish without a token configured first (`scripts/gen_token.py`).
+- **No token, PC only.** `auth_token` defaults to `""`. With an empty token
+  no remote caller can present a match, so the middleware refuses every
+  caller that is not the PC itself (LAN and Tailscale peers included) with a
+  401 naming the missing token, and the server logs a ❌ line at startup.
+  The listener stays on every interface so setting a token turns remote
+  access on without a restart. `src/tunnel.py`'s `publish_refusal_reason`
+  also refuses to spawn cloudflared while `auth_token` is empty, so the
+  tunnel never publishes a URL that could only answer 401.
 - **Loopback always bypasses.** `client.host in {"127.0.0.1", "::1"}`
   goes straight through, so the tk main window's reuse of the API and any
   local probe / script keeps working without the token. There is no

@@ -69,11 +69,9 @@ def configured_auth_token() -> str:
 def publish_refusal_reason(auth_token: str) -> Optional[str]:
     """Return why the tunnel must not be published, or ``None`` to proceed.
 
-    The bearer middleware treats an empty ``auth_token`` as "gate off" and
-    lets every caller through. That is the right default for a loopback-only
-    app, but publishing the same origin on a stable public hostname turns it
-    into an open one — so the two settings have to be decided together rather
-    than independently. Every caller of :func:`spawn_cloudflared` (the tray's
+    With an empty ``auth_token`` the bearer middleware refuses every remote
+    caller, so a tunnel published without one would only serve 401s; refusing
+    the spawn says why up front instead. Every caller of :func:`spawn_cloudflared` (the tray's
     ``ServiceSupervisor`` and ``scripts/run_named_tunnel.py``) refuses the
     spawn and surfaces the reason.
     """

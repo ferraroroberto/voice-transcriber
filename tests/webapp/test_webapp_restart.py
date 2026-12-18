@@ -79,8 +79,8 @@ def test_the_startup_update_check_runs_when_the_app_starts(webapp_client, monkey
     _, app, _ = webapp_client
     monkeypatch.setattr(StartupCheck, "check", lambda self: {"state": "up-to-date", "checked_at": "now"})
     # The fixture's client never enters the lifespan, so the check has not been started.
-    assert TestClient(app).get("/api/restart/startup-check").json()["state"] == "not-started"
-    with TestClient(app) as booted:
+    assert TestClient(app, client=("127.0.0.1", 50000)).get("/api/restart/startup-check").json()["state"] == "not-started"
+    with TestClient(app, client=("127.0.0.1", 50000)) as booted:
         deadline = time.monotonic() + 5
         body = booted.get("/api/restart/startup-check").json()
         while body["state"] == "checking" and time.monotonic() < deadline:

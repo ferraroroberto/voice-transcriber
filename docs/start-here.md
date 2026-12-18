@@ -84,7 +84,7 @@ Then right-click the tray icon, choose **Quit**, and run `.\tray.bat`.
 
 ## 8. Optional: create the access token (human)
 
-Do this before any other device can reach the app: with no token, every caller that reaches port `8443` is let in. The command prints the token, a secret.
+Do this before any other device needs the app: with no token only this PC is served, and every other caller that reaches port `8443` is refused. The command prints the token, a secret.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\gen_token.py
