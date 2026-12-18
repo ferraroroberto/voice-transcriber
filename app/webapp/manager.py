@@ -58,7 +58,7 @@ class WebappRuntimeConfig:
     are not used for binding.
     """
     enabled: bool = True
-    # security-exempt: the phone reaches the webapp over the LAN or tailnet, so it listens on every interface; BearerTokenMiddleware gates non-loopback callers once auth_token is set (docs/remote-access.md)
+    # security-exempt: the phone reaches the webapp over the LAN or tailnet, so it listens on every interface; BearerTokenMiddleware refuses every non-loopback caller without the auth_token, and all of them while none is set (docs/remote-access.md)
     host: str = "0.0.0.0"
     port: int = 8443
     startup_timeout_seconds: float = 15.0

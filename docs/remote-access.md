@@ -2,10 +2,13 @@
 
 ## Bearer-token auth (required for the tunnel)
 
-The webapp ships with the auth gate **off** by default — `auth_token`
-is `""` in `config/webapp_config.json`. That's fine for loopback-only
-use: the tk window and local probes reach the API freely either way,
-zero config required. But the Cloudflare tunnel will not
+**Rule: every caller other than the PC itself needs the token.** A fresh
+install ships with `auth_token` `""` in `config/webapp_config.json`, and
+with no token there is nothing a remote caller could present — so the
+webapp serves only the PC itself: the tk window and local probes work
+with zero config, while a LAN, tailnet or tunnel caller gets a 401 that
+says remote access is off until a token is configured, and the server
+logs a ❌ line at startup saying the same. The Cloudflare tunnel will not
 start at all while `auth_token` is empty (`src/tunnel.py`
 `publish_refusal_reason` refuses the spawn) — so the token is a
 **prerequisite for the persistent URL**, not an optional extra layer.
@@ -32,8 +35,8 @@ The script writes a strong `secrets.token_urlsafe(32)` into
 - **Rotation.** `python scripts/gen_token.py --force` writes a fresh
   token. Re-open the new tokenised URL once on each device that
   should keep working. Other devices stop working immediately.
-- **Disable.** `python scripts/gen_token.py --clear` returns the
-  webapp to no-auth.
+- **Clear.** `python scripts/gen_token.py --clear` removes the token,
+  which turns remote access off again (the PC itself keeps working).
 
 After enabling, rotating, or clearing the token, restart the tray
 so the new config is loaded.

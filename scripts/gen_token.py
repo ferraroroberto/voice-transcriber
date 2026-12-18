@@ -11,12 +11,11 @@ one.
 
 Behaviour
 ---------
-- With no `auth_token` set (the default): the gate is **off**. The
-  webapp behaves exactly as before. Every caller reaches the API
-  freely.
-- After running this script: the gate is **on**. Loopback callers
-  (the tk window, local probes, the tray's own usage) still bypass —
-  remote (tunnel) callers must present the token.
+- With no `auth_token` set (the default): only the PC itself can use
+  the webapp; every remote caller (LAN, tailnet, tunnel) is refused.
+- After running this script: loopback callers (the tk window, local
+  probes, the tray's own usage) still bypass — remote callers must
+  present the token.
 
 How the phone gets the token
 ----------------------------
@@ -82,7 +81,7 @@ def main() -> int:
     parser.add_argument(
         "--clear",
         action="store_true",
-        help="clear auth_token (disables the auth gate)",
+        help="clear auth_token (turns remote access off)",
     )
     args = parser.parse_args()
 
@@ -94,7 +93,7 @@ def main() -> int:
         save_webapp_config(cfg)
         # security-exempt: logs the config file's path, never the token
         log.info("🧹 Cleared auth_token in %s", DEFAULT_CONFIG_PATH)
-        log.info("   The webapp's auth gate is now OFF.")
+        log.info("   Remote access is now OFF: only this PC can use the webapp.")
         return 0
 
     if cfg.auth_token and not args.force:

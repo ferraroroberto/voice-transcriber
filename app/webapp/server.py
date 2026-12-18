@@ -182,6 +182,13 @@ async def _lifespan(app: FastAPI):
             f"{FFMPEG_INSTALL_COMMAND}"
         )
 
+    if not (cfg.auth_token or "").strip():
+        logger.error(
+            "❌ No auth_token configured: only this PC can use the webapp; "
+            "every other caller (LAN, tailnet, tunnel) is refused until one is "
+            "set. Run scripts/gen_token.py to create it."
+        )
+
     # Probe once now so the first /api/status read finds an answer.
     app.state.status_cache.prime()
 
