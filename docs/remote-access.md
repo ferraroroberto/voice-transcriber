@@ -145,7 +145,9 @@ Just `tray.bat`. The tunnel is **off by default**: with
 ISO-8601 with a UTC offset, closes it at that moment) and stops it when the
 switch goes off. App Launcher's Settings > Security writes that file; the
 tray checks it every few seconds, so no restart is needed, and cloudflared
-logs to `webapp/cloudflared.log` (`src/tunnel_switch.py`). While it is on, open
+logs to `webapp/cloudflared.log` (`src/tunnel_switch.py`), rotated at 1 MiB
+with three backups kept (`src/tunnel.py`). The saved
+`webapp/last_tunnel_url.txt` is deleted whenever the tunnel is off. While it is on, open
 `https://voice.your-domain.net` on the work PC / phone:
 Cloudflare Access prompts for Google sign-in the first time, drops
 a session cookie, subsequent visits are seamless.

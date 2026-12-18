@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import shutil
 import sqlite3
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import IO, Any, Union
 
@@ -54,6 +55,13 @@ def open_for_write(path: PathLike, mode: str = "w", **kwargs: Any) -> IO[Any]:
     target = checked(path)
     # runtime-write-exempt: caller-named file; checked() above raises when it is under a code folder
     return target.open(mode, **kwargs)
+
+
+def rotating_log_handler(path: PathLike, max_bytes: int, backup_count: int) -> RotatingFileHandler:
+    """A size-rotated UTF-8 log handler on ``path``; refuses a path under a code folder."""
+    target = checked(path)
+    # runtime-write-exempt: caller-named log; checked() above raises when it is under a code folder
+    return RotatingFileHandler(target, maxBytes=max_bytes, backupCount=backup_count, encoding="utf-8")
 
 
 def save_text(path: PathLike, text: str, encoding: str = "utf-8") -> None:
