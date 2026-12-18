@@ -84,3 +84,23 @@ def test_a_refused_start_waits_before_retrying(services, monkeypatch) -> None:
     services.reconcile_tunnel()
     services.reconcile_tunnel()
     assert services.spawned == [] and services._tunnel_next_try > 0
+
+
+def test_off_with_no_child_clears_a_stale_url_file(services, monkeypatch) -> None:
+    """A URL file a killed tray left behind goes at the first off reconcile."""
+    removed: List[object] = []
+    monkeypatch.setattr(svc_mod, "remove_tunnel_url_file", removed.append)
+    _switch(monkeypatch, False)
+    services.reconcile_tunnel()
+    assert removed == [services._tunnel_url_file] and services.spawned == []
+
+
+def test_stopping_the_child_clears_the_url_file(services, monkeypatch) -> None:
+    removed: List[object] = []
+    monkeypatch.setattr(svc_mod, "remove_tunnel_url_file", removed.append)
+    _switch(monkeypatch, True)
+    services.reconcile_tunnel()
+    assert removed == []
+    _switch(monkeypatch, False)
+    services.reconcile_tunnel()
+    assert removed == [services._tunnel_url_file]

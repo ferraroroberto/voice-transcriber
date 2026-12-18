@@ -185,8 +185,10 @@ class ServiceSupervisor:
                 logger.info("ℹ️  tunnel switched on — starting cloudflared")
                 if not self.start_tunnel():
                     self._tunnel_next_try = time.monotonic() + tunnel_switch.RETRY_AFTER_FAILURE_SECONDS
-            elif not wanted and self._cloudflared_proc is not None:
-                logger.info("ℹ️  tunnel switched off — stopping cloudflared")
+            elif not wanted:
+                if self._cloudflared_proc is not None:
+                    logger.info("ℹ️  tunnel switched off — stopping cloudflared")
+                # Also with no child: a URL file left by a killed tray is stale.
                 self._stop_tunnel_locked()
 
     def start_tunnel(self) -> bool:
@@ -230,8 +232,7 @@ class ServiceSupervisor:
 
     def _stop_tunnel_locked(self) -> None:
         proc = self._cloudflared_proc
-        if proc is None:
-            return
         self._cloudflared_proc = None
-        stop_popen(proc, name="cloudflared")
+        if proc is not None:
+            stop_popen(proc, name="cloudflared")
         remove_tunnel_url_file(self._tunnel_url_file)

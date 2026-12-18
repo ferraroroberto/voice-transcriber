@@ -109,7 +109,8 @@ still covers the same logic via the parity port in
 | `tests\test_audio.py` | ffmpeg webm->wav transcode wrapper, incl. `CREATE_NO_WINDOW` on Windows and the PCM WAV no-ffmpeg passthrough |
 | `tests\install\test_ffmpeg_install.py` | ffmpeg is found in a faked WinGet links folder or Gyan package folder by the next look, with no restart; the checklist offers it as optional with the one install command, and its declared probe runs as a file |
 | `tests\tray\test_ffmpeg_menu.py` | The tray's ffmpeg items show only while ffmpeg is missing; Copy puts the install command on the clipboard, Check again hides them once it is found |
-| `tests\tray\test_tunnel_reconcile.py` | The tray's tunnel follows `webapp/tunnel_switch.json`: nothing starts while it is off, on starts one cloudflared, off stops it, a crash restarts while on, a refused start waits |
+| `tests\tray\test_tunnel_reconcile.py` | The tray's tunnel follows `webapp/tunnel_switch.json`: nothing starts while it is off, on starts one cloudflared, off stops it, a crash restarts while on, a refused start waits, and the saved URL file is cleared whenever the tunnel is off |
+| `tests\tray\test_tunnel_log.py` | The tunnel log is a size-rotated file with a few backups: the default limits, rotation while cloudflared output is pumped through, and no leak into the app's own log |
 | `tests\tray\test_tunnel_switch.py` | Only an unexpired `{"on": true}` in the switch file reads as on; a missing file, any other value or an `until` without a UTC offset is off |
 | `tests\test_event_loop.py` | Selector event-loop shim wiring + accept-loop resilience — root cause of the :8443 wedge |
 | `tests\test_probe_cache.py` | `ProbeCache` on a fake clock and a stuck probe — fresh/stale/too-old reads, a probe that has not answered is unknown (never up or down), one probe in flight at a time, a failing probe stays unknown |

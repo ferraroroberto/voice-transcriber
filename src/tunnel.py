@@ -18,8 +18,9 @@ import logging
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
-from typing import Optional
+from typing import IO, Optional
 
 import yaml
 
@@ -28,6 +29,12 @@ from src.no_window import NO_WINDOW
 from src.webapp_config import append_auth_token, load_webapp_config
 
 logger = logging.getLogger(__name__)
+
+# cloudflared's own --logfile appends forever, so the tray pipes its output
+# through a size-rotated file instead: at most (1 + LOG_BACKUP_COUNT) files of
+# LOG_MAX_BYTES each, 4 MiB in all, however long the tunnel stays up.
+LOG_MAX_BYTES = 1024 * 1024
+LOG_BACKUP_COUNT = 3
 
 
 class CloudflaredNotFoundError(RuntimeError):
@@ -84,6 +91,42 @@ def publish_refusal_reason(auth_token: str) -> Optional[str]:
     return None
 
 
+def open_rotating_log(
+    log_file: Path,
+    *,
+    max_bytes: int = LOG_MAX_BYTES,
+    backup_count: int = LOG_BACKUP_COUNT,
+) -> logging.Logger:
+    """A private logger that writes bare lines to a size-rotated ``log_file``.
+
+    Not registered with the logging manager and not propagating, so
+    cloudflared's output never lands in the app's own log.
+    """
+    runtime_files.make_dirs(log_file.parent)
+    handler = runtime_files.rotating_log_handler(log_file, max_bytes, backup_count)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    sink = logging.Logger("cloudflared.output", level=logging.INFO)
+    sink.propagate = False
+    sink.addHandler(handler)
+    return sink
+
+
+def pump_output(stream: IO[str], sink: logging.Logger) -> None:
+    """Copy ``stream`` into ``sink`` line by line until EOF, then close the sink.
+
+    EOF arrives when cloudflared exits, so the thread ends with the process.
+    """
+    try:
+        for line in stream:
+            sink.info(line.rstrip("\r\n"))
+    except (OSError, ValueError) as exc:
+        logger.debug(f"cloudflared output pump stopped: {exc}")
+    finally:
+        for handler in list(sink.handlers):
+            handler.close()
+            sink.removeHandler(handler)
+
+
 def spawn_cloudflared(
     config_path: Path,
     cwd: Path,
@@ -96,8 +139,9 @@ def spawn_cloudflared(
     Raises ``CloudflaredNotFoundError`` when the binary isn't on PATH.
     ``capture_output=True`` (the headless script, which streams the log to
     its own stdout) pipes stdout+stderr merged as text; the tray's
-    fire-and-forget use leaves them on ``DEVNULL``, so it passes
-    ``log_file`` as cloudflared's own ``--logfile`` to keep the connection log.
+    fire-and-forget use passes ``log_file`` to keep the connection log, which
+    a background thread writes through a size-rotated file (see
+    :data:`LOG_MAX_BYTES`). With neither, the output goes to ``DEVNULL``.
     """
     bin_path = shutil.which("cloudflared")
     if bin_path is None:
@@ -105,13 +149,16 @@ def spawn_cloudflared(
             "cloudflared not found on PATH. Install: "
             "winget install Cloudflare.cloudflared"
         )
-    cmd = [bin_path, "tunnel", "--config", str(config_path)]
-    if log_file is not None:
-        cmd += ["--logfile", str(log_file)]
-    cmd.append("run")
+    cmd = [bin_path, "tunnel", "--config", str(config_path), "run"]
+    sink: Optional[logging.Logger] = None
+    if log_file is not None and not capture_output:
+        try:
+            sink = open_rotating_log(log_file)
+        except (OSError, ValueError) as exc:
+            logger.warning(f"⚠️  Could not open {log_file}, tunnel log disabled: {exc}")
     logger.info(f"🌐 Starting cloudflared: {' '.join(cmd)}")
     kw: dict = dict(cwd=str(cwd))
-    if capture_output:
+    if capture_output or sink is not None:
         kw.update(
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -124,7 +171,12 @@ def spawn_cloudflared(
         kw.update(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if sys.platform == "win32":
         kw["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP | NO_WINDOW
-    return subprocess.Popen(cmd, **kw)
+    proc = subprocess.Popen(cmd, **kw)
+    if sink is not None:
+        threading.Thread(
+            target=pump_output, args=(proc.stdout, sink), name="cloudflared-log", daemon=True
+        ).start()
+    return proc
 
 
 def persist_tunnel_url(hostname: str, url_file: Path) -> None:
