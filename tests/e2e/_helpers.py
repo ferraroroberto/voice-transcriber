@@ -57,7 +57,10 @@ def mock_session_apis(page: Page, transcript: str) -> None:
                 "transcript": transcript,
                 "language": "en",
             })
-        elif url.endswith("/events"):
+        elif url.endswith("/events-ticket"):
+            # The page trades its token for the single-use ticket the stream opens with.
+            route.fulfill(json={"ticket": "mock-ticket", "expires_in": 30})
+        elif url.endswith("/events") or "/events?ticket=" in url:
             # Open, valid SSE stream that never emits — the rolling
             # worker isn't under test here.
             route.fulfill(
