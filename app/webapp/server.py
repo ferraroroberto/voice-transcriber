@@ -234,25 +234,6 @@ def _mount_security(app: FastAPI) -> None:
     ))
 
 
-def _add_middleware(app: FastAPI) -> None:
-    """The middleware stack, innermost first: bearer gate, request timing, gzip."""
-    # Read the token from the live config on every request so a rotation
-    # (/api/config patch or a config-file edit) takes effect without a restart.
-    app.add_middleware(
-        BearerTokenMiddleware,
-        get_token=lambda: current_webapp_config(app).auth_token,
-    )
-
-    # Wraps the bearer gate, so a 401 is timed too: every /api request gets a
-    # Server-Timing header and a slow one logs where its time went.
-    app.add_middleware(RequestTimingMiddleware)
-
-    # Registered last here so it wraps the layers above: an auth 401 or a
-    # bodyless 304 passes through it unchanged. The one stream route
-    # (session SSE) is ``text/event-stream``, which it never compresses.
-    app.add_middleware(StreamSafeGZipMiddleware, bypass_paths=())
-
-
 def _add_stream_state(app: FastAPI) -> None:
     """The per-app state behind the live session event stream."""
     # Per-session rolling-transcription workers. Keyed by session_id;
@@ -284,9 +265,6 @@ def create_app() -> FastAPI:
     )
 
     _add_middleware(app)
-    # The outermost layer, so every reply, a 401 or a compressed body included,
-    # carries the frame, nosniff and referrer headers.
-    app.add_middleware(SecurityHeadersMiddleware)
 
     # Stash dependencies on app.state so handlers can reach them without
     # a global. This also keeps the module import-side-effect-free, which
@@ -351,4 +329,29 @@ def create_app() -> FastAPI:
 
 
 # Module-level app for `uvicorn app.webapp.server:app`.
+
+
+def _add_middleware(app: FastAPI) -> None:
+    """The middleware stack, innermost first: bearer gate, request timing, security headers, gzip."""
+    # Read the token from the live config on every request so a rotation
+    # (/api/config patch or a config-file edit) takes effect without a restart.
+    app.add_middleware(
+        BearerTokenMiddleware,
+        get_token=lambda: current_webapp_config(app).auth_token,
+    )
+
+    # Wraps the bearer gate, so a 401 is timed too: every /api request gets a
+    # Server-Timing header and a slow one logs where its time went.
+    app.add_middleware(RequestTimingMiddleware)
+
+    # Outside the gate, so a 401 refusal and every other reply carries the
+    # frame, nosniff and referrer headers; inside gzip, which stays outermost.
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    # Registered last so it is the outermost layer: an auth 401 or a
+    # bodyless 304 passes through it unchanged. The one stream route
+    # (session SSE) is ``text/event-stream``, which it never compresses.
+    app.add_middleware(StreamSafeGZipMiddleware, bypass_paths=())
+
+
 app = create_app()
