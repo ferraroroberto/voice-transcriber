@@ -16,7 +16,15 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 # Third-party imports
-from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    FastAPI,
+    File,
+    HTTPException,
+    Request,
+    UploadFile,
+)
 from fastapi.responses import StreamingResponse
 
 from app.webapp.audio import (
