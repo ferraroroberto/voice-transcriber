@@ -41,6 +41,7 @@ from _no_window import no_window_kwargs  # noqa: E402
 
 from src import runtime_files  # noqa: E402  (_no_window put the repo root on sys.path)
 from src.asset_check import download_problem  # noqa: E402
+from src.safe_outbound import fetch  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +51,8 @@ BINARY_NAME = "whisper-server.exe" if sys.platform == "win32" else "whisper-serv
 # Upstream attaches the binaries to its build releases, while the version tag
 # that `releases/latest` returns carries none, so the picker walks the list.
 RELEASE_WINDOW = 30
+# One range request's size: safe_outbound holds a body whole, so an archive of hundreds of MB comes in pieces.
+DOWNLOAD_CHUNK = 16 * 1024 * 1024
 RELEASES_API = f"https://api.github.com/repos/ggml-org/whisper.cpp/releases?per_page={RELEASE_WINDOW}"
 
 # Newest CUDA first — the prebuilt asset must match the driver on the host.
@@ -303,23 +306,43 @@ def _archive_layout(archive: Path) -> str:
     return f"{len(names)} files in {', '.join(folders)}; server: {server}"
 
 
+def _range_total(content_range: Optional[str]) -> int:
+    """The whole file's size from `Content-Range: bytes 0-9/9168428`."""
+    total = (content_range or "").rpartition("/")[2]
+    if not total.isdigit():
+        raise RuntimeError(f"the download server sent no usable Content-Range ({content_range!r})")
+    return int(total)
+
+
 def _download(url: str, dest: Path) -> None:
-    with urllib.request.urlopen(url, timeout=120) as resp:
-        total = int(resp.headers.get("Content-Length") or 0)
-        downloaded = 0
-        next_pct = 5
-        with runtime_files.open_for_write(dest, "wb") as out:
-            while True:
-                chunk = resp.read(1024 * 1024)
-                if not chunk:
-                    break
-                out.write(chunk)
-                downloaded += len(chunk)
-                if total:
-                    pct = int(downloaded * 100 / total)
-                    if pct >= next_pct:
-                        log.info("   %d%% (%d MB / %d MB)", pct, downloaded // (1024 * 1024), total // (1024 * 1024))
-                        next_pct = pct + 5
+    """Fetch `url` in ranges through safe_outbound, which refuses a private target at every redirect hop.
+
+    The helper holds one body in memory, so a large archive comes in `DOWNLOAD_CHUNK` pieces."""
+    total = 0
+    downloaded = 0
+    next_pct = 5
+    with runtime_files.open_for_write(dest, "wb") as out:
+        while downloaded == 0 or downloaded < total:
+            resp = fetch(
+                url,
+                headers={"Range": f"bytes={downloaded}-{downloaded + DOWNLOAD_CHUNK - 1}"},
+                timeout=120,
+                max_body=DOWNLOAD_CHUNK,
+            )
+            if resp.status == 200 and downloaded == 0:
+                # A server that ignores Range sent the whole file, which fit in one piece.
+                out.write(resp.body)
+                downloaded = total = len(resp.body)
+                break
+            if resp.status != 206 or not resp.body:
+                raise RuntimeError(f"the download server answered {resp.status} to a range request")
+            total = _range_total(resp.headers.get("content-range"))
+            out.write(resp.body)
+            downloaded += len(resp.body)
+            pct = int(downloaded * 100 / total)
+            if pct >= next_pct:
+                log.info("   %d%% (%d MB / %d MB)", pct, downloaded // (1024 * 1024), total // (1024 * 1024))
+                next_pct = pct + 5
     log.info("   done (%d MB)", downloaded // (1024 * 1024))
 
 

@@ -65,6 +65,7 @@ from app.webapp.routers._helpers import (
     adopt_webapp_config,
     current_webapp_config,
 )
+from app.webapp.security_headers import SecurityHeadersMiddleware
 from src import activity_log, build_transcription_client, load_app_config
 from src.archive import SessionArchive
 from src.compression import StreamSafeGZipMiddleware
@@ -78,6 +79,7 @@ from src.schema_routes import SchemaDatabase
 from src.security_routes import security_router
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from src.static_versioning import BuildInfo
+from src.stream_tickets import TicketStore
 from src.usage_log import usage_router
 from src.webapp_config import WebappConfig, load_webapp_config, text_retention_days
 from src.whisper_server import WhisperServerManager
@@ -245,7 +247,7 @@ def _add_middleware(app: FastAPI) -> None:
     # Server-Timing header and a slow one logs where its time went.
     app.add_middleware(RequestTimingMiddleware)
 
-    # Registered last so it is the outermost layer: an auth 401 or a
+    # Registered last here so it wraps the layers above: an auth 401 or a
     # bodyless 304 passes through it unchanged. The one stream route
     # (session SSE) is ``text/event-stream``, which it never compresses.
     app.add_middleware(StreamSafeGZipMiddleware, bypass_paths=())
@@ -271,6 +273,9 @@ def create_app() -> FastAPI:
     )
 
     _add_middleware(app)
+    # The outermost layer, so every reply, a 401 or a compressed body included,
+    # carries the frame, nosniff and referrer headers.
+    app.add_middleware(SecurityHeadersMiddleware)
 
     # Stash dependencies on app.state so handlers can reach them without
     # a global. This also keeps the module import-side-effect-free, which
@@ -293,6 +298,9 @@ def create_app() -> FastAPI:
     # populated lazily on the first chunk and cleaned up on /finish or
     # session delete.
     app.state.partial_workers: Dict[str, PartialWorker] = {}
+    # Single-use tickets the page trades its bearer token for to open the
+    # session event stream, which EventSource cannot send a header on.
+    app.state.stream_tickets = TicketStore()
 
     if STATIC_DIR.exists():
         app.mount(

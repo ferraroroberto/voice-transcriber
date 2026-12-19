@@ -7,6 +7,7 @@ Split out of ``server.py`` so the auth gate is a self-contained unit —
 from __future__ import annotations
 
 # Standard library imports
+import re
 from urllib.parse import urlsplit
 
 # Third-party imports
@@ -35,8 +36,8 @@ def is_pc_itself(request: Request) -> bool:
 
 # Endpoints that must remain reachable without the token: liveness probes
 # (/healthz), the iOS profile install (/install-ca), the page boot
-# (/ + /static/*) so the JS can pick up the token from ?token= and
-# attach it to subsequent API calls, /api/login so a device with no
+# (/ + /static/*) so the JS can pick up the token from a tokenised first
+# visit and attach it to subsequent API calls, /api/login so a device with no
 # token can swap a password for the bearer token, and /api/version so
 # the build line renders before the user has authenticated.
 def require_authenticated(request: Request) -> None:
@@ -65,6 +66,23 @@ _AUTH_EXEMPT_EXACT = frozenset(
 NO_TOKEN_DETAIL = "remote access is off until an auth_token is configured"
 
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+# The one route a browser opens without being able to send a header
+# (``EventSource``): it presents a single-use ticket in the query instead of the token.
+_STREAM_PATH = re.compile(r"^/api/sessions/(?P<session_id>[^/]+)/events$")
+
+
+def _stream_ticket_admits(request: Request) -> bool:
+    """True when this is the session event stream and its query carries a ticket minted for it."""
+    if request.method != "GET":
+        return False
+    match = _STREAM_PATH.match(request.url.path)
+    store = getattr(request.app.state, "stream_tickets", None)
+    ticket = request.query_params.get("ticket", "")
+    if match is None or store is None or not ticket:
+        return False
+    caller = request.client.host if request.client else ""
+    return store.redeem(ticket, match.group("session_id"), caller)
 
 
 def is_cross_origin_write(request: Request) -> bool:
@@ -99,11 +117,13 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
       another origin (``is_cross_origin_write``).
     - The page itself (`/`, `/static/*`) and probes (`/healthz`,
       `/install-ca`) are exempt so the JS can boot, read the token
-      from `?token=...`, and attach it to subsequent API fetches.
-    - Otherwise we accept the token from either an
-      `Authorization: Bearer <token>` header or a `?token=<token>`
-      query string (so the very first navigation from a tokenised
-      URL still passes for any non-exempt path).
+      from the tokenised first visit, and attach it to subsequent API
+      fetches.
+    - Otherwise the token must arrive in an `Authorization: Bearer
+      <token>` header. The token is never read from the query string: the
+      session event stream, which `EventSource` opens without headers,
+      presents a single-use ticket instead
+      (`POST /api/sessions/{id}/events-ticket`, `src/stream_tickets.py`).
     """
 
     def __init__(self, app, get_token):
@@ -138,10 +158,8 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
         auth_header = request.headers.get("authorization", "")
         if auth_header.lower().startswith("bearer "):
             presented = auth_header[7:].strip()
-        if not presented:
-            presented = request.query_params.get("token", "").strip()
 
-        if presented and secrets_equal(presented, token):
+        if (presented and secrets_equal(presented, token)) or _stream_ticket_admits(request):
             request.state.auth_passed = True
             return await call_next(request)
 

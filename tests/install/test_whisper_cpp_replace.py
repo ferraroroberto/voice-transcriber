@@ -12,6 +12,7 @@ import logging
 import subprocess
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Dict, List
 
 import pytest
@@ -47,13 +48,11 @@ def _force_install(mod: Any, monkeypatch: pytest.MonkeyPatch, vendor: Path, memb
         for member in members:
             zf.writestr(member, "new")
 
-    def fake_urlopen(url: str, timeout: float = 0) -> io.BytesIO:
-        response = io.BytesIO(buffer.getvalue())
-        response.headers = {}
-        return response
+    def fake_fetch(url: str, **_: Any) -> SimpleNamespace:
+        return SimpleNamespace(status=200, headers={}, body=buffer.getvalue())
 
     monkeypatch.setattr(mod, "VENDOR_DIR", vendor)
-    monkeypatch.setattr(mod.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(mod, "fetch", fake_fetch)
     monkeypatch.setattr(mod, "_pick_asset", lambda **_: {"name": ARCHIVE, "browser_download_url": "https://x"})
     monkeypatch.setattr(mod.subprocess, "run", lambda command, **_: subprocess.CompletedProcess(command, 0))
     monkeypatch.setattr(mod.sys, "argv", ["install_whisper_cpp.py", "--force"])

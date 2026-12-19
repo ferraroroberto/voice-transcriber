@@ -37,6 +37,21 @@ def _zip_bytes() -> bytes:
     return buffer.getvalue()
 
 
+def _range_server(payload: bytes, *, honours_range: bool = True) -> Any:
+    """A stand-in for `safe_outbound.fetch` that serves `payload` the way a release CDN does."""
+
+    def fetch(url: str, *, headers: dict, timeout: float, max_body: int) -> SimpleNamespace:
+        if not honours_range or not payload:
+            return SimpleNamespace(status=200, headers={}, body=payload)
+        first, last = headers["Range"].removeprefix("bytes=").split("-")
+        body = payload[int(first):int(last) + 1]
+        assert len(body) <= max_body
+        content_range = f"bytes {first}-{int(first) + len(body) - 1}/{len(payload)}"
+        return SimpleNamespace(status=206, headers={"content-range": content_range}, body=body)
+
+    return fetch
+
+
 def _bad_member() -> bytes:
     """A zip that opens and lists fine but whose one file fails its CRC."""
     return _zip_bytes().replace(b"A" * 4096, b"B" + b"A" * 4095)
@@ -58,13 +73,8 @@ def test_broken_archive_is_refused_before_extraction(
     mod = _script("install_whisper_cpp")
     vendor = tmp_path / "vendor"
 
-    def fake_urlopen(url: str, timeout: float = 0) -> io.BytesIO:
-        response = io.BytesIO(payload)
-        response.headers = {}
-        return response
-
     monkeypatch.setattr(mod, "VENDOR_DIR", vendor)
-    monkeypatch.setattr(mod.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(mod, "fetch", _range_server(payload))
     monkeypatch.setattr(mod, "_pick_asset", lambda **_: {"name": ARCHIVE, "browser_download_url": "https://x"})
     monkeypatch.setattr(mod.sys, "argv", ["install_whisper_cpp.py"])
 
@@ -116,3 +126,38 @@ def test_empty_model_left_on_disk_is_downloaded_again(
 
     assert forced == [True]
     assert (tmp_path / MODEL).read_bytes() == b"weights"
+
+
+@pytest.mark.parametrize("honours_range", [True, False])
+def test_download_reassembles_the_archive_from_range_pieces(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, honours_range: bool,
+) -> None:
+    mod = _script("install_whisper_cpp")
+    payload = _zip_bytes()
+    monkeypatch.setattr(mod, "DOWNLOAD_CHUNK", 1000)
+    monkeypatch.setattr(mod, "fetch", _range_server(payload, honours_range=honours_range))
+    if not honours_range:
+        monkeypatch.setattr(mod, "DOWNLOAD_CHUNK", len(payload))
+
+    dest = tmp_path / ARCHIVE
+    mod._download("https://example.invalid/asset.zip", dest)
+
+    assert dest.read_bytes() == payload
+
+
+def test_download_refuses_a_server_that_answers_a_range_with_an_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mod = _script("install_whisper_cpp")
+    monkeypatch.setattr(
+        mod, "fetch", lambda *a, **k: SimpleNamespace(status=403, headers={}, body=b"denied"),
+    )
+
+    with pytest.raises(RuntimeError, match="403"):
+        mod._download("https://example.invalid/asset.zip", tmp_path / ARCHIVE)
+
+
+def test_download_goes_through_the_outbound_helper(monkeypatch: pytest.MonkeyPatch) -> None:
+    from src.safe_outbound import fetch
+
+    assert _script("install_whisper_cpp").fetch is fetch

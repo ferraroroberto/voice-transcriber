@@ -174,16 +174,25 @@ built-in token gate covers both.
   Tailnet IP-range bypass — a Tailscale peer reaching `:8443` directly
   must carry the token too, the same as the tunnel.
 - **Page boot is exempt.** `/`, `/static/*`, `/healthz`, `/install-ca`
-  remain reachable so the JS can load and pick up the token from
-  `?token=…` before any API call fires. `/api/login` is also exempt — a
+  remain reachable so the JS can load and pick up the token from a
+  tokenised first visit before any API call fires. `/api/login` is also exempt — a
   device with no token yet has to be able to reach it to trade a
   password for one — and `/api/version` is exempt so the build line
   renders before the visitor has authenticated.
-- **Token accepted from header or query string.** Header is the steady
-  state (`Authorization: Bearer <token>`). Query string is the bootstrap
-  path: a phone navigating to `…/?token=…` for the very first time. The
-  JS strips `?token=` from the URL via `history.replaceState` after
-  stashing it in `localStorage`, so the Home Screen icon stays clean.
+- **Token accepted from the header only.** Every gated call carries
+  `Authorization: Bearer <token>`; the server never reads the token from a
+  query string. The page itself is how a phone bootstraps: navigating to
+  `…/?token=…` for the very first time loads `/` (exempt, never reads the
+  token), and the JS strips `?token=` from the URL via
+  `history.replaceState` after stashing it in `localStorage`, so the Home
+  Screen icon stays clean. The session event stream, which `EventSource`
+  opens without headers, presents a single-use ticket
+  (`POST /api/sessions/{id}/events-ticket`, `src/stream_tickets.py`):
+  random, 30 seconds, bound to the session and the caller's address,
+  redeemed once.
+- **Response headers.** `app/webapp/security_headers.py` adds
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and
+  `Referrer-Policy: no-referrer` to every reply, a 401 included.
 - **Constant-time compare.** `hmac.compare_digest`, not `==`.
 
 `scripts/gen_token.py` generates / rotates / clears the token
