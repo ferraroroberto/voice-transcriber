@@ -60,11 +60,11 @@ client must skip verification (`httpx.Client(verify=False)` /
 
 **Remote auth.** Non-loopback callers must present the `auth_token`
 from `config/webapp_config.json`; while it is empty every remote call is
-refused. Present it as either:
-
-- `Authorization: Bearer <token>` header (preferred for API clients), or
-- `?token=<token>` query string (needed for `EventSource`, which can't
-  set headers — see the SSE section).
+refused. Present it in an `Authorization: Bearer <token>` header. The
+token is never accepted from the query string, because a URL lands in
+logs, browser history and `Referer` headers. The one call a browser
+makes without headers, the SSE stream, uses a single-use ticket instead
+(see the SSE section).
 
 Exempt paths that never need the token: `/`, `/static/*`, `/healthz`,
 `/install-ca`, `/api/login`, `/api/version`.
@@ -176,9 +176,14 @@ backfills the latest `partial` so a late subscriber sees current state
 immediately.
 
 **Auth note for `EventSource`.** Browser `EventSource` can't set
-headers, so a remote consumer passes the token in the query string:
-`GET /api/sessions/{id}/events?token=<token>`. Same-host consumers need
-nothing.
+headers, so a remote consumer first trades its token for a ticket:
+`POST /api/sessions/{id}/events-ticket` (with the `Authorization`
+header) returns `{"ticket": "...", "expires_in": 30}`, and the stream
+opens with `GET /api/sessions/{id}/events?ticket=<ticket>`. A ticket is
+random, valid for 30 seconds, bound to that session and to the caller's
+address, and works once: a dropped stream asks for a new one. A client
+that can set headers skips the ticket and sends the bearer header on the
+stream request. Same-host consumers need nothing.
 
 Disable rolling transcription entirely with the Settings › Dictation ›
 Live transcription switch (`POST /api/config` with
@@ -503,8 +508,8 @@ with httpx.Client(base_url=BASE, verify=False, timeout=None) as c:
                 elif event == "final":
                     print("FINAL", payload["transcript"])
                     break
-# Remote consumers append ?token=<token> to the URL — EventSource and
-# header-less stream clients can't set Authorization.
+# Remote consumers that can't set Authorization (EventSource) POST
+# /api/sessions/{sid}/events-ticket first and append ?ticket=<ticket>.
 ```
 
 ---

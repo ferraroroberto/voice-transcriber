@@ -28,6 +28,9 @@ voice-transcriber/
 │   ├── request_timing.py          # vendored: Server-Timing middleware and timed named pools (not yet wired in)
 │   ├── login_lockout.py           # vendored: per-client password lock-out + guessing alert
 │   ├── security_routes.py         # vendored: GET/POST /api/security/password, the Settings Set password sheet's route
+│   ├── stream_tickets.py          # single-use, short-lived tickets that open the session event stream (EventSource sends no header)
+│   ├── safe_outbound.py           # vendored: SSRF-safe outbound fetch (the installer's download goes through it)
+│   ├── webhook_replay.py          # vendored: webhook replay guard (this app has no webhook route)
 │   ├── ps_script.py               # vendored: starts a PowerShell script under any execution policy; tray.bat uses it
 │   ├── installer.py               # vendored: the clone-and-setup installer setup.bat runs (stdlib only; docs/install.md)
 │   ├── installer_migrate.py       # vendored: setup.bat -MigrateFrom (copy, install, start, verify)
@@ -73,7 +76,8 @@ voice-transcriber/
 │   └── webapp/                    # FastAPI mobile-first web UI
 │       ├── server.py              # wiring: create_app(), lifespan, static mount
 │       ├── manager.py             # adopt-or-spawn for uvicorn (used by tray)
-│       ├── middleware.py          # bearer-token auth, loopback bypass
+│       ├── middleware.py          # bearer-token auth, loopback bypass, event-stream ticket redeem
+│       ├── security_headers.py    # X-Frame-Options, nosniff and Referrer-Policy on every reply
 │       ├── audio.py               # ffmpeg webm->wav transcode (PCM WAV copied as-is); locating it is src/ffmpeg_tool.py
 │       ├── partial_worker.py      # rolling ~2s partial transcription
 │       ├── event_loop.py          # selector event-loop shim (Windows :8443 wedge fix)

@@ -16,7 +16,15 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 # Third-party imports
-from fastapi import APIRouter, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    FastAPI,
+    File,
+    HTTPException,
+    Request,
+    UploadFile,
+)
 from fastapi.responses import StreamingResponse
 
 from app.webapp.audio import (
@@ -25,6 +33,7 @@ from app.webapp.audio import (
     transcode_to_wav,
     wav_duration_seconds,
 )
+from app.webapp.middleware import require_authenticated
 from app.webapp.partial_worker import PartialWorker, encode_sse
 from app.webapp.route_pools import AUDIO_FILES, SERVICE_CALLS, run_on
 from app.webapp.routers._helpers import current_webapp_config, maybe_json
@@ -35,6 +44,7 @@ from src.gain import apply_gain_to_wav
 from src.polish import PolishClient, PolishError
 from src.polish_prompts import PolishPrompt, get_prompt
 from src.silence import is_silent_wav
+from src.stream_tickets import TICKET_TTL_SECONDS
 from src.webapp_config import WebappConfig
 
 logger = logging.getLogger(__name__)
@@ -158,15 +168,34 @@ async def append_chunk(session_id: str, request: Request) -> Dict[str, Any]:
     return {"session_id": session_id, "raw_bytes": size}
 
 
+@router.post(
+    "/api/sessions/{session_id}/events-ticket",
+    dependencies=[Depends(require_authenticated)],
+)
+async def mint_events_ticket(session_id: str, request: Request) -> Dict[str, Any]:
+    """A single-use ticket that opens this session's event stream once.
+
+    ``EventSource`` cannot send ``Authorization``, and a bearer token in
+    the URL would leak into logs and history. The page calls this with its
+    header, then opens ``/events?ticket=<ticket>``; the ticket is bound to
+    this session and to the caller's address, and expires in seconds.
+    """
+    if request.app.state.archive.get(session_id) is None:
+        raise HTTPException(status_code=404, detail=f"unknown session {session_id}")
+    caller = request.client.host if request.client else ""
+    ticket = request.app.state.stream_tickets.mint(session_id, caller)
+    return {"ticket": ticket, "expires_in": int(TICKET_TTL_SECONDS)}
+
+
 @router.get("/api/sessions/{session_id}/events")
 async def session_events(session_id: str, request: Request) -> StreamingResponse:
     """Server-Sent Events stream for one session's partial transcripts.
 
     The client opens this on record start and consumes ``partial`` and
     ``final`` events as they arrive. Cloudflare passes SSE through
-    cleanly without any special config. The middleware accepts the
-    bearer token from the ``?token=`` query string so EventSource
-    (no custom headers) still authenticates.
+    cleanly without any special config. A remote caller presents the
+    single-use ``?ticket=`` from ``events-ticket`` (EventSource has no
+    custom headers); the middleware redeems it.
     """
     session = request.app.state.archive.get(session_id)
     if session is None:

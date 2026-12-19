@@ -6,9 +6,17 @@
 
 'use strict';
 
-import { els, state, getStoredToken } from './state.js';
+import { authFetch } from './api.js';
+import { els, state } from './state.js';
 import { isTake } from './take.js';
 import { formatBytes, renderTextCard } from './ui.js';
+
+// Bumped on every open and close, so a ticket request or a retry timer that
+// outlives its stream sees it was superseded and does nothing.
+let streamGeneration = 0;
+// How many times one take's stream re-opens after the connection drops.
+const MAX_REOPENS = 5;
+const REOPEN_DELAY_MS = 1000;
 
 export function openPartialStream(sessionId) {
   closePartialStream();
@@ -19,12 +27,26 @@ export function openPartialStream(sessionId) {
   // deliver the final transcript, which masks the loss.
   if (state.config && state.config.rolling_transcription_enabled === false) return;
   if (!('EventSource' in window)) return;
-  const tok = getStoredToken();
-  let url = `/api/sessions/${sessionId}/events`;
-  if (tok) url += `?token=${encodeURIComponent(tok)}`;
+  connectPartialStream(sessionId, streamGeneration, 0);
+}
+
+// EventSource cannot send an Authorization header, so the stream opens with a
+// single-use ticket minted over an authenticated request instead of the token.
+// A ticket is spent on connect, so a dropped connection re-opens with a new one.
+async function connectPartialStream(sessionId, generation, reopens) {
+  let ticket;
+  try {
+    const r = await authFetch(`/api/sessions/${sessionId}/events-ticket`, { method: 'POST' });
+    if (!r.ok) throw new Error(`ticket request failed (${r.status})`);
+    ticket = (await r.json()).ticket;
+  } catch (err) {
+    console.warn('Partial stream ticket failed', err);
+    return;
+  }
+  if (generation !== streamGeneration || !ticket) return;
   let es;
   try {
-    es = new EventSource(url);
+    es = new EventSource(`/api/sessions/${sessionId}/events?ticket=${encodeURIComponent(ticket)}`);
   } catch (err) {
     console.warn('EventSource open failed', err);
     return;
@@ -44,12 +66,22 @@ export function openPartialStream(sessionId) {
     closePartialStream();
   });
   es.onerror = () => {
-    // Browser will auto-retry; we just leave the handle in place so
-    // the next reconnect drops its events in.
+    // The browser would retry the same URL, whose ticket is already spent, so
+    // close it and open a fresh one — a few times, then leave the take to its
+    // /finish, which still delivers the final transcript.
+    try { es.close(); } catch (_) {}
+    if (generation !== streamGeneration || reopens >= MAX_REOPENS) return;
+    state.eventSource = null;
+    setTimeout(() => {
+      if (generation === streamGeneration) {
+        connectPartialStream(sessionId, generation, reopens + 1);
+      }
+    }, REOPEN_DELAY_MS);
   };
 }
 
 export function closePartialStream() {
+  streamGeneration += 1;
   if (state.eventSource) {
     try { state.eventSource.close(); } catch (_) {}
     state.eventSource = null;

@@ -65,6 +65,7 @@ from app.webapp.routers._helpers import (
     adopt_webapp_config,
     current_webapp_config,
 )
+from app.webapp.security_headers import SecurityHeadersMiddleware
 from src import activity_log, build_transcription_client, load_app_config
 from src.archive import SessionArchive
 from src.compression import StreamSafeGZipMiddleware
@@ -78,6 +79,7 @@ from src.schema_routes import SchemaDatabase
 from src.security_routes import security_router
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from src.static_versioning import BuildInfo
+from src.stream_tickets import TicketStore
 from src.usage_log import usage_router
 from src.webapp_config import WebappConfig, load_webapp_config, text_retention_days
 from src.whisper_server import WhisperServerManager
@@ -232,23 +234,15 @@ def _mount_security(app: FastAPI) -> None:
     ))
 
 
-def _add_middleware(app: FastAPI) -> None:
-    """The middleware stack, innermost first: bearer gate, request timing, gzip."""
-    # Read the token from the live config on every request so a rotation
-    # (/api/config patch or a config-file edit) takes effect without a restart.
-    app.add_middleware(
-        BearerTokenMiddleware,
-        get_token=lambda: current_webapp_config(app).auth_token,
-    )
-
-    # Wraps the bearer gate, so a 401 is timed too: every /api request gets a
-    # Server-Timing header and a slow one logs where its time went.
-    app.add_middleware(RequestTimingMiddleware)
-
-    # Registered last so it is the outermost layer: an auth 401 or a
-    # bodyless 304 passes through it unchanged. The one stream route
-    # (session SSE) is ``text/event-stream``, which it never compresses.
-    app.add_middleware(StreamSafeGZipMiddleware, bypass_paths=())
+def _add_stream_state(app: FastAPI) -> None:
+    """The per-app state behind the live session event stream."""
+    # Per-session rolling-transcription workers. Keyed by session_id;
+    # populated lazily on the first chunk and cleaned up on /finish or
+    # session delete.
+    app.state.partial_workers: Dict[str, PartialWorker] = {}
+    # Single-use tickets the page trades its bearer token for to open the
+    # session event stream, which EventSource cannot send a header on.
+    app.state.stream_tickets = TicketStore()
 
 
 def create_app() -> FastAPI:
@@ -289,10 +283,7 @@ def create_app() -> FastAPI:
     app.state.login_lockout = LoginLockout(
         on_alert=auth.make_login_alert(lambda: current_webapp_config(app))
     )
-    # Per-session rolling-transcription workers. Keyed by session_id;
-    # populated lazily on the first chunk and cleaned up on /finish or
-    # session delete.
-    app.state.partial_workers: Dict[str, PartialWorker] = {}
+    _add_stream_state(app)
 
     if STATIC_DIR.exists():
         app.mount(
@@ -338,4 +329,29 @@ def create_app() -> FastAPI:
 
 
 # Module-level app for `uvicorn app.webapp.server:app`.
+
+
+def _add_middleware(app: FastAPI) -> None:
+    """The middleware stack, innermost first: bearer gate, request timing, security headers, gzip."""
+    # Read the token from the live config on every request so a rotation
+    # (/api/config patch or a config-file edit) takes effect without a restart.
+    app.add_middleware(
+        BearerTokenMiddleware,
+        get_token=lambda: current_webapp_config(app).auth_token,
+    )
+
+    # Wraps the bearer gate, so a 401 is timed too: every /api request gets a
+    # Server-Timing header and a slow one logs where its time went.
+    app.add_middleware(RequestTimingMiddleware)
+
+    # Outside the gate, so a 401 refusal and every other reply carries the
+    # frame, nosniff and referrer headers; inside gzip, which stays outermost.
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    # Registered last so it is the outermost layer: an auth 401 or a
+    # bodyless 304 passes through it unchanged. The one stream route
+    # (session SSE) is ``text/event-stream``, which it never compresses.
+    app.add_middleware(StreamSafeGZipMiddleware, bypass_paths=())
+
+
 app = create_app()

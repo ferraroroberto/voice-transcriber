@@ -76,6 +76,7 @@ def _wait_healthz(base: str, proc: subprocess.Popen) -> bool:
         if proc.poll() is not None:
             return False
         try:
+            # security-exempt: `base` is this script's own 127.0.0.1 listener on a port it just picked, never a caller- or config-supplied URL
             if requests.get(f"{base}/healthz", timeout=2).status_code == 200:
                 return True
         except requests.RequestException:

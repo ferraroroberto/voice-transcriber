@@ -76,7 +76,7 @@ def test_record_survives_a_failed_config_load_and_a_failed_start(
     # existing text because Append is on (#263).
     page.unroute("**/api/sessions")
     mock_session_apis(page, "final transcript text")
-    page.route("**/api/sessions/*/events**", lambda route: route.fulfill(
+    page.route("**/api/sessions/*/events?ticket=*", lambda route: route.fulfill(
         status=200,
         content_type="text/event-stream",
         body='event: partial\ndata: {"version": 1, "transcript": "live words"}\n\n',
@@ -86,7 +86,7 @@ def test_record_survives_a_failed_config_load_and_a_failed_start(
     # openPartialStream() fires once the take's session opens, just after
     # aria-pressed flips. A timeout here means it gated itself off on the
     # fallback config left by the failed /api/config.
-    with page.expect_request("**/api/sessions/*/events**", timeout=5_000):
+    with page.expect_request("**/api/sessions/*/events?ticket=*", timeout=5_000):
         start_recording(page)
     expect(page.locator("#transcript")).to_have_value("earlier text\n\nlive words")
     expect(page.locator("#textMeta")).to_have_text("Live text · refined when you stop")

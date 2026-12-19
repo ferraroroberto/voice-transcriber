@@ -174,11 +174,13 @@ class TestNonLoopback:
         )
         assert resp.status_code == 200
 
-    def test_correct_token_in_query_string(self, webapp_client, non_loopback_client):
+    def test_correct_token_in_query_string_is_refused(self, webapp_client, non_loopback_client):
+        # A URL lands in logs, history and Referer headers, so the token is
+        # accepted from the Authorization header only.
         _, app, _ = webapp_client
         app.state.webapp_config.auth_token = "secret-token"
         resp = non_loopback_client.get("/api/config?token=secret-token")
-        assert resp.status_code == 200
+        assert resp.status_code == 401
 
     def test_non_ascii_wrong_token_returns_401(self, webapp_client, non_loopback_client):
         _, app, _ = webapp_client
@@ -186,15 +188,24 @@ class TestNonLoopback:
         header = non_loopback_client.get(
             "/api/config", headers={"Authorization": "Bearer café".encode("latin-1")},
         )
-        query = non_loopback_client.get("/api/config?token=se%C3%B1or")
         assert header.status_code == 401
-        assert query.status_code == 401
 
-    def test_non_ascii_token_is_accepted(self, webapp_client, non_loopback_client):
+    def test_non_ascii_token_is_accepted(self, webapp_client):
         _, app, _ = webapp_client
         app.state.webapp_config.auth_token = "señor-token"
-        resp = non_loopback_client.get("/api/config?token=se%C3%B1or-token")
-        assert resp.status_code == 200
+
+        # The test client re-encodes a non-ASCII header, so the raw latin-1 bytes
+        # a browser sends are put on the ASGI scope directly.
+        async def remote_with_header(scope, receive, send):
+            if scope.get("type") == "http":
+                scope["client"] = ("10.0.0.42", 12345)
+                scope["headers"] = [
+                    *scope["headers"],
+                    (b"authorization", "Bearer señor-token".encode("latin-1")),
+                ]
+            await app(scope, receive, send)
+
+        assert TestClient(remote_with_header).get("/api/config").status_code == 200
 
     def test_healthz_is_exempt(self, webapp_client, non_loopback_client):
         _, app, _ = webapp_client
@@ -467,3 +478,103 @@ class TestLoginThrottling:
         # not throttled.
         resp = client.post("/api/login", json={"password": "wrong-again"})
         assert resp.status_code == 401
+
+
+class _FinishedWorker:
+    """A rolling-transcription worker whose stream ends after one ``final`` event."""
+
+    async def subscribe(self):
+        from types import SimpleNamespace
+
+        yield SimpleNamespace(kind="final", payload={"transcript": "done"})
+
+
+class TestEventStreamTicket:
+    """EventSource cannot send a header, so the stream opens with a single-use ticket."""
+
+    TOKEN = {"Authorization": "Bearer secret-token"}
+
+    @pytest.fixture
+    def session_id(self, webapp_client):
+        client, app, _ = webapp_client
+        app.state.webapp_config.auth_token = "secret-token"
+        sid = client.post("/api/sessions", json={}).json()["session_id"]
+        app.state.partial_workers[sid] = _FinishedWorker()
+        return sid
+
+    def _mint(self, client, sid) -> str:
+        resp = client.post(f"/api/sessions/{sid}/events-ticket", headers=self.TOKEN)
+        assert resp.status_code == 200
+        return resp.json()["ticket"]
+
+    def test_minting_needs_the_token(self, non_loopback_client, session_id):
+        resp = non_loopback_client.post(f"/api/sessions/{session_id}/events-ticket")
+        assert resp.status_code == 401
+
+    def test_minting_for_an_unknown_session_is_404(self, non_loopback_client, session_id):
+        resp = non_loopback_client.post("/api/sessions/nope/events-ticket", headers=self.TOKEN)
+        assert resp.status_code == 404
+
+    def test_a_ticket_opens_the_stream_once(self, non_loopback_client, session_id):
+        ticket = self._mint(non_loopback_client, session_id)
+        url = f"/api/sessions/{session_id}/events?ticket={ticket}"
+        first = non_loopback_client.get(url)
+        assert first.status_code == 200
+        assert "event: final" in first.text
+        assert non_loopback_client.get(url).status_code == 401
+
+    def test_the_token_in_the_query_does_not_open_the_stream(self, non_loopback_client, session_id):
+        resp = non_loopback_client.get(f"/api/sessions/{session_id}/events?token=secret-token")
+        assert resp.status_code == 401
+
+    def test_a_ticket_is_bound_to_its_session(self, webapp_client, non_loopback_client, session_id):
+        client, app, _ = webapp_client
+        other = client.post("/api/sessions", json={}).json()["session_id"]
+        app.state.partial_workers[other] = _FinishedWorker()
+        ticket = self._mint(non_loopback_client, session_id)
+        assert non_loopback_client.get(f"/api/sessions/{other}/events?ticket={ticket}").status_code == 401
+        # The refused attempt spent it.
+        assert non_loopback_client.get(
+            f"/api/sessions/{session_id}/events?ticket={ticket}"
+        ).status_code == 401
+
+    def test_a_ticket_opens_no_other_route(self, non_loopback_client, session_id):
+        ticket = self._mint(non_loopback_client, session_id)
+        assert non_loopback_client.get(f"/api/config?ticket={ticket}").status_code == 401
+
+    def test_a_ticket_is_bound_to_the_caller_address(self, webapp_client, non_loopback_client, session_id):
+        _, app, _ = webapp_client
+        ticket = self._mint(non_loopback_client, session_id)
+
+        async def elsewhere(scope, receive, send):
+            if scope.get("type") == "http":
+                scope["client"] = ("10.0.0.99", 4000)
+            await app(scope, receive, send)
+
+        other = TestClient(elsewhere)
+        assert other.get(f"/api/sessions/{session_id}/events?ticket={ticket}").status_code == 401
+
+    def test_an_expired_ticket_is_refused(self, webapp_client, non_loopback_client, session_id):
+        _, app, _ = webapp_client
+        now = [1000.0]
+        app.state.stream_tickets._clock = lambda: now[0]
+        ticket = self._mint(non_loopback_client, session_id)
+        now[0] += 31
+        assert non_loopback_client.get(
+            f"/api/sessions/{session_id}/events?ticket={ticket}"
+        ).status_code == 401
+
+
+class TestSecurityHeaders:
+    @pytest.mark.parametrize("path", ["/healthz", "/api/config"])
+    def test_every_reply_carries_the_three_headers(self, webapp_client, path):
+        client, _, _ = webapp_client
+        resp = client.get(path)
+        assert resp.headers["x-frame-options"] == "DENY"
+        assert resp.headers["x-content-type-options"] == "nosniff"
+        assert resp.headers["referrer-policy"] == "no-referrer"
+
+    def test_a_refusal_carries_them_too(self, webapp_client, non_loopback_client):
+        resp = non_loopback_client.get("/api/config")
+        assert resp.status_code == 401
+        assert resp.headers["x-frame-options"] == "DENY"
