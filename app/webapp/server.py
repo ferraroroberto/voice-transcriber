@@ -253,6 +253,17 @@ def _add_middleware(app: FastAPI) -> None:
     app.add_middleware(StreamSafeGZipMiddleware, bypass_paths=())
 
 
+def _add_stream_state(app: FastAPI) -> None:
+    """The per-app state behind the live session event stream."""
+    # Per-session rolling-transcription workers. Keyed by session_id;
+    # populated lazily on the first chunk and cleaned up on /finish or
+    # session delete.
+    app.state.partial_workers: Dict[str, PartialWorker] = {}
+    # Single-use tickets the page trades its bearer token for to open the
+    # session event stream, which EventSource cannot send a header on.
+    app.state.stream_tickets = TicketStore()
+
+
 def create_app() -> FastAPI:
     """Build the FastAPI app — wired with all dependencies."""
     app_config = load_app_config()
@@ -294,13 +305,7 @@ def create_app() -> FastAPI:
     app.state.login_lockout = LoginLockout(
         on_alert=auth.make_login_alert(lambda: current_webapp_config(app))
     )
-    # Per-session rolling-transcription workers. Keyed by session_id;
-    # populated lazily on the first chunk and cleaned up on /finish or
-    # session delete.
-    app.state.partial_workers: Dict[str, PartialWorker] = {}
-    # Single-use tickets the page trades its bearer token for to open the
-    # session event stream, which EventSource cannot send a header on.
-    app.state.stream_tickets = TicketStore()
+    _add_stream_state(app)
 
     if STATIC_DIR.exists():
         app.mount(
