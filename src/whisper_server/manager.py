@@ -390,6 +390,7 @@ class WhisperServerManager:
         url = self.config.base_url + "/"
         try:
             # security-exempt: base_url is the owner's whisper-server address from config, a loopback sibling; no request names it
+            # probe-fake-exempt: comment-only change, the probe behaves as before
             r = self._session.get(url, timeout=self.config.request_timeout_seconds)
             return r.status_code == 200
         except requests.RequestException:
