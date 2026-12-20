@@ -175,6 +175,7 @@ class TranscriptionClient:
             f"{', vocab=' + str(prompt.count(',') + 1) + ' terms' if prompt else ''})"
         )
         try:
+            # security-exempt: the hub address is the owner's llm_hub_url or the fixed loopback candidates from hub_endpoint, never a value a request names (POST /api/config cannot write it)
             response = self._session.post(
                 url,
                 data=data,
@@ -310,6 +311,7 @@ def hub_reachable(base_url: str, timeout: float = 2.0) -> bool:
     means the hub is the one that will serve the request.
     """
     try:
+        # security-exempt: the hub address is the owner's llm_hub_url or the fixed loopback candidates from hub_endpoint, never a value a request names (POST /api/config cannot write it)
         pooled_request(
             "GET",
             base_url.rstrip("/") + "/v1/models",

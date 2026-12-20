@@ -389,6 +389,7 @@ class WhisperServerManager:
         """HTTP health check — whisper.cpp server answers 200 on `/`."""
         url = self.config.base_url + "/"
         try:
+            # security-exempt: base_url is the owner's whisper-server address from config, a loopback sibling; no request names it
             r = self._session.get(url, timeout=self.config.request_timeout_seconds)
             return r.status_code == 200
         except requests.RequestException:

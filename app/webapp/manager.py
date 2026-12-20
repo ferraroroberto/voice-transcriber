@@ -176,6 +176,7 @@ class WebappManager:
         for scheme in ("https", "http"):
             url = _probe_url(scheme, self.config.host, self.config.port) + "/healthz"
             try:
+                # security-exempt: probes this app's own host and port from webapp_config.json, over loopback or the owner's bind address
                 r = self._session.get(url, timeout=self.config.request_timeout_seconds)
                 if r.status_code == 200:
                     return True

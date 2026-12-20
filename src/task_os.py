@@ -121,6 +121,7 @@ def send_to_task_os(
         with warnings.catch_warnings():
             # The unverified request is loopback-only; its warning says nothing new.
             warnings.simplefilter("ignore", InsecureRequestWarning)
+            # security-exempt: base_url is the owner's task_os_url, a same-PC or tailnet sibling that safe_outbound would refuse as non-public; POST /api/config cannot write it
             resp = pooled_request("POST", url, timeout=timeout, json=payload, verify=verify)
     except requests.Timeout as exc:
         logger.warning(f"⚠️  task-os did not answer within {timeout:g}s at {url}: {exc}")
