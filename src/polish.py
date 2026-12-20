@@ -112,6 +112,7 @@ class PolishClient:
 
     def _answers(self, url: str) -> bool:
         try:
+            # security-exempt: the hub address is the owner's llm_hub_url or the fixed loopback candidates from hub_endpoint, never a value a request names (POST /api/config cannot write it)
             return self._session.get(
                 url + "/v1/models",
                 headers=client_id_headers(FEATURE_HUB_PROBE),
@@ -122,6 +123,7 @@ class PolishClient:
 
     def _fetch_healthz(self, url: str, timeout: float) -> tuple[int, object]:
         """The detector's probe over this client's session; raises ``OSError`` on no answer."""
+        # security-exempt: the hub address is the owner's llm_hub_url or the fixed loopback candidates from hub_endpoint, never a value a request names (POST /api/config cannot write it)
         response = self._session.get(url, headers=client_id_headers(FEATURE_HUB_PROBE), timeout=timeout)
         try:
             return response.status_code, response.json()
@@ -172,7 +174,7 @@ class PolishClient:
 
         logger.info(f"✨ POST {url} model={model}")
         try:
-            response = self._session.post(
+            response = self._session.post(  # security-exempt: owner's llm_hub_url, no request names it
                 url,
                 json=payload,
                 timeout=self.timeout,

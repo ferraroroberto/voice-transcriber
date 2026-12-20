@@ -76,6 +76,7 @@ def _ask_usual_places(session: requests.Session, port_held: PortProbe) -> AsrCho
         if not port_held(parts.hostname or "", parts.port or 80):
             continue
         try:
+            # security-exempt: the hub address is the owner's llm_hub_url or the fixed loopback candidates from hub_endpoint, never a value a request names (POST /api/config cannot write it)
             response = session.get(
                 url + "/v1/models",
                 headers=client_id_headers(FEATURE_HUB_PROBE),
@@ -166,6 +167,7 @@ def _get_json(
     timeout: float = HUB_PROBE_TIMEOUT_S,
 ) -> Dict[str, Any]:
     try:
+        # security-exempt: the hub address is the owner's llm_hub_url or the fixed loopback candidates from hub_endpoint, never a value a request names (POST /api/config cannot write it)
         response = session.get(url + path, headers=client_id_headers(FEATURE_HUB_PROBE), timeout=timeout)
     except requests.RequestException as exc:
         raise _NoAnswer(f"no answer to GET {path} ({type(exc).__name__})") from exc

@@ -42,6 +42,7 @@ def identify_listener(
 ) -> ListenerIdentity:
     """Classify whatever answers ``GET <base_url>/health``."""
     try:
+        # security-exempt: base_url is the owner's whisper-server address from config, a loopback sibling; no request names it
         response = session.get(base_url + "/health", timeout=timeout)
     except requests.RequestException as exc:
         return ListenerIdentity(
