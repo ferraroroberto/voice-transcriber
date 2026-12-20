@@ -8,8 +8,10 @@ that isolation in one place.
 from __future__ import annotations
 
 # Standard library imports
+import atexit
 import json
 import os
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Iterator
@@ -28,7 +30,11 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # must never see the live config/app_password.json: point it at a file that
 # does not exist. Assigned, not defaulted, so no outer value reaches the live
 # file; servers the suite spawns inherit it.
-os.environ["APP_PASSWORD_FILE"] = str(Path(tempfile.mkdtemp(prefix="voice-transcriber-password-")) / "app_password.json")
+_PASSWORD_DIR = Path(tempfile.mkdtemp(prefix="voice-transcriber-password-"))
+os.environ["APP_PASSWORD_FILE"] = str(_PASSWORD_DIR / "app_password.json")
+# Created at import, so no fixture can own it: every pytest process (each xdist
+# worker included) removes its own folder when it exits.
+atexit.register(shutil.rmtree, _PASSWORD_DIR, ignore_errors=True)
 
 
 @pytest.fixture(autouse=True)
