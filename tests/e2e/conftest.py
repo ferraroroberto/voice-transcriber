@@ -54,6 +54,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shutil
 import signal
 import socket
 import subprocess
@@ -99,6 +100,8 @@ _AUTOBOOT_ENV = "VT_E2E_AUTOBOOT"
 _LIVE_ENV = "VT_E2E_LIVE"
 _LIVE_PORT = 8443
 _PORT_ATTEMPTS = 200
+# Windows can hold a just-exited child's sqlite handle for a moment (0.3 s apart).
+_REMOVE_ATTEMPTS = 20
 
 # Bounded default Playwright timeout (issue #69).  A stuck auto-waiting
 # action (click / goto / wait_for_selector with no explicit timeout=) now
@@ -175,31 +178,42 @@ def _cert_paths() -> Optional[tuple[Path, Path]]:
     return (cert, key) if cert.exists() and key.exists() else None
 
 
-def _spawn_env() -> dict[str, str]:
-    """The child's environment, with every runtime-data path off the real folder."""
+def _spawn_env(data_dir: Path) -> dict[str, str]:
+    """The child's environment, with every runtime-data path inside ``data_dir``."""
     return {
         **os.environ,
         "PYTHONIOENCODING": "utf-8",
         "PYTHONUTF8": "1",
         # Taps the suite makes must not land in the real usage log (#277).
-        "VT_USAGE_DB_PATH": str(
-            Path(tempfile.gettempdir()) / f"vt-e2e-usage-{os.getpid()}.sqlite3"
-        ),
+        "VT_USAGE_DB_PATH": str(data_dir / "usage.sqlite3"),
         # A per-file override covers only the file it names; the directory
         # variable catches every file the app resolves through runtime_data
         # (the activity log leaked into the real folder without it, #295).
-        app_dir_env_var("voice-transcriber"): tempfile.mkdtemp(
-            prefix="vt-e2e-data-"
-        ),
+        app_dir_env_var("voice-transcriber"): str(data_dir / "runtime"),
     }
 
 
-def _spawn(cmd: list[str], log: IO[str]) -> subprocess.Popen:
+def _remove_tree(path: Path) -> None:
+    """Delete ``path``, retrying while Windows still holds a handle in it.
+
+    The child that wrote the files has only just exited, and its sqlite
+    handles can outlive it by a moment. Bounded, and a failure only warns: a
+    leaked folder must never turn a green run red.
+    """
+    for _ in range(_REMOVE_ATTEMPTS):
+        shutil.rmtree(path, ignore_errors=True)
+        if not path.exists():
+            return
+        time.sleep(0.3)
+    logger.warning("⚠️  autoboot: could not remove %s", path)
+
+
+def _spawn(cmd: list[str], log: IO[str], data_dir: Path) -> subprocess.Popen:
     kwargs: dict = dict(
         cwd=str(_REPO_ROOT),
         stdout=log,
         stderr=subprocess.STDOUT,
-        env=_spawn_env(),
+        env=_spawn_env(data_dir),
     )
     if sys.platform == "win32":
         # New process group so we can deliver CTRL_BREAK for a clean stop;
@@ -259,6 +273,7 @@ def _autoboot_server() -> Iterator[str]:
         "w", encoding="utf-8", errors="replace"
     )
     proc: Optional[subprocess.Popen] = None
+    data_dir = Path(tempfile.mkdtemp(prefix="vt-e2e-data-"))
     try:
         port = _free_tcp_port()
         certs = _cert_paths()
@@ -273,7 +288,7 @@ def _autoboot_server() -> Iterator[str]:
         if certs:
             cert, key = certs
             cmd += ["--ssl-keyfile", str(key), "--ssl-certfile", str(cert)]
-        proc = _spawn(cmd, log)
+        proc = _spawn(cmd, log, data_dir)
 
         base = f"{scheme}://127.0.0.1:{port}"
         if not _wait_healthz(base, timeout=20):
@@ -290,6 +305,7 @@ def _autoboot_server() -> Iterator[str]:
             log.close()
         except Exception:  # pragma: no cover
             pass
+        _remove_tree(data_dir)
 
 
 def _bound_timeouts(context: BrowserContext) -> None:

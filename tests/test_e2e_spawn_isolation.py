@@ -31,8 +31,9 @@ def test_spawned_app_writes_nothing_under_the_real_data_root(
     for name in ("VOICE_TRANSCRIBER_DATA_DIR", "VT_ACTIVITY_DB_PATH"):
         monkeypatch.delenv(name, raising=False)
 
+    (tmp_path / "child-data").mkdir()
     with (tmp_path / "child.log").open("w", encoding="utf-8") as log:
-        proc = _spawn([sys.executable, "-c", _WRITE_ACTIVITY], log)
+        proc = _spawn([sys.executable, "-c", _WRITE_ACTIVITY], log, tmp_path / "child-data")
         try:
             assert proc.wait(timeout=60) == 0, "child failed to record an event"
         except subprocess.TimeoutExpired:
