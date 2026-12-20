@@ -1,8 +1,9 @@
 """Remote-control security contract: this app's redirect, replay and ticket behaviour.
 
 Contract: docs/security-ratchet.md ("Safe remote control"); the checks: tests/security/_security_contract.py.
-The webhook replay check is left out: the app receives no webhook.
 """
+
+# security-contract-exempt: replay: the app exposes no webhook or signed-delivery route; its only inbound writes are authenticated /api calls from the page.
 
 from __future__ import annotations
 
