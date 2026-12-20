@@ -174,8 +174,7 @@ class PolishClient:
 
         logger.info(f"✨ POST {url} model={model}")
         try:
-            # security-exempt: the hub address is the owner's llm_hub_url or the fixed loopback candidates from hub_endpoint, never a value a request names (POST /api/config cannot write it)
-            response = self._session.post(
+            response = self._session.post(  # security-exempt: owner's llm_hub_url, no request names it
                 url,
                 json=payload,
                 timeout=self.timeout,
