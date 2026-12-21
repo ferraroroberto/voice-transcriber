@@ -1,6 +1,6 @@
 """Remote-control security contract: this app's redirect, replay and ticket behaviour.
 
-Contract: docs/security-ratchet.md ("Safe remote control"); the checks: tests/security/_security_contract.py.
+Contract: docs/security-ratchet.md ("Safe remote control"); the checks: fleet_ratchets.security_contract.
 """
 
 # security-contract-exempt: replay: the app exposes no webhook or signed-delivery route; its only inbound writes are authenticated /api calls from the page.
@@ -8,8 +8,7 @@ Contract: docs/security-ratchet.md ("Safe remote control"); the checks: tests/se
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
-
-from tests.security._security_contract import (
+from fleet_ratchets.security_contract import (
     assert_redirect_to_metadata_refused,
     assert_ticket_single_use,
 )

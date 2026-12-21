@@ -143,34 +143,16 @@ voice-transcriber/
 │   ├── run_named_tunnel.py        # headless uvicorn + named cloudflared tunnel (no tray)
 │   ├── design_review_synthetic.py # throwaway webapp for `/design-review` (synthetic and `--e2e` runs)
 │   ├── run-e2e.ps1                # Playwright e2e suite against the live tray
-│   ├── static_ratchet.py          # vendored static-analysis ratchet (duplicates, unused imports/variables)
 │   ├── static_ratchet_gate.py     # the gate's wrapper around it: exit 3 (a detector could not run) fails
-│   ├── docs_ratchet.py            # vendored docs ratchet (README size, history markers in README/docs)
 │   ├── docs_ratchet_gate.py       # the gate's wrapper around it: exit 3 (the docs could not be read) fails
-│   ├── structure_ratchet.py       # vendored structure ratchet (file size, function length, flat dirs, src→app imports, root layout)
-│   ├── port_host_ratchet.py       # vendored port-host ratchet (port, LAN host and hub-address literals)
-│   ├── conventions_ratchet.py     # vendored conventions ratchet (no-window, logging-not-print, no-drive-path, password-input-vendored)
 │   ├── conventions_ratchet_gate.py # the gate's wrapper around it: exit 3 (a file could not be parsed) fails
-│   ├── comment_ratchet.py         # vendored comment ratchet (issue references in product-code comments)
 │   ├── comment_ratchet_gate.py    # the gate's wrapper around it: exit 3 (a file could not be scanned) fails
-│   ├── instruction_ratchet.py     # vendored instruction ratchet (prompt-audit rules and size caps over CLAUDE.md / AGENTS.md)
 │   ├── instruction_ratchet_gate.py # the gate's wrapper around it: exit 3 (an instruction file could not be read) fails
-│   ├── doc_refs_ratchet.py        # vendored doc references ratchet (paths, modules and ports named in README / CLAUDE.md / docs)
 │   ├── doc_refs_ratchet_gate.py   # the gate's wrapper around it: exit 3 (a doc could not be read) fails
-│   ├── dead_code_ratchet.py       # vendored dead code ratchet (functions, classes and methods nothing references)
 │   ├── dead_code_ratchet_gate.py  # the gate's wrapper around it: exit 3 (a Python file could not be parsed) fails
-│   ├── ux_surface_ratchet.py      # vendored UX surface ratchet (data-surface ids and the map)
 │   ├── ux_surface_ratchet_gate.py # the gate's wrapper around it: exit 3 (a file could not be read or closed) fails
-│   ├── ux_surface_map.py          # vendored generator: docs/ux-surfaces.yaml to a readable page, on demand
-│   ├── design_lint_ratchet.py     # vendored design lint ratchet (design contract findings, in-app vendored edits)
-│   ├── request_budget_ratchet.py  # vendored request budget ratchet (fixed-rate polls, short polls, unwatched loops, default-pool work, timing middleware)
-│   ├── request_budget_scan.py     # vendored JS and Python readers the request budget ratchet loads
 │   ├── request_budget_ratchet_gate.py # the gate's wrapper around it: exit 3 (a file could not be read or parsed) fails
-│   ├── install_standard_ratchet.py # vendored install standard ratchet (installer modules, migration table, playbook sections)
-│   ├── glossary_ratchet.py        # vendored glossary ratchet (words the glossaries avoid)
-│   ├── windows_only_ratchet.py    # vendored windows-only ratchet (tests that need Windows without the windows_only marker or a platform guard)
 │   ├── windows_only_ratchet_gate.py # the gate's wrapper around it: exit 3 (a test module could not be read or parsed) fails
-│   ├── probe_fake_ratchet.py      # vendored probe fake ratchet (process and port probes without a per-platform fake, or changed without one)
 │   ├── probe_fake_ratchet_gate.py # the gate's wrapper around it: exit 3 (git or a file could not be read) fails
 │   ├── e2e_route.py               # the gate's wrapper around classify_e2e.py: any unreadable verdict runs the full e2e suite
 │   └── verify-before-ship.ps1     # pre-ship gate: byte-compile, static, docs, structure, conventions, comment, instruction, doc references, dead code, UX surface, request budget, windows-only and probe fake ratchets, pytest, diff-routed disposable-instance e2e
