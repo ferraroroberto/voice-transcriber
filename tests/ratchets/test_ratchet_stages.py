@@ -70,11 +70,8 @@ def test_the_pre_ship_gate_calls_the_wrapper_not_the_script(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", STAGES)
-def test_the_ratchet_is_declared_and_its_script_is_vendored(name: str) -> None:
+def test_the_ratchet_is_declared(name: str) -> None:
     fleet = tomllib.loads((REPO_ROOT / ".fleet.toml").read_text(encoding="utf-8"))
     table = fleet[f"{name}_ratchet"]
     assert table["enabled"] is True
     assert (REPO_ROOT / table["baseline"]).is_file()
-    entry = fleet["vendored"][f"{name}_ratchet"]
-    assert entry["dest"] == f"scripts/{name}_ratchet.py"
-    assert (REPO_ROOT / entry["dest"]).is_file()

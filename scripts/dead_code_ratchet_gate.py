@@ -17,7 +17,7 @@ from pathlib import Path
 
 from scripts import static_ratchet_gate
 
-SCRIPT = static_ratchet_gate.REPO_ROOT / "scripts" / "dead_code_ratchet.py"
+SCRIPT = static_ratchet_gate.RATCHETS / "dead_code_ratchet.py"
 
 EXIT_PASS, EXIT_RISE, EXIT_CONFIG, EXIT_NOT_CONFIRMED = 0, 1, 2, 3
 
