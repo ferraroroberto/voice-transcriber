@@ -195,9 +195,12 @@ Live transcription switch (`POST /api/config` with
 
 ### `POST /api/sessions/{id}/finish` — canonical transcript
 
-Close a streamed session: transcode the accumulated raw audio to WAV,
-run whisper, persist `transcript.txt`, return the text. Broadcasts the
-`final` SSE event and tears down the rolling worker.
+Close a streamed session: stop the rolling worker, transcode the
+accumulated raw audio to WAV, run whisper, persist `transcript.txt`,
+return the text. Broadcasts the `final` SSE event and tears down the
+worker. The worker is woken from its wait at once, and a preview pass
+already running ends before the final pass starts, so the two never run
+together.
 
 Query params (both optional):
 

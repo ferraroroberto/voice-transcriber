@@ -94,3 +94,15 @@ def test_take_without_served_by_lists_none(finish_ctx):
     client, _overrides, sid = finish_ctx
     row = _listed(client, sid)
     assert row["served_model"] is None and row["served_host"] is None
+
+
+def test_finish_stops_the_worker_before_the_final_pass(finish_ctx):
+    client, overrides, sid = finish_ctx
+    worker = client.app.state.partial_workers[sid]
+    seen = []
+    overrides["transcription"].transcribe_file.side_effect = (
+        lambda *_a: seen.append(worker._stop.is_set()) or FINAL
+    )
+    client.post(f"/api/sessions/{sid}/finish", params={"translate": "true"})
+    assert seen == [True]
+    assert sid not in client.app.state.partial_workers

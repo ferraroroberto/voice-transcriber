@@ -85,10 +85,25 @@ class PartialWorker:
         """Signal that new audio bytes have landed since the last pass."""
         self._dirty.set()
 
-    async def stop(self) -> None:
-        """Stop the worker — used on /finish or on session deletion."""
+    def request_stop(self) -> None:
+        """Ask the loop to end: no pass starts after this, any wait returns."""
         self._stop.set()
         self._dirty.set()  # wake the loop out of its wait
+
+    async def quiesce(self) -> None:
+        """Stop, then let a pass already running end.
+
+        /finish calls this before its own whisper pass so the two never run at
+        once. Unbounded on purpose: cancelling the task would not stop the
+        thread whisper is called on, and the client has its own HTTP timeout.
+        """
+        self.request_stop()
+        if self._task is not None and not self._task.done():
+            await asyncio.wait({self._task})
+
+    async def stop(self) -> None:
+        """Stop the worker — used on /finish or on session deletion."""
+        self.request_stop()
         if self._task is not None:
             try:
                 await asyncio.wait_for(self._task, timeout=5.0)
@@ -176,15 +191,14 @@ class PartialWorker:
                 if self._stop.is_set():
                     break
                 # Debounce so a flurry of chunks coalesces into one pass.
-                await asyncio.sleep(self.interval_seconds)
-                if self._stop.is_set():
+                if await self._stopped_within(self.interval_seconds):
                     break
                 try:
                     await self._run_pass()
                 except Exception as exc:  # noqa: BLE001
                     logger.warning(f"⚠️  partial pass errored: {exc}")
                     # Light backoff on repeated errors so we don't spin.
-                    await asyncio.sleep(self.interval_seconds)
+                    await self._stopped_within(self.interval_seconds)
         except asyncio.CancelledError:
             pass
         finally:
@@ -194,6 +208,14 @@ class PartialWorker:
                 except Exception as exc:  # noqa: BLE001
                     logger.warning(f"⚠️  partial worker on_stale callback failed: {exc}")
             logger.debug(f"🛑 partial worker exited for {self.session.session_id}")
+
+    async def _stopped_within(self, seconds: float) -> bool:
+        """Sleep for ``seconds``, returning True as soon as a stop is asked."""
+        try:
+            await asyncio.wait_for(self._stop.wait(), timeout=seconds)
+        except asyncio.TimeoutError:
+            return False
+        return True
 
     async def _run_pass(self) -> None:
         raw_path: Path = self.session.raw_path()
@@ -219,6 +241,11 @@ class PartialWorker:
             await self.transcode(snap_raw, snap_wav)
         except Exception as exc:  # noqa: BLE001
             logger.debug(f"partial transcode skipped: {exc}")
+            return
+
+        # Stopped with more audio than this snapshot holds: its text could not
+        # be served, so don't make /finish wait for whisper to produce it.
+        if self._stop.is_set() and raw_path.stat().st_size != size:
             return
 
         t0 = time.monotonic()
