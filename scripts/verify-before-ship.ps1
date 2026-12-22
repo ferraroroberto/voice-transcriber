@@ -104,13 +104,13 @@ try {
     if ($LASTEXITCODE -ne 0) { Fail "byte-compile failed." }
 
     # Call the wrapper, never fleet_ratchets.static_ratchet: the wrapper maps exit 3 to a
-    # failure (tests/test_static_ratchet_gate.py pins it). Whole tree, never routed.
+    # failure (tests/unit/gate/test_static_ratchet_gate.py pins it). Whole tree, never routed.
     Write-Host "==> static ratchet (duplicates, unused imports/variables, ruff B/S findings)..." -ForegroundColor Cyan
     & $python -m scripts.static_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "static ratchet failed (new finding, or a detector could not run)." }
 
     # Same rule for the docs ratchet: the wrapper maps exit 3 (docs unreadable) to a
-    # failure (tests/test_docs_ratchet_gate.py pins it). Whole tree, never routed.
+    # failure (tests/unit/gate/test_docs_ratchet_gate.py pins it). Whole tree, never routed.
     Write-Host "==> docs ratchet (README size, history markers in docs)..." -ForegroundColor Cyan
     & $python -m scripts.docs_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "docs ratchet failed (README grew, a doc gained a history marker, or the docs could not be read)." }
@@ -128,7 +128,7 @@ try {
 
     # Conventions ratchet: fleet conventions held as baselined `ast` rules. Call the
     # wrapper, never fleet_ratchets.conventions_ratchet: the wrapper maps exit 3 (a file
-    # could not be parsed) to a failure (tests/test_static_ratchet_gate.py pins
+    # could not be parsed) to a failure (tests/unit/gate/test_static_ratchet_gate.py pins
     # it). Whole tree, never routed.
     Write-Host "==> conventions ratchet (no-window, logging-not-print, no-drive-path)..." -ForegroundColor Cyan
     & $python -m scripts.conventions_ratchet_gate
@@ -304,7 +304,7 @@ try {
     function Test-LegRanWebkitBudget([string]$Report) {
         try { [xml]$junit = Get-Content -LiteralPath $Report -Raw -Encoding UTF8 } catch { return $false }
         if ($null -eq $junit) { return $false }
-        $cases = @($junit.SelectNodes("//testcase[@classname='tests.e2e.test_request_budget']") |
+        $cases = @($junit.SelectNodes("//testcase[@classname='tests.e2e.webapp.test_request_budget']") |
             Where-Object { $_.name -like '*`[webkit*' })
         if ($cases.Count -eq 0) { return $false }
         return @($cases | Where-Object { $_.SelectNodes("failure|error|skipped").Count -gt 0 }).Count -eq 0

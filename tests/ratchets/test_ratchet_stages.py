@@ -5,7 +5,7 @@ pin that 3 fails as NOT CONFIRMED -- never a pass, never a skip -- that the pre-
 gate calls the wrapper that guarantees it rather than the script, and that the ratchet
 is declared in `.fleet.toml` with its script vendored and its baseline committed. The
 subprocess handling is the shared runner `static_ratchet_gate.run`, covered in
-tests/test_static_ratchet_gate.py. They run fake scripts in a temp directory, never
+tests/unit/gate/test_static_ratchet_gate.py. They run fake scripts in a temp directory, never
 the live tree.
 """
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_static_ratchet_gate import _fake_script
+from tests.unit.gate.test_static_ratchet_gate import _fake_script
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
