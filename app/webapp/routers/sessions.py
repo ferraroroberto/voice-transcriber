@@ -234,7 +234,8 @@ async def finish_session(
 ) -> Dict[str, Any]:
     """Close a chunked session, transcode, transcribe, return text.
 
-    When rolling transcription is enabled and the latest partial
+    The rolling worker is stopped first, so no preview pass runs beside the
+    final one. When rolling transcription is enabled and the latest partial
     already covers the full audio (no new bytes since the last
     pass), we skip the final whisper call and serve the partial.
     """
@@ -258,55 +259,71 @@ async def finish_session(
     worker: Optional[PartialWorker] = (
         request.app.state.partial_workers.get(session_id)
     )
-    # Skip final whisper when the rolling worker already has the
-    # whole take covered. Even a one-byte difference is enough to
-    # justify a final pass — Cloudflare can briefly buffer the last
-    # chunk and we want the canonical transcript on disk. Partials are
-    # always transcribed (not translated) in the session's own language,
-    # so a translate request or a different language must fall through.
+    # A pass still running is awaited here, and may leave a partial that
+    # covers the whole take.
+    if worker is not None:
+        await worker.quiesce()
+    try:
+        result = _serve_covering_partial(request, session, worker, language, translate)
+        if result is None:
+            result = await _transcribe_session_payload(
+                request, session, language, translate=translate,
+            )
+        # Broadcast the final transcript to any open SSE stream.
+        if worker is not None:
+            await worker.finalise(result.get("transcript", "") or "")
+        return result
+    finally:
+        # Also on a failed transcription: a stopped worker is never reaped.
+        await _shutdown_partial_worker(request.app, session_id)
+
+
+def _serve_covering_partial(
+    request: Request,
+    session: Any,
+    worker: Optional[PartialWorker],
+    language: Optional[str],
+    translate: bool,
+) -> Optional[Dict[str, Any]]:
+    """The /finish reply built from the last partial, or None if it won't do.
+
+    Even a one-byte difference is enough to justify a final pass — Cloudflare
+    can briefly buffer the last chunk and we want the canonical transcript on
+    disk. Partials are always transcribed (not translated) in the session's own
+    language, so a translate request or a different language must fall through.
+    """
     app_cfg = request.app.state.app_config
     partial_iso = resolve_iso(session.meta.language or app_cfg.language)
     requested_iso = resolve_iso(language) if language else partial_iso
     if (
-        worker is not None
-        and worker.partial_text
-        and worker.last_bytes_at_partial == session.meta.raw_bytes
-        and not translate
-        and requested_iso == partial_iso
+        worker is None
+        or not worker.partial_text
+        or worker.last_bytes_at_partial != session.meta.raw_bytes
+        or translate
+        or requested_iso != partial_iso
     ):
-        text = worker.partial_text
-        session.write_transcript(text)
-        session.meta.language = language or session.meta.language
-        _ensure_duration(session)
-        # The partial passes ran on the same shared client, so its last
-        # served pair is the best answer available for this take.
-        served = _record_served(session, request.app.state.transcription_client)
-        session.write_meta()
-        activity_log.record_event(
-            "transcribed", session_id=session.session_id, source=session.meta.source,
-            duration_seconds=session.meta.duration_seconds,
-            word_count=len(text.split()) if text else 0,
-            payload={"language": partial_iso, "from_partial": True},
-        )
-        await worker.finalise(text)
-        await _shutdown_partial_worker(request.app, session_id)
-        return {
-            "session_id": session.session_id,
-            "transcript": text,
-            "language": session.meta.language,
-            "from_partial": True,
-            **served,
-        }
-
-    result = await _transcribe_session_payload(
-        request, session, language, translate=translate,
+        return None
+    text = worker.partial_text
+    session.write_transcript(text)
+    session.meta.language = language or session.meta.language
+    _ensure_duration(session)
+    # The partial passes ran on the same shared client, so its last
+    # served pair is the best answer available for this take.
+    served = _record_served(session, request.app.state.transcription_client)
+    session.write_meta()
+    activity_log.record_event(
+        "transcribed", session_id=session.session_id, source=session.meta.source,
+        duration_seconds=session.meta.duration_seconds,
+        word_count=len(text.split()) if text else 0,
+        payload={"language": partial_iso, "from_partial": True},
     )
-    # Broadcast the final transcript to any open SSE stream and
-    # tear down the worker so subscribers exit cleanly.
-    if worker is not None:
-        await worker.finalise(result.get("transcript", "") or "")
-        await _shutdown_partial_worker(request.app, session_id)
-    return result
+    return {
+        "session_id": session.session_id,
+        "transcript": text,
+        "language": session.meta.language,
+        "from_partial": True,
+        **served,
+    }
 
 
 @router.post("/api/sessions/{session_id}/retranscribe")
