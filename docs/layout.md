@@ -14,7 +14,6 @@ voice-transcriber/
 │   ├── transcription_client.py    # HTTP → whisper server
 │   ├── diagnostics.py             # log ring + port-owner introspection
 │   ├── polish.py                  # local-llm-hub client (system-prompt-driven polish)
-│   ├── hub_endpoint.py            # vendored: where the local LLM hub is (saved setting, variable, ~/.fleet/endpoints.toml, detection, default)
 │   ├── hub_client_id.py           # the X-Client-Id header every hub request carries, one id per feature
 │   ├── hub_asr.py                 # setup's question to the hub: does it serve speech recognition on this PC
 │   ├── asr_choice.py              # the recorded answer (config/asr_choice.json); stdlib-only, also the checklist probe
@@ -23,21 +22,12 @@ voice-transcriber/
 │   ├── archive.py                 # dated session folders + audio/text retention cleanup
 │   ├── activity_log.py            # SQLite events log, 365-day retention
 │   ├── analytics.py               # today's take count / wpm / time-saved
-│   ├── usage_log.py               # vendored: local view/tap usage log (router + SQLite)
-│   ├── schema_routes.py           # vendored: reads a SQLite file's tables and links, never a row
-│   ├── request_timing.py          # vendored: Server-Timing middleware and timed named pools (not yet wired in)
-│   ├── login_lockout.py           # vendored: per-client password lock-out + guessing alert
-│   ├── security_routes.py         # vendored: GET/POST /api/security/password, the Settings Set password sheet's route
 │   ├── stream_tickets.py          # single-use, short-lived tickets that open the session event stream (EventSource sends no header)
-│   ├── safe_outbound.py           # vendored: SSRF-safe outbound fetch (the installer's download goes through it)
-│   ├── webhook_replay.py          # vendored: webhook replay guard (this app has no webhook route)
-│   ├── ps_script.py               # vendored: starts a PowerShell script under any execution policy; tray.bat uses it
 │   ├── installer.py               # vendored: the clone-and-setup installer setup.bat runs (stdlib only; docs/install.md)
 │   ├── installer_migrate.py       # vendored: setup.bat -MigrateFrom (copy, install, start, verify)
 │   ├── installer_declaration.py   # vendored: reads [install.endpoint] and [install.migrate] from .fleet.toml
 │   ├── installer_inplace.py       # vendored: setup.bat -Replace / -InPlace (stop, rename to a backup, swap in a fresh clone, migrate)
 │   ├── ports_scan.py              # vendored: who listens on a TCP port; a failed or partial scan is unknown, never free
-│   ├── notify/                    # vendored: Telegram notifier (the guessing alert's transport)
 │   ├── webapp_config.py           # typed loader for config/webapp_config.json
 │   ├── vocabulary.py              # per-language vocab prompts + hot-reload
 │   ├── snippets.py                # word-boundary keyword expansion + hot-reload

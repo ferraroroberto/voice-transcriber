@@ -8,6 +8,7 @@ comment would otherwise go unnoticed until a fresh install follows it.
 from __future__ import annotations
 
 # Standard library imports
+import importlib.util
 import json
 import re
 from pathlib import Path
@@ -42,6 +43,6 @@ def test_sample_config_references_resolve(sample: Path) -> None:
             if not (PROJECT_ROOT / rel).is_file():
                 missing.append(rel)
         for module in _MODULE_RE.findall(text):
-            if not (PROJECT_ROOT / (module.replace(".", "/") + ".py")).is_file():
+            if importlib.util.find_spec(module) is None:
                 missing.append(f"python -m {module}")
     assert not missing, f"{sample.name} names files that do not exist: {missing}"
