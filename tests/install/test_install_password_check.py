@@ -25,16 +25,10 @@ ITEM = "Sign-in password"
 
 @pytest.fixture
 def clone(tmp_path: Path) -> Path:
-    """A configured clone with no password set: the probe's module, its legacy file and a venv.
-
-    The package ``__init__`` comes without the modules it imports, like a venv whose
-    requirements are not installed: the probe must answer without importing the package.
-    """
+    """A configured clone with no password set: the app's package, which serves the probe, its legacy file and a venv."""
     root = tmp_path / "app"
     (root / "config").mkdir(parents=True)
-    (root / "src").mkdir()
-    for name in ("src/__init__.py", "src/password.py"):
-        shutil.copy(REPO_ROOT / name, root / name)
+    shutil.copytree(REPO_ROOT / "src", root / "src", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(REPO_ROOT / "config" / "webapp_config.sample.json", root / "config" / "webapp_config.json")
     venv_exe = installer.venv_python(root)
     venv_exe.parent.mkdir(parents=True)

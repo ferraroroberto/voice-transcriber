@@ -39,7 +39,7 @@ def _repo_with_worktree(tmp_path: Path) -> tuple[Path, Path]:
     for rel in ("tests/__init__.py", "tests/e2e/__init__.py", "src/__init__.py"):
         (primary / rel).parent.mkdir(parents=True, exist_ok=True)
         (primary / rel).write_text("", encoding="utf-8")
-    shutil.copy(REPO_ROOT / "src" / "no_window.py", primary / "src" / "no_window.py")
+    shutil.copy(str(sys.modules["src.no_window"].__file__), primary / "src" / "no_window.py")
     shutil.copy(Path(progress.__file__), primary / "tests" / "e2e" / "_progress_log.py")
     (primary / ".fleet.toml").write_text(
         '[e2e]\nprogress_log = "webapp/verify-progress.log"\n', encoding="utf-8"
