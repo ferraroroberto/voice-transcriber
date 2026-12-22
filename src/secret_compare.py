@@ -4,7 +4,7 @@
 character, so a password or token typed with an accent would surface as an
 unhandled 500 instead of a rejection. Comparing the UTF-8 bytes accepts any
 text. Every secret comparison in the repo goes through here
-(``tests/test_secret_compare.py`` enforces it).
+(``tests/unit/core/test_secret_compare.py`` enforces it).
 """
 
 from __future__ import annotations

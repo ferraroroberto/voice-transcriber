@@ -482,7 +482,7 @@ views        = ["/"]
 # Rules are evaluated top-to-bottom; first match wins. Unmatched paths fall
 # through to `full` by design — see the doc before narrowing this table.
 [e2e]
-static_pytest_target = "tests/e2e/test_smoke.py"
+static_pytest_target = "tests/e2e/webapp/test_smoke.py"
 static_browsers       = ["chromium"]
 full_pytest_target    = "tests/e2e"
 # The gate's per-test timing history (gitignored), appended to the primary
@@ -625,7 +625,7 @@ module = "app/webapp/static/take.js"
 type   = "TAKE_STATES"
 
 # [request_budget] -- what the runtime check (tests/e2e/budget/_request_budget.py, run by
-# tests/e2e/test_request_budget.py) lets the main page read in one visible minute. Measured at
+# tests/e2e/webapp/test_request_budget.py) lets the main page read in one visible minute. Measured at
 # 8-9 requests (the load-time reads, the usage-log flush and the Services status poll); 10
 # leaves one tick of timing jitter and still trips on a second poll or a faster cadence.
 # Rules and why: project-scaffolding docs/polling-budget.md.

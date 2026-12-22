@@ -68,12 +68,12 @@ def test_full_verdict_passes_through(tmp_path: Path) -> None:
 def test_static_verdict_keeps_its_narrow_browser(tmp_path: Path) -> None:
     out = (
         "E2E_TIER=static\nE2E_BROWSERS=chromium\n"
-        "E2E_PYTEST_TARGET=tests/e2e/test_smoke.py\nE2E_REASON=an icon\n"
+        "E2E_PYTEST_TARGET=tests/e2e/webapp/test_smoke.py\nE2E_REASON=an icon\n"
     )
     routing = e2e_route.route(_fake_classifier(tmp_path, out))
     assert routing["E2E_TIER"] == "static"
     assert routing["E2E_BROWSERS"] == "chromium"
-    assert routing["E2E_PYTEST_TARGET"] == "tests/e2e/test_smoke.py"
+    assert routing["E2E_PYTEST_TARGET"] == "tests/e2e/webapp/test_smoke.py"
 
 
 def test_surface_verdict_keeps_its_slice(tmp_path: Path) -> None:

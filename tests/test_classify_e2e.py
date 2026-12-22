@@ -38,7 +38,7 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("app/webapp/static/index.html") == "full"
 
     # The e2e suite itself + its boot conftest -> full.
-    assert tier("tests/e2e/test_smoke.py") == "surface"
+    assert tier("tests/e2e/webapp/test_smoke.py") == "surface"
     assert tier("tests/e2e/conftest.py") == "full"
 
     # Inert static assets -> static.
@@ -51,7 +51,7 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("app/tray/single_instance.py") == "full"
     assert tier("app/cli/main.py") == "skip"
     assert tier("src/app_config.py") == "skip"
-    assert tier("tests/test_app_config.py") == "skip"
+    assert tier("tests/unit/core/test_app_config.py") == "skip"
     assert tier("tests/fixtures/whisper_cpp_releases.json") == "skip"
     assert tier("scripts/gen_token.py") == "skip"
     assert tier("docs/architecture.mmd") == "skip"
