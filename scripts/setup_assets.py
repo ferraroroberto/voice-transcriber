@@ -26,7 +26,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 import requests  # noqa: E402
 
-from src.hub_asr import record_asr_choice  # noqa: E402
+from src.hub.hub_asr import record_asr_choice  # noqa: E402
 
 log = logging.getLogger(__name__)
 

@@ -41,7 +41,7 @@ from src.runtime_data import app_dir_env_var
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_ARCHIVE_DIR = Path(__file__).resolve().parent.parent / "archive"
+DEFAULT_ARCHIVE_DIR = Path(__file__).resolve().parents[2] / "archive"
 META_FILENAME = "meta.json"
 
 

@@ -39,8 +39,8 @@ of the transcript and never when stripping would empty the text:
    ``Claudius C. ``) — not colon alone. The file is an object keyed by
    name (values are free-text notes; ``_``-prefixed keys are ignored),
    opt-in, and hot-reloads on mtime change via the shared
-   ``src/hot_reload_json.py`` loader (also used by ``src/snippets.py`` and
-   ``src/vocabulary.py``).
+   ``src/settings/hot_reload_json.py`` loader (also used by ``src/transcript/snippets.py`` and
+   ``src/transcript/vocabulary.py``).
 
 A bare ``Alex:`` or a real sentence that merely opens with a comma'd
 word (``Today: I woke up``, ``Ok, let me think``) is left untouched —
@@ -55,12 +55,12 @@ import re
 from pathlib import Path
 from typing import List, Optional
 
-from .hot_reload_json import MtimeCachedJson
+from src.settings.hot_reload_json import MtimeCachedJson
 
 logger = logging.getLogger(__name__)
 
 _BLOCKLIST_PATH = (
-    Path(__file__).resolve().parent.parent / "config" / "speaker_blocklist.json"
+    Path(__file__).resolve().parents[2] / "config" / "speaker_blocklist.json"
 )
 
 # A leading ``label:`` whose label carries an academic/professional title

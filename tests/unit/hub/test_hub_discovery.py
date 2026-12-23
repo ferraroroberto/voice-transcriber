@@ -16,8 +16,12 @@ import pytest
 import requests
 
 from src import hub_endpoint
-from src.polish import PolishClient, PolishError
-from src.webapp_config import SAMPLE_CONFIG_PATH, load_webapp_config, save_webapp_config
+from src.settings.webapp_config import (
+    SAMPLE_CONFIG_PATH,
+    load_webapp_config,
+    save_webapp_config,
+)
+from src.transcript.polish import PolishClient, PolishError
 
 FULL = "http://127.0.0.1:8000"
 LITE = "http://127.0.0.1:8020"

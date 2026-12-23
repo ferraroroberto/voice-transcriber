@@ -93,7 +93,7 @@ still covers the same logic via the parity port in
 
 | File | What it pins |
 |------|--------------|
-| `tests\webapp\test_webapp_config.py` | First-run defaults come from `webapp_config.sample.json` (not Python); regression guard that no model-name literal sneaks back into `src\webapp_config.py`; `reload_if_changed` serves a file another process rewrote |
+| `tests\webapp\test_webapp_config.py` | First-run defaults come from `webapp_config.sample.json` (not Python); regression guard that no model-name literal sneaks back into `src\settings\webapp_config.py`; `reload_if_changed` serves a file another process rewrote |
 | `tests\unit\transcription\test_polish.py` | Hub client request shape, `<think>` stripping, error wrapping |
 | `tests\unit\hub\test_hub_discovery.py` | Which hub polishes when none is named: `:8000` first, `:8020` when it is silent or not a hub, nothing sent when neither answers, a hub that goes away looked for again; a configured URL wins even when silent |
 | `tests\unit\hub\test_hub_address.py` | The endpoints file moves transcription and polish, a saved address wins over it, a broken value reaches no hub, and setup asks the hub the file names |
@@ -154,7 +154,7 @@ still covers the same logic via the parity port in
 | `tests\unit\cli\test_cli_language.py` | `record` / `transcribe --language` accepts the full 100-language Whisper set (ISO code or English name), not just a legacy three-entry tuple |
 | `tests\unit\cli\test_cli_record.py` | The CLI `record` command runs takes through `handle_take` — a silent take never reaches whisper, an audible one is transcribed and emitted |
 | `tests\unit\cli\test_cli_server_cmd.py` | `server stop` exits 0 once the stop has run; `status` keeps mapping not-running to exit 1 |
-| `tests\unit\core\test_secret_compare.py` | `secrets_equal` accepts non-ASCII text, and no code outside `src\secret_compare.py` calls `compare_digest` |
+| `tests\unit\core\test_secret_compare.py` | `secrets_equal` accepts non-ASCII text, and no code outside `src\web\secret_compare.py` calls `compare_digest` |
 | `tests\webapp\test_webapp_api_basics.py` | `/healthz`, `/api/config` GET+POST, `/api/status` (and its `recheck_ffmpeg` re-probe), cache hygiene + build identity (`/` revalidated, every stamped `/static/*` asset immutable, `?v=<hash>` stamps match on-disk content, `/api/version` shape + `asset_hash` equals the `app.js` stamp) |
 | `tests\webapp\test_webapp_status_responsiveness.py` | A stuck `/api/status` probe never holds up `/api/version`, `/api/analytics/summary`, `/api/config` or `/healthz` on the shared event loop, and reports the unanswered probe as `null` within its bounded wait |
 | `tests\webapp\test_design_review_synthetic_isolation.py` | The design-review synthetic instance's spawn environment keeps the archive and the activity database inside its temp state dir, checked in a fresh interpreter |

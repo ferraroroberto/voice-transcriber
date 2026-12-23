@@ -17,7 +17,7 @@ from typing import Iterator, Optional
 
 import pytest
 
-from src.process_supervisor import OWNERSHIP_EXTERNAL, OWNERSHIP_NONE
+from src.runtime.process_supervisor import OWNERSHIP_EXTERNAL, OWNERSHIP_NONE
 from src.whisper_server import (
     LISTENER_ASR,
     LISTENER_NONE,

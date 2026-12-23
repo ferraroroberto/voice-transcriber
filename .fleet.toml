@@ -89,17 +89,17 @@ hint   = "run: .venv\\Scripts\\python.exe scripts\\setup_assets.py"
 name    = "Hub speech recognition"
 level   = "optional"
 blocks  = "using the hub's speech recognition instead of this app's whisper.cpp"
-command = ["{python}", "-P", "src/asr_choice.py"]
+command = ["{python}", "-P", "src/hub/asr_choice.py"]
 hint    = "to ask the hub again, run: .venv\\Scripts\\python.exe scripts\\setup_assets.py"
 
-# The app only shows this command and copies it; the hint repeats src/ffmpeg_tool.py's
+# The app only shows this command and copies it; the hint repeats src/audio/ffmpeg_tool.py's
 # FFMPEG_INSTALL_COMMAND (a test holds them equal). -P keeps src/ off sys.path, where
 # src/compression.py would shadow the standard library package shutil imports.
 [[install.check]]
 name    = "ffmpeg"
 level   = "optional"
 blocks  = "audio conversion"
-command = ["{python}", "-P", "src/ffmpeg_tool.py"]
+command = ["{python}", "-P", "src/audio/ffmpeg_tool.py"]
 hint    = "run: winget install --id Gyan.FFmpeg --exact --source winget"
 
 # What `setup.bat -MigrateFrom <old folder>`, `-Replace <install>` and `-InPlace` carry over and
@@ -254,7 +254,7 @@ baseline = ".ratchets/structure.json"
 # paths come from config, never a literal drive. password-input-vendored: a password input
 # lives only in the vendored sign-in sheet. login-lockout: the password route goes through
 # the vendored src/login_lockout.py. hub-client-id: every hub request carries the X-Client-Id
-# header (built in src/hub_client_id.py). secret-compare and git-wrapper stay off
+# header (built in src/hub/hub_client_id.py). secret-compare and git-wrapper stay off
 # because the repo has no constant-time-compare or git-spawn helper to route through.
 # Exit 3 (a file could not be parsed) fails the gate as NOT CONFIRMED. Whole tree, never
 # path-routed. Procedure + limits: project-scaffolding docs/ratchets/code/conventions-ratchet.md.
@@ -328,7 +328,7 @@ handler_dirs = ["app/webapp/routers"]
 # Server loops that run on purpose under 5 s. Each runs only while its job is
 # live (a take recording, a server starting), and its cadence is the product.
 [[request_budget.loops]]
-path       = "src/recorder.py"
+path       = "src/audio/recorder.py"
 function   = "AudioRecorder._capture"
 interval_s = 0.05
 why        = "checks the stop event and reports the mic level while one take records; 50 ms is how fast a hotkey stop takes effect"
@@ -340,7 +340,7 @@ interval_s = 2
 why        = "parks on the take's dirty event and sleeps only to debounce new chunks into one partial pass; the interval is the partial-transcript setting and the worker reaps itself when the take goes quiet"
 
 [[request_budget.loops]]
-path       = "src/process_supervisor.py"
+path       = "src/runtime/process_supervisor.py"
 function   = "wait_until_ready"
 interval_s = 0.4
 why        = "polls a server it just started until it answers or its deadline passes; runs once per start, never after"
@@ -458,8 +458,8 @@ baseline = ".ratchets/windows-only.json"
 enabled  = true
 baseline = ".ratchets/probe-fake.json"
 probes   = [
-    "src/diagnostics.py",
-    "src/process_supervisor.py",
+    "src/runtime/diagnostics.py",
+    "src/runtime/process_supervisor.py",
     "src/whisper_server/manager.py",
     "scripts/run_named_tunnel.py",
 ]

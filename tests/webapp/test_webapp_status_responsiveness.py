@@ -16,7 +16,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from src.probe_cache import ProbeCache
+from src.runtime.probe_cache import ProbeCache
 
 _WHISPER_UP = {"running": True, "ownership": "external", "base_url": "http://stub:8090", "detail": "up"}
 

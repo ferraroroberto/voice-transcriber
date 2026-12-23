@@ -1,4 +1,4 @@
-"""Read-only API over the persistent activity log (:mod:`src.activity_log`).
+"""Read-only API over the persistent activity log (:mod:`src.history.activity_log`).
 
 ``GET /api/activity`` — the durable event trail survives the archive's
 30-day retention sweep, so this is where to look for what happened to a
@@ -14,7 +14,7 @@ from typing import Any, Dict, Optional
 
 from fastapi import APIRouter
 
-from src import activity_log
+from src.history import activity_log
 
 logger = logging.getLogger(__name__)
 

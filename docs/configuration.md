@@ -97,7 +97,7 @@ Four optional companion files (all gitignored, sample-tracked):
   whisper, primed by local-llm-hub's `Claude Code` boost term, re-emits a
   mangled variant (`Cloud Code`, `Claudio Couto`, `Claudius C.`,
   `Claude Coulson`, …) at the head of a quiet-lead-in take; the committed
-  `Cl[ao]ud…` heuristic in `src/speaker_label.py` removes it whether glued by
+  `Cl[ao]ud…` heuristic in `src/transcript/speaker_label.py` removes it whether glued by
   a separator or by whitespace alone, while leaving the correctly-spelled tool
   name (`Claude` / `Claude Code`) intact. This object-keyed file is for any
   *other* recurring bare hallucination outside that family, stripped whatever
@@ -106,7 +106,7 @@ Four optional companion files (all gitignored, sample-tracked):
 - `config/disfluencies.json` — overrides the **filler-word strip**, which runs
   with **no config at all**. The ASR is a verbatim recogniser, so every `uh`
   and `um` you actually said lands in the transcript (measured: ~23 per 1000
-  words). `src/disfluency.py` removes `uh`, `um`, `uhm`, `erm`, `hmm`, `mmm`
+  words). `src/transcript/disfluency.py` removes `uh`, `um`, `uhm`, `erm`, `hmm`, `mmm`
   and their elongations (`uhh`, `ummm`, …) before the text hits clipboard /
   caret paste — punctuation, spacing and sentence capitals repaired, and a
   take that is *only* fillers left untouched. `oh`, `ah`, `eh`, `er` and bare
@@ -144,7 +144,7 @@ A held port is not enough to be reused. The app asks the listener who it is (`GE
 
 ### Where the hub is
 
-Transcription and polish ask the vendored `src/hub_endpoint.py`; no tracked file holds a hub address. Every request to the hub carries `X-Client-Id: voice-transcriber/<feature>` (`polish`, `transcribe` or `hub-probe`, built in `src/hub_client_id.py`), so the hub can say which feature sent it. A computer whose hub listens somewhere else says so once, in its own `~/.fleet/endpoints.toml` (never committed), and restarts the app:
+Transcription and polish ask the vendored `src/hub_endpoint.py`; no tracked file holds a hub address. Every request to the hub carries `X-Client-Id: voice-transcriber/<feature>` (`polish`, `transcribe` or `hub-probe`, built in `src/hub/hub_client_id.py`), so the hub can say which feature sent it. A computer whose hub listens somewhere else says so once, in its own `~/.fleet/endpoints.toml` (never committed), and restarts the app:
 
 ```toml
 local_llm_hub = "http://127.0.0.1:<port>"

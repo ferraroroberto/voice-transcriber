@@ -4,7 +4,7 @@ The tray, the web app, the transcode error and the installer checklist
 (``.fleet.toml [[install.check]]``) all hand out :data:`FFMPEG_INSTALL_COMMAND`. The
 app only ever shows or copies it: running an installer is the person's call.
 
-``python -P src/ffmpeg_tool.py`` is the installer's probe: exit 0 when ffmpeg
+``python -P src/audio/ffmpeg_tool.py`` is the installer's probe: exit 0 when ffmpeg
 is found, 1 when it is not. It runs as a file, so this module imports the
 standard library only.
 """
@@ -20,7 +20,7 @@ from typing import Optional
 
 FFMPEG_INSTALL_COMMAND = "winget install --id Gyan.FFmpeg --exact --source winget"
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def find_ffmpeg(project_root: Optional[Path] = None) -> Optional[Path]:

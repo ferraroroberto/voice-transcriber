@@ -17,7 +17,7 @@ import pytest
 from tests.e2e.conftest import _free_tcp_port, _server_log_name, _spawn
 
 _WRITE_ACTIVITY = (
-    "from src import activity_log; "
+    "from src.history import activity_log; "
     "activity_log.record_event('session_created', source='isolation-test')"
 )
 

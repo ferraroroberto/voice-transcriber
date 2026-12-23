@@ -1,4 +1,4 @@
-"""Secret comparison accepts any text, and only `src.secret_compare` does it.
+"""Secret comparison accepts any text, and only `src.web.secret_compare` does it.
 
 `hmac.compare_digest` raises `TypeError` for a non-ASCII `str`, which turned a
 mistyped accent in a password or bearer token into a 500. The structural test
@@ -12,10 +12,10 @@ import ast
 from pathlib import Path
 
 # Local imports
-from src.secret_compare import secrets_equal
+from src.web.secret_compare import secrets_equal
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-HELPER = REPO_ROOT / "src" / "secret_compare.py"
+HELPER = REPO_ROOT / "src" / "web" / "secret_compare.py"
 # Vendored verbatim from project-scaffolding; it compares UTF-8 bytes itself.
 VENDORED_PASSWORD = REPO_ROOT / "src" / "password.py"
 SCANNED_ROOTS = ("app", "src", "scripts")
@@ -47,6 +47,6 @@ def test_only_the_helper_calls_compare_digest():
                 ):
                     offenders.append(f"{path.relative_to(REPO_ROOT)}:{node.lineno}")
     assert not offenders, (
-        "call src.secret_compare.secrets_equal instead of compare_digest: "
+        "call src.web.secret_compare.secrets_equal instead of compare_digest: "
         + ", ".join(offenders)
     )

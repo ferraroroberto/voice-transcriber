@@ -23,11 +23,11 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from .hot_reload_json import MtimeCachedJson
+from src.settings.hot_reload_json import MtimeCachedJson
 
 logger = logging.getLogger(__name__)
 
-_VOCAB_PATH = Path(__file__).resolve().parent.parent / "config" / "vocabulary.json"
+_VOCAB_PATH = Path(__file__).resolve().parents[2] / "config" / "vocabulary.json"
 
 
 def _parse(raw: object) -> Dict[str, List[str]]:

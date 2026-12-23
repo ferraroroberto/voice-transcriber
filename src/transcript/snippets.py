@@ -18,9 +18,9 @@ import re
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
-from .hot_reload_json import MtimeCachedJson
+from src.settings.hot_reload_json import MtimeCachedJson
 
-_SNIPPETS_PATH = Path(__file__).resolve().parent.parent / "config" / "snippets.json"
+_SNIPPETS_PATH = Path(__file__).resolve().parents[2] / "config" / "snippets.json"
 
 
 def _parse(raw: object) -> Tuple[Dict[str, str], Optional["re.Pattern[str]"]]:

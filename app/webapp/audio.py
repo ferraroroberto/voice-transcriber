@@ -4,7 +4,7 @@ Whisper.cpp's `whisper-server` uses miniaudio for decoding, which does
 not support webm/opus. The browser's `MediaRecorder` produces webm/opus
 by default. So we shell out to `ffmpeg` to bridge the two formats.
 
-`ffmpeg` is located by `src.ffmpeg_tool`. If it is not found,
+`ffmpeg` is located by `src.audio.ffmpeg_tool`. If it is not found,
 `transcode_to_wav` raises `AudioToolMissing` with the install command.
 
 A take that is already 16 kHz mono 16-bit PCM WAV (the browser's PCM capture)
@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Optional
 
 from src import runtime_files
-from src.ffmpeg_tool import FFMPEG_INSTALL_COMMAND, find_ffmpeg
+from src.audio.ffmpeg_tool import FFMPEG_INSTALL_COMMAND, find_ffmpeg
 from src.no_window import NO_WINDOW
 
 logger = logging.getLogger(__name__)

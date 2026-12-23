@@ -9,7 +9,7 @@ from datetime import datetime
 from app.webapp.routers.sessions import humanize_backend_id
 
 # Local imports
-from src.polish import PolishError, PolishResult
+from src.transcript.polish import PolishError, PolishResult
 
 
 class TestHumanizeBackendId:

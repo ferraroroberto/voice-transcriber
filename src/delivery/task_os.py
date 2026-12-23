@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 import requests
 from urllib3.exceptions import InsecureRequestWarning
 
-from .pooled_http import pooled_request
+from src.pooled_http import pooled_request
 
 logger = logging.getLogger(__name__)
 

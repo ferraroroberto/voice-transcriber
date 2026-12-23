@@ -26,7 +26,7 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SWITCH_FILE = PROJECT_ROOT / "webapp" / "tunnel_switch.json"
 LOG_FILE = PROJECT_ROOT / "webapp" / "cloudflared.log"
 # Short enough that a switch from the phone feels immediate, long enough that

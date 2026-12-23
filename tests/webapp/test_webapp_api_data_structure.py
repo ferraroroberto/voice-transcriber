@@ -13,7 +13,7 @@ from pathlib import Path
 # Third-party imports
 from fastapi.testclient import TestClient
 
-from src.activity_log import record_event
+from src.history.activity_log import record_event
 
 _ROW_VALUE = "invented-row-value-that-must-never-be-sent"
 

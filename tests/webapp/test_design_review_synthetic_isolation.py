@@ -19,7 +19,7 @@ from src.no_window import NO_WINDOW
 
 _RESOLVE = """
 import json
-from src import activity_log, archive
+from src.history import activity_log, archive
 from src.runtime_data import runtime_db_path
 print(json.dumps({
     "archive": str(archive.default_archive_dir()),

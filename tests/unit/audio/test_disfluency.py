@@ -1,4 +1,4 @@
-"""Unit tests for `src/disfluency.py` — spoken filler-word strip (issue #198)."""
+"""Unit tests for `src/transcript/disfluency.py` — spoken filler-word strip (issue #198)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 # Local imports
-import src.disfluency as df
+import src.transcript.disfluency as df
 
 
 @pytest.fixture(autouse=True)

@@ -1,4 +1,4 @@
-"""Unit tests for `src/polish_prompts.py` — named system-prompt library."""
+"""Unit tests for `src/transcript/polish_prompts.py` — named system-prompt library."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 # Local imports
-from src.polish_prompts import (
+from src.transcript.polish_prompts import (
     DEFAULT_PROMPT_ID,
     PolishPrompt,
     get_prompt,

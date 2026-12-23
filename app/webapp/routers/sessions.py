@@ -37,15 +37,16 @@ from app.webapp.middleware import require_authenticated
 from app.webapp.partial_worker import PartialWorker, encode_sse
 from app.webapp.route_pools import AUDIO_FILES, SERVICE_CALLS, run_on
 from app.webapp.routers._helpers import current_webapp_config, maybe_json
-from src import TranscriptionClient, TranscriptionError, activity_log, runtime_files
-from src.app_config import resolve_iso
-from src.archive import SessionArchive, parse_created_at
-from src.gain import apply_gain_to_wav
-from src.polish import PolishClient, PolishError
-from src.polish_prompts import PolishPrompt, get_prompt
-from src.silence import is_silent_wav
-from src.stream_tickets import TICKET_TTL_SECONDS
-from src.webapp_config import WebappConfig
+from src import TranscriptionClient, TranscriptionError, runtime_files
+from src.audio.gain import apply_gain_to_wav
+from src.audio.silence import is_silent_wav
+from src.history import activity_log
+from src.history.archive import SessionArchive, parse_created_at
+from src.settings.app_config import resolve_iso
+from src.settings.webapp_config import WebappConfig
+from src.transcript.polish import PolishClient, PolishError
+from src.transcript.polish_prompts import PolishPrompt, get_prompt
+from src.web.stream_tickets import TICKET_TTL_SECONDS
 
 logger = logging.getLogger(__name__)
 

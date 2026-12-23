@@ -13,7 +13,7 @@ from typing import Any, Dict
 # Third-party imports
 from fastapi import FastAPI, Request
 
-from src.webapp_config import (
+from src.settings.webapp_config import (
     WebappConfig,
     config_mtime,
     reload_if_changed,

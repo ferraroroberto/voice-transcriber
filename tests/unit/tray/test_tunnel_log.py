@@ -7,7 +7,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from src import tunnel
+from src.web import tunnel
 
 
 def _handler(sink: logging.Logger) -> RotatingFileHandler:

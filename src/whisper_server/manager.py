@@ -7,7 +7,7 @@ speech-recognition backend is adopted, reported as EXTERNAL and never stopped;
 anything else is not "running", and `start()` refuses with the reason.
 
 When setup recorded that a hub on this PC serves speech recognition
-(`src/asr_choice.py`), an empty port is left empty: nothing is spawned, so the
+(`src/hub/asr_choice.py`), an empty port is left empty: nothing is spawned, so the
 hub's backend can still bind it while its model loads.
 """
 
@@ -28,9 +28,9 @@ import requests
 import yaml
 
 from src import runtime_files
-from src.asr_choice import CHOICE_UNKNOWN, AsrChoice, load_asr_choice
-from src.asr_choice import FILE_NAME as ASR_CHOICE_FILE
-from src.process_supervisor import (
+from src.hub.asr_choice import CHOICE_UNKNOWN, AsrChoice, load_asr_choice
+from src.hub.asr_choice import FILE_NAME as ASR_CHOICE_FILE
+from src.runtime.process_supervisor import (
     OWNERSHIP_EXTERNAL,
     OWNERSHIP_NONE,
     OWNERSHIP_OURS,

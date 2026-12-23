@@ -1,4 +1,4 @@
-"""Unit tests for `src/archive.py` — dated session archive."""
+"""Unit tests for `src/history/archive.py` — dated session archive."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 # Local imports
-from src.archive import (
+from src.history.archive import (
     META_FILENAME,
     POLISH_REQUEST_FILENAME,
     POLISH_RESPONSE_FILENAME,

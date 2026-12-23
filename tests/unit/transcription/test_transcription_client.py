@@ -1,4 +1,4 @@
-"""Unit tests for `src/transcription_client.py` — whisper-server HTTP client."""
+"""Unit tests for `src/hub/transcription_client.py` — whisper-server HTTP client."""
 
 from __future__ import annotations
 
@@ -12,9 +12,7 @@ import numpy as np
 import pytest
 import requests
 
-# Local imports
-from src.app_config import AppConfig
-from src.transcription_client import (
+from src.hub.transcription_client import (
     TranscriptionClient,
     TranscriptionError,
     _extract_text,
@@ -23,6 +21,9 @@ from src.transcription_client import (
     samples_to_wav_bytes,
     transcription_unavailable_reason,
 )
+
+# Local imports
+from src.settings.app_config import AppConfig
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -167,7 +168,7 @@ class TestTranscribeWavBytes:
         fake = mocker.patch.object(c, "_session")
         fake.post.return_value = _ok_response("ok")
         monkeypatch.setattr(
-            "src.transcription_client.prompt_for_language",
+            "src.hub.transcription_client.prompt_for_language",
             lambda iso: "Anthropic, Claude",
         )
         c.transcribe_wav_bytes(b"x", language="en")
@@ -179,7 +180,7 @@ class TestTranscribeWavBytes:
         fake = mocker.patch.object(c, "_session")
         fake.post.return_value = _ok_response("ttyl friend")
         monkeypatch.setattr(
-            "src.transcription_client.apply_snippets",
+            "src.hub.transcription_client.apply_snippets",
             lambda t: t.replace("ttyl", "talk to you later"),
         )
         assert c.transcribe_wav_bytes(b"x") == "talk to you later friend"
@@ -191,7 +192,7 @@ class TestTranscribeWavBytes:
         # the built-in defaults, not whatever config/disfluencies.json the
         # developer happens to have — then put the real path back, since the
         # loader is a module singleton shared with the rest of the suite.
-        import src.disfluency as df
+        import src.transcript.disfluency as df
 
         real_path = df._loader.path
         df._loader.reset(tmp_path / "disfluencies.json")
@@ -386,12 +387,12 @@ class TestTranscriptionUnavailableReason:
         return AppConfig(transcribe_base_url="http://hub:8000")
 
     def test_hub_up_whisper_down_is_available(self, mocker):
-        mocker.patch("src.transcription_client.pooled_request")
+        mocker.patch("src.hub.transcription_client.pooled_request")
         assert transcription_unavailable_reason(self._cfg(), False) is None
 
     def test_whisper_up_hub_down_is_available(self, mocker):
         get = mocker.patch(
-            "src.transcription_client.pooled_request",
+            "src.hub.transcription_client.pooled_request",
             side_effect=requests.ConnectionError("refused"),
         )
         assert transcription_unavailable_reason(self._cfg(), True) is None
@@ -399,7 +400,7 @@ class TestTranscriptionUnavailableReason:
 
     def test_both_down_names_both(self, mocker):
         mocker.patch(
-            "src.transcription_client.pooled_request",
+            "src.hub.transcription_client.pooled_request",
             side_effect=requests.ConnectionError("refused"),
         )
         reason = transcription_unavailable_reason(self._cfg(), False)
@@ -412,5 +413,5 @@ class TestTranscriptionUnavailableReason:
         # answers (even 5xx) is the endpoint that will serve the request.
         resp = MagicMock(spec=requests.Response)
         resp.status_code = 503
-        mocker.patch("src.transcription_client.pooled_request", return_value=resp)
+        mocker.patch("src.hub.transcription_client.pooled_request", return_value=resp)
         assert transcription_unavailable_reason(self._cfg(), False) is None

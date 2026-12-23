@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import threading
 
-from src.probe_cache import ProbeCache
+from src.runtime.probe_cache import ProbeCache
 
 
 class FakeClock:

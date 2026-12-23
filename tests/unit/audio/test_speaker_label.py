@@ -1,4 +1,4 @@
-"""Unit tests for `src/speaker_label.py` — fabricated speaker-label strip."""
+"""Unit tests for `src/transcript/speaker_label.py` — fabricated speaker-label strip."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 # Local imports
-import src.speaker_label as sl
+import src.transcript.speaker_label as sl
 
 
 @pytest.fixture(autouse=True)

@@ -10,13 +10,13 @@ from pathlib import Path
 import pytest
 
 # Local imports
-from src.static_versioning import BuildInfo, asset_hash
+from src.web.static_versioning import BuildInfo, asset_hash
 
 _STATIC_DIR = Path(__file__).resolve().parents[2] / "app" / "webapp" / "static"
 
 # Every asset index.html references directly with a ?v=__NAME__ placeholder —
 # root assets plus the vendored component CSS (issue #107). Deliberately a
-# hand-kept mirror of src.static_versioning.HTML_STAMPED_ASSETS, not an import
+# hand-kept mirror of src.web.static_versioning.HTML_STAMPED_ASSETS, not an import
 # of it: dropping an asset from the source tuple must fail here.
 _STAMPED_ASSETS = (
     "app.js",
@@ -317,11 +317,11 @@ class TestApiConfig:
         # Redirect the persisted config path so we don't clobber the real one.
         target = tmp_path / "webapp_config.json"
         monkeypatch.setattr(
-            "src.webapp_config.DEFAULT_CONFIG_PATH", target
+            "src.settings.webapp_config.DEFAULT_CONFIG_PATH", target
         )
         # Seed the file with the in-memory config so update_webapp_config
         # has something to patch.
-        from src.webapp_config import save_webapp_config
+        from src.settings.webapp_config import save_webapp_config
         save_webapp_config(app.state.webapp_config, target)
 
         resp = client.post(
@@ -344,9 +344,9 @@ class TestApiConfig:
         client, app, _ = webapp_client
         target = tmp_path / "webapp_config.json"
         monkeypatch.setattr(
-            "src.webapp_config.DEFAULT_CONFIG_PATH", target
+            "src.settings.webapp_config.DEFAULT_CONFIG_PATH", target
         )
-        from src.webapp_config import save_webapp_config
+        from src.settings.webapp_config import save_webapp_config
         save_webapp_config(app.state.webapp_config, target)
 
         # default outside the allowed list → 400.
@@ -366,9 +366,9 @@ class TestApiConfig:
         client, app, _ = webapp_client
         target = tmp_path / "webapp_config.json"
         monkeypatch.setattr(
-            "src.webapp_config.DEFAULT_CONFIG_PATH", target
+            "src.settings.webapp_config.DEFAULT_CONFIG_PATH", target
         )
-        from src.webapp_config import save_webapp_config
+        from src.settings.webapp_config import save_webapp_config
         save_webapp_config(app.state.webapp_config, target)
 
         resp = client.post("/api/config")  # no body, no content-type

@@ -16,7 +16,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 
 from app.webapp.routers._helpers import STATIC_DIR
-from src.static_versioning import BuildInfo
+from src.web.static_versioning import BuildInfo
 
 logger = logging.getLogger(__name__)
 

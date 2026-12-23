@@ -28,10 +28,16 @@ from urllib.parse import urlsplit
 import requests
 
 from src import hub_endpoint, runtime_files
-from src.asr_choice import CHOICE_HUB, CHOICE_OWN, CHOICE_UNKNOWN, FILE_NAME, AsrChoice
-from src.hub_client_id import FEATURE_HUB_PROBE, client_id_headers
-from src.polish import HUB_PROBE_TIMEOUT_S
-from src.process_supervisor import is_port_in_use
+from src.hub.asr_choice import (
+    CHOICE_HUB,
+    CHOICE_OWN,
+    CHOICE_UNKNOWN,
+    FILE_NAME,
+    AsrChoice,
+)
+from src.hub.hub_client_id import FEATURE_HUB_PROBE, client_id_headers
+from src.runtime.process_supervisor import is_port_in_use
+from src.transcript.polish import HUB_PROBE_TIMEOUT_S
 
 logger = logging.getLogger(__name__)
 

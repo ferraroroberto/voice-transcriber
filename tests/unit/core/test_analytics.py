@@ -1,4 +1,4 @@
-"""Unit tests for `src/analytics.py` — today's usage summary.
+"""Unit tests for `src/history/analytics.py` — today's usage summary.
 
 `compute_usage_summary()` has no path override (it always reads the
 default activity-log DB), so every test monkeypatches
@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 
 # Local imports
-from src import activity_log
-from src.analytics import TYPING_WPM_BASELINE, compute_usage_summary
+from src.history import activity_log
+from src.history.analytics import TYPING_WPM_BASELINE, compute_usage_summary
 
 
 @pytest.fixture(autouse=True)
@@ -25,14 +25,14 @@ def isolated_db(tmp_path: Path, monkeypatch):
 
 def _today_ts(offset_seconds: int = 60) -> int:
     """A timestamp just after today's local midnight."""
-    from src.analytics import _today_start_epoch
+    from src.history.analytics import _today_start_epoch
 
     return _today_start_epoch() + offset_seconds
 
 
 def _yesterday_ts(offset_seconds: int = 60) -> int:
     """A timestamp just before today's local midnight (i.e. still yesterday)."""
-    from src.analytics import _today_start_epoch
+    from src.history.analytics import _today_start_epoch
 
     return _today_start_epoch() - offset_seconds
 
