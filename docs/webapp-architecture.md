@@ -133,7 +133,7 @@ the partial `raw.webm` is still on the PC. A take's detail sheet exposes
 a "Redo transcription" action so a saved take can always be redriven.
 
 ### Service status
-`/api/status` is served from memory. `src/probe_cache.py` refreshes the whisper, hub and ffmpeg probes on worker threads (primed at startup, re-run by a read once an answer is older than 10 s). The handler is a plain `def`, so even its bounded wait (0.2 s) never holds the event loop that `/api/version` and the rest share. An answer is served with its age up to 60 s. A probe with no usable answer is `null` in the reply (`whisper.running`, `llm_hub.reachable`, `ffmpeg_present`); the UI shows it as Unknown and re-asks, never as up or down. `?recheck_ffmpeg=true` drops the cached ffmpeg answer first, which is what Record's **Check again** sends after an install; the reply's `ffmpeg_install_command` is the command the notice offers to copy.
+`/api/status` is served from memory. `src/runtime/probe_cache.py` refreshes the whisper, hub and ffmpeg probes on worker threads (primed at startup, re-run by a read once an answer is older than 10 s). The handler is a plain `def`, so even its bounded wait (0.2 s) never holds the event loop that `/api/version` and the rest share. An answer is served with its age up to 60 s. A probe with no usable answer is `null` in the reply (`whisper.running`, `llm_hub.reachable`, `ffmpeg_present`); the UI shows it as Unknown and re-asks, never as up or down. `?recheck_ffmpeg=true` drops the cached ffmpeg answer first, which is what Record's **Check again** sends after an install; the reply's `ffmpeg_install_command` is the command the notice offers to copy.
 
 ### Tray = umbrella
 `config/config.json` gains a `webapp.enabled` flag (default `true`).
@@ -165,7 +165,7 @@ built-in token gate covers both.
   caller that is not the PC itself (LAN and Tailscale peers included) with a
   401 naming the missing token, and the server logs a ❌ line at startup.
   The listener stays on every interface so setting a token turns remote
-  access on without a restart. `src/tunnel.py`'s `publish_refusal_reason`
+  access on without a restart. `src/web/tunnel.py`'s `publish_refusal_reason`
   also refuses to spawn cloudflared while `auth_token` is empty, so the
   tunnel never publishes a URL that could only answer 401.
 - **Loopback always bypasses.** `client.host in {"127.0.0.1", "::1"}`
@@ -187,7 +187,7 @@ built-in token gate covers both.
   `history.replaceState` after stashing it in `localStorage`, so the Home
   Screen icon stays clean. The session event stream, which `EventSource`
   opens without headers, presents a single-use ticket
-  (`POST /api/sessions/{id}/events-ticket`, `src/stream_tickets.py`):
+  (`POST /api/sessions/{id}/events-ticket`, `src/web/stream_tickets.py`):
   random, 30 seconds, bound to the session and the caller's address,
   redeemed once.
 - **Response headers.** `app/webapp/security_headers.py` adds

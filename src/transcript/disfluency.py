@@ -6,7 +6,7 @@ The ASR this app talks to is a *verbatim* recogniser — ``parakeet-tdt``
 them too. Measured over the archive at the time of writing that is ~23
 filler words per 1000, of which ``uh`` and ``um`` are 96%.
 
-Nothing downstream removed them: the LLM ``polish`` pass (``src/polish.py``)
+Nothing downstream removed them: the LLM ``polish`` pass (``src/transcript/polish.py``)
 that exists for exactly this is a manual button on the webapp and tk GUI,
 never reached by the tray hotkey or the ``/api/transcribe`` path — the two
 that feed the clipboard. This module is the deterministic, zero-latency
@@ -48,11 +48,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from .hot_reload_json import MtimeCachedJson
+from src.settings.hot_reload_json import MtimeCachedJson
 
 logger = logging.getLogger(__name__)
 
-_CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "disfluencies.json"
+_CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "disfluencies.json"
 
 # Unambiguous English fillers only — see the module docstring for what is
 # deliberately left out and why.

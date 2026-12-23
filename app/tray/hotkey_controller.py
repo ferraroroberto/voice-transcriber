@@ -23,7 +23,7 @@ from typing import Callable, Optional
 from pynput import keyboard
 
 from src import AppConfig
-from src.inject import parse_simple_hotkey
+from src.delivery.inject import parse_simple_hotkey
 
 logger = logging.getLogger(__name__)
 

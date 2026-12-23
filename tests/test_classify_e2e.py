@@ -50,7 +50,7 @@ def test_real_rules_route_representative_paths() -> None:
     # ...except the lock primitive the webapp manager imports -> full.
     assert tier("app/tray/single_instance.py") == "full"
     assert tier("app/cli/main.py") == "skip"
-    assert tier("src/app_config.py") == "skip"
+    assert tier("src/settings/app_config.py") == "skip"
     assert tier("tests/unit/core/test_app_config.py") == "skip"
     assert tier("tests/fixtures/whisper_cpp_releases.json") == "skip"
     assert tier("scripts/gen_token.py") == "skip"

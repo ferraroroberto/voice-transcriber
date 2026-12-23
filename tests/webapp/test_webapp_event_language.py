@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from app.webapp.routers import sessions as sessions_router
-from src import activity_log
+from src.history import activity_log
 
 
 def _write_wav(dst: Path) -> None:

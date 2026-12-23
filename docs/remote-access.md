@@ -9,7 +9,7 @@ webapp serves only the PC itself: the tk window and local probes work
 with zero config, while a LAN, tailnet or tunnel caller gets a 401 that
 says remote access is off until a token is configured, and the server
 logs a ❌ line at startup saying the same. The Cloudflare tunnel will not
-start at all while `auth_token` is empty (`src/tunnel.py`
+start at all while `auth_token` is empty (`src/web/tunnel.py`
 `publish_refusal_reason` refuses the spawn) — so the token is a
 **prerequisite for the persistent URL**, not an optional extra layer.
 Pair it with Cloudflare Access in front of your tunnel for a second
@@ -145,8 +145,8 @@ Just `tray.bat`. The tunnel is **off by default**: with
 ISO-8601 with a UTC offset, closes it at that moment) and stops it when the
 switch goes off. App Launcher's Settings > Security writes that file; the
 tray checks it every few seconds, so no restart is needed, and cloudflared
-logs to `webapp/cloudflared.log` (`src/tunnel_switch.py`), rotated at 1 MiB
-with three backups kept (`src/tunnel.py`). The saved
+logs to `webapp/cloudflared.log` (`src/web/tunnel_switch.py`), rotated at 1 MiB
+with three backups kept (`src/web/tunnel.py`). The saved
 `webapp/last_tunnel_url.txt` is deleted whenever the tunnel is off. While it is on, open
 `https://voice.your-domain.net` on the work PC / phone:
 Cloudflare Access prompts for Google sign-in the first time, drops

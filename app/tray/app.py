@@ -37,10 +37,10 @@ from src import (
     resolve_iso,
     transcription_unavailable_reason,
 )
-from src.gain import MAX_GAIN_BOOST_DB, MIN_GAIN_BOOST_DB
-from src.recording_pipeline import finalize_transcript, handle_take
-from src.task_os import TaskOsError, send_to_task_os, text_external_id
-from src.webapp_config import load_webapp_config, update_webapp_config
+from src.audio.gain import MAX_GAIN_BOOST_DB, MIN_GAIN_BOOST_DB
+from src.audio.recording_pipeline import finalize_transcript, handle_take
+from src.delivery.task_os import TaskOsError, send_to_task_os, text_external_id
+from src.settings.webapp_config import load_webapp_config, update_webapp_config
 from src.whisper_server import OWNERSHIP_OURS, WhisperServerManager
 
 from .polish_panel import PolishPanel

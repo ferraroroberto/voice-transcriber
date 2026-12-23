@@ -22,12 +22,12 @@ from typing import Optional, Union
 
 import pyperclip
 
-from .app_config import AppConfig
-from .gain import apply_gain_db
-from .recorder import Recording
-from .silence import DEFAULT_SILENCE_DBFS, is_silent_samples
-from .transcription_client import TranscriptionClient, TranscriptionError
-from .webapp_config import WebappConfig
+from src.audio.gain import apply_gain_db
+from src.audio.recorder import Recording
+from src.audio.silence import DEFAULT_SILENCE_DBFS, is_silent_samples
+from src.hub.transcription_client import TranscriptionClient, TranscriptionError
+from src.settings.app_config import AppConfig
+from src.settings.webapp_config import WebappConfig
 
 logger = logging.getLogger(__name__)
 

@@ -16,7 +16,7 @@ from tkinter import ttk
 from typing import Callable, Optional
 
 from src import AudioRecorder, RecordingError
-from src.recorder import Recording
+from src.audio.recorder import Recording
 
 logger = logging.getLogger(__name__)
 

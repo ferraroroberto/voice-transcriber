@@ -14,7 +14,7 @@ from typing import Any, List, Optional
 import psutil
 import pytest
 
-from src import diagnostics
+from src.runtime import diagnostics
 
 PORT = 8090
 

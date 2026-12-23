@@ -1,4 +1,4 @@
-"""Unit tests for `src/snippets.py` — keyword expansion."""
+"""Unit tests for `src/transcript/snippets.py` — keyword expansion."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 # Local imports
-import src.snippets as snippets
+import src.transcript.snippets as snippets
 
 
 @pytest.fixture(autouse=True)

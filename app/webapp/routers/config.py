@@ -19,16 +19,16 @@ from app.webapp.routers._helpers import (
     current_webapp_config,
     maybe_json,
 )
-from src.app_config import resolve_iso
-from src.ffmpeg_tool import FFMPEG_INSTALL_COMMAND, find_ffmpeg
-from src.polish_prompts import load_polish_prompts
-from src.probe_cache import ProbeCache
-from src.webapp_config import (
+from src.audio.ffmpeg_tool import FFMPEG_INSTALL_COMMAND, find_ffmpeg
+from src.runtime.probe_cache import ProbeCache
+from src.settings.app_config import resolve_iso
+from src.settings.webapp_config import (
     WebappConfig,
     config_to_client_dict,
     rolling_interval_for,
     update_webapp_config,
 )
+from src.transcript.polish_prompts import load_polish_prompts
 
 router = APIRouter()
 

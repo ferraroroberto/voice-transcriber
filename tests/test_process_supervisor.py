@@ -1,4 +1,4 @@
-"""Unit tests for `src/process_supervisor.py`.
+"""Unit tests for `src/runtime/process_supervisor.py`.
 
 Extracted from `src/whisper_server/manager.py` and `app/webapp/manager.py`
 (voice-transcriber#160) so the adopt-or-spawn primitives — the TCP probe,
@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from src.no_window import NO_WINDOW
-from src.process_supervisor import (
+from src.runtime.process_supervisor import (
     OWNERSHIP_EXTERNAL,
     OWNERSHIP_NONE,
     OWNERSHIP_OURS,

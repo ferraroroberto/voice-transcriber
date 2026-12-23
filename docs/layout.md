@@ -9,45 +9,53 @@ voice-transcriber/
 ├── requirements.txt
 ├── .gitignore
 ├── src/                           # ── LOGIC layer (no UI imports) ──
-│   ├── app_config.py              # AppConfig loader
-│   ├── recorder.py                # sounddevice capture
-│   ├── transcription_client.py    # HTTP → whisper server
-│   ├── diagnostics.py             # log ring + port-owner introspection
-│   ├── polish.py                  # local-llm-hub client (system-prompt-driven polish)
-│   ├── hub_client_id.py           # the X-Client-Id header every hub request carries, one id per feature
-│   ├── hub_asr.py                 # setup's question to the hub: does it serve speech recognition on this PC
-│   ├── asr_choice.py              # the recorded answer (config/asr_choice.json); stdlib-only, also the checklist probe
-│   ├── asset_check.py             # refuses a missing, empty or corrupt download before the fetch scripts open it
-│   ├── polish_prompts.py          # loader for the polish-style library
-│   ├── archive.py                 # dated session folders + audio/text retention cleanup
-│   ├── activity_log.py            # SQLite events log, 365-day retention
-│   ├── analytics.py               # today's take count / wpm / time-saved
-│   ├── stream_tickets.py          # single-use, short-lived tickets that open the session event stream (EventSource sends no header)
 │   ├── installer.py               # vendored: the clone-and-setup installer setup.bat runs (stdlib only; docs/install.md)
 │   ├── installer_migrate.py       # vendored: setup.bat -MigrateFrom (copy, install, start, verify)
 │   ├── installer_declaration.py   # vendored: reads [install.endpoint] and [install.migrate] from .fleet.toml
 │   ├── installer_inplace.py       # vendored: setup.bat -Replace / -InPlace (stop, rename to a backup, swap in a fresh clone, migrate)
 │   ├── ports_scan.py              # vendored: who listens on a TCP port; a failed or partial scan is unknown, never free
-│   ├── webapp_config.py           # typed loader for config/webapp_config.json
-│   ├── vocabulary.py              # per-language vocab prompts + hot-reload
-│   ├── snippets.py                # word-boundary keyword expansion + hot-reload
-│   ├── silence.py                 # RMS dBFS gate
-│   ├── gain.py                    # quiet-env gain boost — post-silence-gate
-│   ├── speaker_label.py           # strip fabricated leading speaker labels
-│   ├── disfluency.py              # strip spoken filler words (uh/um) + hot-reload
-│   ├── static_versioning.py       # content-hash asset URLs (JS: whole import graph)
-│   ├── recording_pipeline.py      # silence-gate -> gain-boost -> transcribe
-│   ├── hot_reload_json.py         # shared mtime-cached JSON loader
-│   ├── inject.py                  # clipboard + caret paste
-│   ├── mic_glyph.py               # runtime state-tinted tray renderer
-│   ├── tunnel.py                  # cloudflared spawn/persist/stop, rotated tunnel log
-│   ├── tunnel_switch.py           # whether the tunnel is switched on (webapp/tunnel_switch.json)
-│   ├── ffmpeg_tool.py             # finds ffmpeg (PATH, vendor/, winget folders); the one install command; the installer's probe
-│   ├── probe_cache.py             # background-refreshed cache for slow reachability probes (/api/status)
-│   ├── process_supervisor.py      # shared adopt-or-spawn primitives: ownership ladder, spawn recipe, stop, readiness (whisper + webapp managers)
-│   └── whisper_server/
-│       ├── manager.py             # spawn / kill / health / PID / describe
-│       └── identity.py            # what holds the ASR port: speech recognition, something else, or unconfirmed
+│   ├── whisper_server/
+│   │   ├── manager.py             # spawn / kill / health / PID / describe
+│   │   └── identity.py            # what holds the ASR port: speech recognition, something else, or unconfirmed
+│   ├── audio/
+│   │   ├── recorder.py                # sounddevice capture
+│   │   ├── gain.py                    # quiet-env gain boost — post-silence-gate
+│   │   ├── silence.py                 # RMS dBFS gate
+│   │   ├── ffmpeg_tool.py             # finds ffmpeg (PATH, vendor/, winget folders); the one install command; the installer's probe
+│   │   ├── recording_pipeline.py      # silence-gate -> gain-boost -> transcribe
+│   │   └── mic_glyph.py               # runtime state-tinted tray renderer
+│   ├── transcript/
+│   │   ├── disfluency.py              # strip spoken filler words (uh/um) + hot-reload
+│   │   ├── speaker_label.py           # strip fabricated leading speaker labels
+│   │   ├── snippets.py                # word-boundary keyword expansion + hot-reload
+│   │   ├── vocabulary.py              # per-language vocab prompts + hot-reload
+│   │   ├── polish.py                  # local-llm-hub client (system-prompt-driven polish)
+│   │   └── polish_prompts.py          # loader for the polish-style library
+│   ├── hub/
+│   │   ├── hub_asr.py                 # setup's question to the hub: does it serve speech recognition on this PC
+│   │   ├── hub_client_id.py           # the X-Client-Id header every hub request carries, one id per feature
+│   │   ├── asr_choice.py              # the recorded answer (config/asr_choice.json); stdlib-only, also the checklist probe
+│   │   └── transcription_client.py    # HTTP → whisper server
+│   ├── history/
+│   │   ├── archive.py                 # dated session folders + audio/text retention cleanup
+│   │   ├── activity_log.py            # SQLite events log, 365-day retention
+│   │   └── analytics.py               # today's take count / wpm / time-saved
+│   ├── settings/
+│   │   ├── app_config.py              # AppConfig loader
+│   │   ├── webapp_config.py           # typed loader for config/webapp_config.json
+│   │   └── hot_reload_json.py         # shared mtime-cached JSON loader
+│   ├── runtime/
+│   │   ├── process_supervisor.py      # shared adopt-or-spawn primitives: ownership ladder, spawn recipe, stop, readiness (whisper + webapp managers)
+│   │   ├── probe_cache.py             # background-refreshed cache for slow reachability probes (/api/status)
+│   │   ├── diagnostics.py             # log ring + port-owner introspection
+│   │   └── asset_check.py             # refuses a missing, empty or corrupt download before the fetch scripts open it
+│   ├── web/
+│   │   ├── static_versioning.py       # content-hash asset URLs (JS: whole import graph)
+│   │   ├── stream_tickets.py          # single-use, short-lived tickets that open the session event stream (EventSource sends no header)
+│   │   ├── tunnel.py                  # cloudflared spawn/persist/stop, rotated tunnel log
+│   │   └── tunnel_switch.py           # whether the tunnel is switched on (webapp/tunnel_switch.json)
+│   └── delivery/
+│       └── inject.py                  # clipboard + caret paste
 ├── app/                           # ── UI surfaces ──
 │   ├── cli/
 │   │   ├── main.py                # argparse dispatcher
@@ -68,7 +76,7 @@ voice-transcriber/
 │       ├── manager.py             # adopt-or-spawn for uvicorn (used by tray)
 │       ├── middleware.py          # bearer-token auth, loopback bypass, event-stream ticket redeem
 │       ├── security_headers.py    # X-Frame-Options, nosniff and Referrer-Policy on every reply
-│       ├── audio.py               # ffmpeg webm->wav transcode (PCM WAV copied as-is); locating it is src/ffmpeg_tool.py
+│       ├── audio.py               # ffmpeg webm->wav transcode (PCM WAV copied as-is); locating it is src/audio/ffmpeg_tool.py
 │       ├── partial_worker.py      # rolling ~2s partial transcription
 │       ├── event_loop.py          # selector event-loop shim (Windows :8443 wedge fix)
 │       ├── routers/               # sessions · auth · config · misc · activity · analytics · data_structure

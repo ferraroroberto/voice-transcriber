@@ -1,4 +1,4 @@
-"""Unit tests for `src/polish.py` — the local-llm-hub client."""
+"""Unit tests for `src/transcript/polish.py` — the local-llm-hub client."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pytest
 import requests
 
 # Local imports
-from src.polish import (
+from src.transcript.polish import (
     POLISH_SYSTEM_PROMPT,
     PolishClient,
     PolishError,

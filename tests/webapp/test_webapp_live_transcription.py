@@ -15,8 +15,11 @@ from pathlib import Path
 import pytest
 
 from app.webapp.routers import sessions as sessions_router
-from src import webapp_config as webapp_config_mod
-from src.webapp_config import DEFAULT_PARTIAL_INTERVAL_SECONDS, rolling_interval_for
+from src.settings import webapp_config as webapp_config_mod
+from src.settings.webapp_config import (
+    DEFAULT_PARTIAL_INTERVAL_SECONDS,
+    rolling_interval_for,
+)
 
 FINAL = "whole-file transcript"
 

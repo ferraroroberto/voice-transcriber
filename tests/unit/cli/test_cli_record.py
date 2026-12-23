@@ -13,8 +13,8 @@ import pytest
 
 from app.cli.commands.record import RecordCommand
 from src import AppConfig
-from src.recorder import Recording
-from src.webapp_config import WebappConfig
+from src.audio.recorder import Recording
+from src.settings.webapp_config import WebappConfig
 from src.whisper_server import OWNERSHIP_NONE, ServerStatus
 
 

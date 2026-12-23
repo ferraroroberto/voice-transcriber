@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from src import tunnel_switch
+from src.web import tunnel_switch
 
 NOW = datetime(2026, 12, 17, 20, 0, tzinfo=timezone.utc)
 

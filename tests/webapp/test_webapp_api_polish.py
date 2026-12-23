@@ -6,7 +6,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 # Local imports
-from src.polish import PolishError, PolishResult
+from src.transcript.polish import PolishError, PolishResult
 
 
 def _make_polish_result(text: str = "clean") -> PolishResult:

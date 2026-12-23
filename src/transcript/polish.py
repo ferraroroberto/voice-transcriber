@@ -28,9 +28,9 @@ from typing import Optional
 # Third-party imports
 import requests
 
-from . import hub_endpoint
-from .hub_client_id import FEATURE_HUB_PROBE, FEATURE_POLISH, client_id_headers
-from .polish_prompts import FILLER_WORDS_SYSTEM_PROMPT
+from src import hub_endpoint
+from src.hub.hub_client_id import FEATURE_HUB_PROBE, FEATURE_POLISH, client_id_headers
+from src.transcript.polish_prompts import FILLER_WORDS_SYSTEM_PROMPT
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ _OPEN_THINK_RE = re.compile(r"<think\b[^>]*>", re.IGNORECASE)
 
 
 # The default polish prompt is the filler-word cleanup system prompt,
-# owned by src.polish_prompts (single source of truth). Re-exported under
+# owned by src.transcript.polish_prompts (single source of truth). Re-exported under
 # this name for callers (and tests) that reference the polish module's
 # default directly.
 POLISH_SYSTEM_PROMPT = FILLER_WORDS_SYSTEM_PROMPT
@@ -142,7 +142,7 @@ class PolishClient:
 
         ``system`` overrides the built-in filler-word prompt; pass the
         ``system`` field of any entry from
-        :mod:`src.polish_prompts` to apply a different polish style.
+        :mod:`src.transcript.polish_prompts` to apply a different polish style.
         """
         if not text.strip():
             raise PolishError("nothing to polish (empty text)")

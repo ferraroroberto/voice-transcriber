@@ -10,8 +10,8 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from .asr_choice import FILE_NAME as ASR_CHOICE_FILE
-from .asr_choice import load_asr_choice
+from src.hub.asr_choice import FILE_NAME as ASR_CHOICE_FILE
+from src.hub.asr_choice import load_asr_choice
 
 logger = logging.getLogger(__name__)
 
@@ -217,7 +217,7 @@ def load_app_config(path: Optional[Path] = None) -> AppConfig:
     ``asr_hub_url`` comes from the ``asr_choice.json`` beside it.
     """
     if path is None:
-        path = Path(__file__).resolve().parent.parent / "config" / "config.json"
+        path = Path(__file__).resolve().parents[2] / "config" / "config.json"
     else:
         path = Path(path).resolve()
 

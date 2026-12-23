@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import pytest
 
-from src import recording_pipeline
-from src.recording_pipeline import SilentTake, finalize_transcript, handle_take
-from src.transcription_client import TranscriptionError
+from src.audio import recording_pipeline
+from src.audio.recording_pipeline import SilentTake, finalize_transcript, handle_take
+from src.hub.transcription_client import TranscriptionError
 
 
 @pytest.fixture(autouse=True)

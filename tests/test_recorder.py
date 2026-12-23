@@ -1,4 +1,4 @@
-"""Tests for `src/recorder.py`'s PortAudio device hot-plug recovery.
+"""Tests for `src/audio/recorder.py`'s PortAudio device hot-plug recovery.
 
 Reproduces the USB-hub disconnect/reconnect bug (issue: mic dies when the
 monitor it rides is unplugged, F8 stops working until a full tray restart)
@@ -17,8 +17,8 @@ import numpy as np
 import pytest
 
 # Local imports
-from src import recorder as recorder_module
-from src.recorder import AudioRecorder, RecordingError
+from src.audio import recorder as recorder_module
+from src.audio.recorder import AudioRecorder, RecordingError
 
 MIC_INFO = {"name": "USB Mic (on hub)", "max_input_channels": 1}
 

@@ -21,9 +21,9 @@ from typing import Callable, Optional
 import pyperclip
 
 from src import AppConfig
-from src.polish import PolishClient, PolishError
-from src.polish_prompts import PolishPrompt, get_prompt, load_polish_prompts
-from src.webapp_config import WebappConfig, update_webapp_config
+from src.settings.webapp_config import WebappConfig, update_webapp_config
+from src.transcript.polish import PolishClient, PolishError
+from src.transcript.polish_prompts import PolishPrompt, get_prompt, load_polish_prompts
 
 logger = logging.getLogger(__name__)
 

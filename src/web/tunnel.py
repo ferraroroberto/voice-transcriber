@@ -8,7 +8,7 @@ run`` process and the same ``webapp/last_tunnel_url.txt`` persistence
 (with ``?token=…`` appended when an ``auth_token`` is configured) — this
 module is the one place that lives so a fix lands once instead of twice.
 Teardown of the spawned process goes through
-``src.process_supervisor.stop_popen``, the single owner of the
+``src.runtime.process_supervisor.stop_popen``, the single owner of the
 CTRL_BREAK/terminate/kill ladder.
 """
 
@@ -26,7 +26,7 @@ import yaml
 
 from src import runtime_files
 from src.no_window import NO_WINDOW
-from src.webapp_config import append_auth_token, load_webapp_config
+from src.settings.webapp_config import append_auth_token, load_webapp_config
 
 logger = logging.getLogger(__name__)
 

@@ -1,4 +1,4 @@
-"""Unit tests for `src/vocabulary.py` — language-keyed whisper prompts."""
+"""Unit tests for `src/transcript/vocabulary.py` — language-keyed whisper prompts."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 # Local imports
-import src.vocabulary as vocab
+import src.transcript.vocabulary as vocab
 
 
 @pytest.fixture(autouse=True)

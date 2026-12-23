@@ -15,8 +15,8 @@ from src import (
     TranscriptionError,
     build_transcription_client,
 )
-from src.recording_pipeline import TakeResult, handle_take
-from src.webapp_config import load_webapp_config
+from src.audio.recording_pipeline import TakeResult, handle_take
+from src.settings.webapp_config import load_webapp_config
 
 from .base import BaseCommand, language_type
 

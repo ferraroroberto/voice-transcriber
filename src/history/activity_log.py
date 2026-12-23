@@ -1,7 +1,7 @@
 """Persistent activity log (SQLite) — durable events, independent of the archive.
 
 ``archive/`` session folders (and their ``meta.json``) are pruned after the
-configured retention window (default 30 days — see :mod:`src.archive`), so
+configured retention window (default 30 days — see :mod:`src.history.archive`), so
 they are the wrong place to keep a durable trail of what the app did. This
 module is that trail: a single WAL-mode SQLite file in the fleet runtime-data
 root (``<root>/voice-transcriber/activity.sqlite3`` — see
@@ -17,7 +17,7 @@ Retention is independent of, and much longer than, the archive's: events are
 tiny (no audio, no full transcript text) and human-meaningful, so they are
 kept for a full year by default and pruned separately on webapp boot.
 
-    from src.activity_log import record_event
+    from src.history.activity_log import record_event
     record_event("transcribed", session_id=sid, source="webapp",
                  duration_seconds=12.3, word_count=42)
 

@@ -20,7 +20,7 @@ import psutil
 import pytest
 
 from src.no_window import NO_WINDOW
-from src.process_supervisor import OWNERSHIP_NONE
+from src.runtime.process_supervisor import OWNERSHIP_NONE
 from src.whisper_server import LISTENER_UNCONFIRMED
 from src.whisper_server.manager import ServerConfig, WhisperServerManager
 

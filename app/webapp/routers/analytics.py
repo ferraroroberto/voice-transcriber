@@ -2,7 +2,7 @@
 
 A single aggregate endpoint backing the compact analytics line in the
 webapp's History card: today's take count, words/min, and estimated time
-saved vs. typing. See :mod:`src.analytics` for the computation, which reads
+saved vs. typing. See :mod:`src.history.analytics` for the computation, which reads
 from the persistent activity log rather than the archive.
 """
 
@@ -14,7 +14,7 @@ from typing import Any, Dict
 
 from fastapi import APIRouter
 
-from src.analytics import compute_usage_summary
+from src.history.analytics import compute_usage_summary
 
 logger = logging.getLogger(__name__)
 

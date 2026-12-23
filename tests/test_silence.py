@@ -1,4 +1,4 @@
-"""Unit tests for `src/silence.py` — RMS dBFS gate before whisper."""
+"""Unit tests for `src/audio/silence.py` — RMS dBFS gate before whisper."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 # Local imports
-from src.silence import (
+from src.audio.silence import (
     DEFAULT_SILENCE_DBFS,
     SILENT_FLOOR_DBFS,
     is_silent,

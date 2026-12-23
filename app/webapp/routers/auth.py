@@ -29,7 +29,7 @@ from src import password
 from src.login_alert import build_login_alert
 from src.login_lockout import LockoutAlert, LoginLockout, retry_after_header
 from src.notify import Notifier, TelegramConfig, build_notifier
-from src.webapp_config import WebappConfig
+from src.settings.webapp_config import WebappConfig
 
 logger = logging.getLogger(__name__)
 

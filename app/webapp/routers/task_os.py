@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from app.webapp.route_pools import SERVICE_CALLS, run_on
 from app.webapp.routers._helpers import current_webapp_config
-from src.task_os import TaskOsError, send_to_task_os, session_external_id
+from src.delivery.task_os import TaskOsError, send_to_task_os, session_external_id
 
 router = APIRouter()
 
@@ -25,7 +25,7 @@ async def send_take_to_task_os(session_id: str, request: Request) -> Dict[str, A
     """Make an Inbox task in task-os from the take's polished text (else its transcript).
 
     409 while the setting is off, 404 for an unknown take; task-os failures
-    keep their own status (see :func:`src.task_os.send_to_task_os`).
+    keep their own status (see :func:`src.delivery.task_os.send_to_task_os`).
     """
     cfg = current_webapp_config(request.app)
     if not cfg.task_os_enabled:

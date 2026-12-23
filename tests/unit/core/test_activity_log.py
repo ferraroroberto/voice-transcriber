@@ -1,4 +1,4 @@
-"""Unit tests for `src/activity_log.py` — persistent SQLite events log."""
+"""Unit tests for `src/history/activity_log.py` — persistent SQLite events log."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 # Local imports
-from src.activity_log import (
+from src.history.activity_log import (
     count_events,
     init_db,
     prune_older_than,

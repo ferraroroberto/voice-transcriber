@@ -35,7 +35,7 @@ ffmpeg converts the browser's recordings. The F8 hotkey works without it.
 winget install --id Gyan.FFmpeg --exact --source winget
 ```
 
-- **Check:** `.\.venv\Scripts\python.exe -P src\ffmpeg_tool.py; $LASTEXITCODE` prints `0`.
+- **Check:** `.\.venv\Scripts\python.exe -P src\audio\ffmpeg_tool.py; $LASTEXITCODE` prints `0`.
 - **If it fails:** a "failed to update the source" warning before the install is harmless. If the check still prints `1`, open a new terminal and run it again, then read the install output.
 
 ## 4. Check the configuration

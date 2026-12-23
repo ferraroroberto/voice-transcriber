@@ -15,7 +15,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from src.secret_compare import secrets_equal
+from src.web.secret_compare import secrets_equal
 
 # Loopback addresses bypass the bearer-token gate so the tk window and
 # local probes keep working without carrying the token. Tailscale and
@@ -123,7 +123,7 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
       <token>` header. The token is never read from the query string: the
       session event stream, which `EventSource` opens without headers,
       presents a single-use ticket instead
-      (`POST /api/sessions/{id}/events-ticket`, `src/stream_tickets.py`).
+      (`POST /api/sessions/{id}/events-ticket`, `src/web/stream_tickets.py`).
     """
 
     def __init__(self, app, get_token):

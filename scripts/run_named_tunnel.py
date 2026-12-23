@@ -47,8 +47,8 @@ from _no_window import no_window_kwargs  # noqa: E402
 from _utf8 import reconfigure_utf8_streams  # noqa: E402
 
 from app.webapp.manager import build_webapp_command, cert_paths  # noqa: E402
-from src.process_supervisor import stop_popen  # noqa: E402
-from src.tunnel import (  # noqa: E402
+from src.runtime.process_supervisor import stop_popen  # noqa: E402
+from src.web.tunnel import (  # noqa: E402
     CloudflaredNotFoundError,
     configured_auth_token,
     persist_tunnel_url,
@@ -132,7 +132,7 @@ def main() -> int:
         )
         return 1
 
-    # Same gate the tray applies before its own spawn (src/tunnel.py): checked
+    # Same gate the tray applies before its own spawn (src/web/tunnel.py): checked
     # before uvicorn too, so a refused run leaves nothing behind to tear down.
     refusal = publish_refusal_reason(configured_auth_token())
     if refusal is not None:

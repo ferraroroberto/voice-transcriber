@@ -22,8 +22,7 @@ import pytest
 import requests
 
 from src import installer
-from src.app_config import load_app_config
-from src.asr_choice import (
+from src.hub.asr_choice import (
     CHOICE_HUB,
     CHOICE_OWN,
     CHOICE_UNKNOWN,
@@ -31,9 +30,10 @@ from src.asr_choice import (
     AsrChoice,
     load_asr_choice,
 )
-from src.hub_asr import record_asr_choice
+from src.hub.hub_asr import record_asr_choice
+from src.hub.transcription_client import transcribe_hub
 from src.no_window import NO_WINDOW
-from src.transcription_client import transcribe_hub
+from src.settings.app_config import load_app_config
 from src.whisper_server import HUB_ASR_ELSEWHERE, HUB_ASR_WAITING, WhisperServerManager
 from src.whisper_server import manager as manager_module
 
@@ -285,9 +285,9 @@ def test_the_hub_choice_sends_transcription_to_that_hub(tmp_path):
 )
 def test_the_declared_checklist_item_reports_the_recorded_choice(tmp_path, choice, expected):
     """The declared command runs as a file, with no package imports, in a throwaway clone."""
-    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "hub").mkdir(parents=True)
     (tmp_path / "config").mkdir()
-    shutil.copy(REPO_ROOT / "src" / "asr_choice.py", tmp_path / "src" / "asr_choice.py")
+    shutil.copy(REPO_ROOT / "src" / "hub" / "asr_choice.py", tmp_path / "src" / "hub" / "asr_choice.py")
     if choice is not None:
         (tmp_path / "config" / FILE_NAME).write_text(
             json.dumps({"choice": choice, "hub_url": LITE, "reason": "r"}), encoding="utf-8"

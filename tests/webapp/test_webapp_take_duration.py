@@ -14,7 +14,7 @@ import pytest
 
 from app.webapp import audio
 from app.webapp.routers import sessions as sessions_router
-from src import activity_log
+from src.history import activity_log
 
 WAV_SECONDS = 2.0
 SAMPLE_RATE = 16000

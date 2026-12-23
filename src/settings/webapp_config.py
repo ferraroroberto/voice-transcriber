@@ -16,18 +16,18 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlencode, urlparse, urlunparse
 
-from . import runtime_files
-from .gain import DEFAULT_GAIN_BOOST_DB
-from .polish_prompts import DEFAULT_PROMPT_ID as DEFAULT_POLISH_PROMPT_ID
-from .silence import DEFAULT_SILENCE_DBFS as DEFAULT_SILENCE_DBFS_THRESHOLD
+from src import runtime_files
+from src.audio.gain import DEFAULT_GAIN_BOOST_DB
+from src.audio.silence import DEFAULT_SILENCE_DBFS as DEFAULT_SILENCE_DBFS_THRESHOLD
+from src.transcript.polish_prompts import DEFAULT_PROMPT_ID as DEFAULT_POLISH_PROMPT_ID
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_CONFIG_PATH = (
-    Path(__file__).resolve().parent.parent / "config" / "webapp_config.json"
+    Path(__file__).resolve().parents[2] / "config" / "webapp_config.json"
 )
 SAMPLE_CONFIG_PATH = (
-    Path(__file__).resolve().parent.parent / "config" / "webapp_config.sample.json"
+    Path(__file__).resolve().parents[2] / "config" / "webapp_config.sample.json"
 )
 
 # Polish-model defaults come from the committed sample config, not from
@@ -45,7 +45,7 @@ DEFAULT_RETENTION_DAYS = 30
 # long enough for look-back reports and glossary mining.
 DEFAULT_TRANSCRIPT_RETENTION_DAYS = 365
 # Quiet-environment gain boost — amplifies captured audio before whisper,
-# orthogonal to the silence gate above (see src/gain.py). Off by default;
+# orthogonal to the silence gate above (see src/audio/gain.py). Off by default;
 # mirrors the vad_auto_stop_enabled + auto_stop_silence_ms enable/value pair.
 DEFAULT_GAIN_BOOST_ENABLED = False
 # Pillar 1 (rolling transcription): how often to re-run whisper on the
@@ -60,7 +60,7 @@ DEFAULT_PARTIAL_INTERVAL_SECONDS = 2.0
 DEFAULT_VAD_AUTO_STOP_ENABLED = False
 DEFAULT_AUTO_STOP_SILENCE_MS = 1500
 # task-os on this PC serves HTTPS on :8448 and treats a loopback caller as its
-# owner, so the default needs no token (see src/task_os.py).
+# owner, so the default needs no token (see src/delivery/task_os.py).
 DEFAULT_TASK_OS_URL = "https://127.0.0.1:8448"
 
 
@@ -93,7 +93,7 @@ class WebappConfig:
         default_factory=lambda: _sample_polish_defaults()[1]
     )
     polish_prompt_default: str = DEFAULT_POLISH_PROMPT_ID
-    # Empty = not set: src/polish.py then looks for a hub on this PC.
+    # Empty = not set: src/transcript/polish.py then looks for a hub on this PC.
     llm_hub_url: str = ""
     # Audio window; text lives for ``transcript_retention_days`` (never
     # shorter than this one, see ``text_retention_days``).
@@ -120,7 +120,7 @@ class WebappConfig:
     # transcription step entirely so whisper can't hallucinate on silence.
     silence_dbfs_threshold: float = DEFAULT_SILENCE_DBFS_THRESHOLD
     # Quiet-environment gain boost — applied to audio after the silence
-    # gate passes, before it reaches whisper. See src/gain.py.
+    # gate passes, before it reaches whisper. See src/audio/gain.py.
     gain_boost_enabled: bool = DEFAULT_GAIN_BOOST_ENABLED
     gain_boost_db: float = DEFAULT_GAIN_BOOST_DB
     # Latency-collapse knobs — see DEFAULT_* constants above for the

@@ -40,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _no_window import no_window_kwargs  # noqa: E402
 
 from src import runtime_files  # noqa: E402  (_no_window put the repo root on sys.path)
-from src.asset_check import download_problem  # noqa: E402
+from src.runtime.asset_check import download_problem  # noqa: E402
 from src.safe_outbound import fetch  # noqa: E402
 
 log = logging.getLogger(__name__)

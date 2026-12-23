@@ -13,12 +13,12 @@ from unittest.mock import MagicMock
 import pytest
 import requests
 
-from src import transcription_client as tx
-from src.app_config import load_app_config
-from src.asr_choice import CHOICE_OWN, CHOICE_UNKNOWN
-from src.hub_asr import ask_hub
-from src.polish import PolishClient, PolishError
-from src.webapp_config import SAMPLE_CONFIG_PATH, load_webapp_config
+from src.hub import transcription_client as tx
+from src.hub.asr_choice import CHOICE_OWN, CHOICE_UNKNOWN
+from src.hub.hub_asr import ask_hub
+from src.settings.app_config import load_app_config
+from src.settings.webapp_config import SAMPLE_CONFIG_PATH, load_webapp_config
+from src.transcript.polish import PolishClient, PolishError
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MACHINE = "http://127.0.0.1:8130"

@@ -31,13 +31,14 @@ if importlib.util.find_spec("fleet_helpers") is not None:
 
     __path__.append(fleet_helpers.MODULES)
 
-from .app_config import (
-    WHISPER_LANGUAGES,
-    AppConfig,
-    load_app_config,
-    resolve_iso,
+from src.audio.recorder import AudioRecorder, RecordingError
+from src.hub.transcription_client import (
+    TranscriptionClient,
+    TranscriptionError,
+    build_transcription_client,
+    transcription_unavailable_reason,
 )
-from .diagnostics import (
+from src.runtime.diagnostics import (
     BACKEND_CPU,
     BACKEND_CUDA,
     BACKEND_CUDA_BUILD,
@@ -48,12 +49,11 @@ from .diagnostics import (
     infer_backend,
     port_owner,
 )
-from .recorder import AudioRecorder, RecordingError
-from .transcription_client import (
-    TranscriptionClient,
-    TranscriptionError,
-    build_transcription_client,
-    transcription_unavailable_reason,
+from src.settings.app_config import (
+    WHISPER_LANGUAGES,
+    AppConfig,
+    load_app_config,
+    resolve_iso,
 )
 
 __all__ = [

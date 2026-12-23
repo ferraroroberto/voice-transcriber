@@ -1,4 +1,4 @@
-"""Unit tests for `src/webapp_config.py`.
+"""Unit tests for `src/settings/webapp_config.py`.
 
 The module just got refactored so polish-model defaults live in the
 committed sample JSON, not in Python literals. These tests pin that
@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 # Local imports
-from src.webapp_config import (
+from src.settings.webapp_config import (
     DEFAULT_GAIN_BOOST_DB,
     DEFAULT_GAIN_BOOST_ENABLED,
     DEFAULT_POLISH_PROMPT_ID,
@@ -65,12 +65,12 @@ class TestNoModelLiteralsInPython:
         ]
 
     def test_python_module_does_not_hardcode_model_names(self):
-        """Grep src/webapp_config.py for the known alias strings — none
+        """Grep src/settings/webapp_config.py for the known alias strings — none
         should appear. This guards against regressions where someone
         re-adds a `DEFAULT_POLISH_MODEL = "gemini_flash"` constant."""
         module_src = (
             Path(__file__).resolve().parents[2]
-            / "src" / "webapp_config.py"
+            / "src" / "settings" / "webapp_config.py"
         ).read_text(encoding="utf-8")
         forbidden = [
             '"claude_haiku"', '"claude_sonnet"', '"claude_opus"',
@@ -100,7 +100,7 @@ class TestSamplePolishDefaults:
         empty defaults rather than crashing — first-run on a botched
         checkout still boots, just with an empty dropdown."""
         bad = tmp_path / "does-not-exist.json"
-        monkeypatch.setattr("src.webapp_config.SAMPLE_CONFIG_PATH", bad)
+        monkeypatch.setattr("src.settings.webapp_config.SAMPLE_CONFIG_PATH", bad)
         assert _sample_polish_defaults() == ("", [])
 
     def test_returns_empty_when_sample_is_not_json(
@@ -108,7 +108,7 @@ class TestSamplePolishDefaults:
     ):
         corrupt = tmp_path / "bad.json"
         corrupt.write_text("{not valid json", encoding="utf-8")
-        monkeypatch.setattr("src.webapp_config.SAMPLE_CONFIG_PATH", corrupt)
+        monkeypatch.setattr("src.settings.webapp_config.SAMPLE_CONFIG_PATH", corrupt)
         assert _sample_polish_defaults() == ("", [])
 
 
@@ -285,7 +285,7 @@ class TestUpdateWebappConfig:
             polish_models_available=list(sample_polish_payload["polish_models_available"]),
         )
         save_webapp_config(seed, target)
-        monkeypatch.setattr("src.webapp_config.DEFAULT_CONFIG_PATH", target)
+        monkeypatch.setattr("src.settings.webapp_config.DEFAULT_CONFIG_PATH", target)
 
         patched = update_webapp_config(history_retention_days=14)
         assert patched.history_retention_days == 14
@@ -372,7 +372,7 @@ class TestAppendAuthToken:
 
 class TestReloadIfChanged:
     def test_unchanged_file_keeps_the_loaded_object(self, tmp_path):
-        from src.webapp_config import config_mtime, reload_if_changed
+        from src.settings.webapp_config import config_mtime, reload_if_changed
 
         path = tmp_path / "webapp_config.json"
         save_webapp_config(WebappConfig(), path)
@@ -385,7 +385,7 @@ class TestReloadIfChanged:
         import os
         from dataclasses import replace
 
-        from src.webapp_config import config_mtime, reload_if_changed
+        from src.settings.webapp_config import config_mtime, reload_if_changed
 
         path = tmp_path / "webapp_config.json"
         save_webapp_config(WebappConfig(), path)
@@ -398,7 +398,7 @@ class TestReloadIfChanged:
         assert mtime == seen + 5
 
     def test_invalid_rewrite_keeps_the_loaded_copy(self, tmp_path):
-        from src.webapp_config import reload_if_changed
+        from src.settings.webapp_config import reload_if_changed
 
         path = tmp_path / "webapp_config.json"
         path.write_text(json.dumps({"history_retention_days": 0}), encoding="utf-8")
@@ -411,7 +411,7 @@ class TestReloadIfChanged:
         assert again is loaded
 
     def test_webapp_serves_a_file_written_by_another_process(self, webapp_client):
-        from src import webapp_config as webapp_config_mod
+        from src.settings import webapp_config as webapp_config_mod
 
         client, _, _ = webapp_client
         assert client.get("/api/config").json()["gain_boost_db"] != 9.0

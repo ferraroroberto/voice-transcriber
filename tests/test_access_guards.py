@@ -1,6 +1,6 @@
 """Guards that run before the webapp is reachable from outside the box.
 
-``src.tunnel.publish_refusal_reason`` is consulted by both launchers before
+``src.web.tunnel.publish_refusal_reason`` is consulted by both launchers before
 cloudflared is spawned, so a publicly-reachable origin can't come up while the
 request gate is configured off. Cheap and easy to regress, because it never
 fires in the normal loopback flow.
@@ -16,7 +16,7 @@ from pathlib import Path
 # Third-party imports
 import pytest
 
-from src.tunnel import publish_refusal_reason
+from src.web.tunnel import publish_refusal_reason
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 

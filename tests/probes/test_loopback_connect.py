@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from src import process_supervisor
+from src.runtime import process_supervisor
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "scripts"
 

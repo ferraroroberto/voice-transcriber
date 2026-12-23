@@ -1,4 +1,4 @@
-"""Unit tests for `src/app_config.py` — top-level app config + language map."""
+"""Unit tests for `src/settings/app_config.py` — top-level app config + language map."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import json
 import pytest
 
 # Local imports
-from src.app_config import (
+from src.settings.app_config import (
     VALID_LOG_LEVELS,
     WHISPER_LANGUAGES,
     AppConfig,
@@ -109,7 +109,7 @@ class TestResolvePreferredMics:
         assert cfg.resolve_preferred_mics() == ["MicA"]
 
     def test_machine_map_used_when_no_explicit(self, monkeypatch):
-        monkeypatch.setattr("src.app_config._machine_name", lambda: "test-host")
+        monkeypatch.setattr("src.settings.app_config._machine_name", lambda: "test-host")
         cfg = AppConfig(
             preferred_mics=None,
             machine_specific_mics={"test-host": ["MicB"]},
@@ -117,17 +117,17 @@ class TestResolvePreferredMics:
         assert cfg.resolve_preferred_mics() == ["MicB"]
 
     def test_any_machine_entry_covers_a_computer_with_no_entry(self, monkeypatch):
-        monkeypatch.setattr("src.app_config._machine_name", lambda: "other")
+        monkeypatch.setattr("src.settings.app_config._machine_name", lambda: "other")
         cfg = AppConfig(machine_specific_mics={"test-host": ["MicB"], "*": ["MicC"]})
         assert cfg.resolve_preferred_mics() == ["MicC"]
 
     def test_own_entry_beats_any_machine_entry(self, monkeypatch):
-        monkeypatch.setattr("src.app_config._machine_name", lambda: "test-host")
+        monkeypatch.setattr("src.settings.app_config._machine_name", lambda: "test-host")
         cfg = AppConfig(machine_specific_mics={"*": ["MicC"], "test-host": ["MicB"]})
         assert cfg.resolve_preferred_mics() == ["MicB"]
 
     def test_empty_when_no_match(self, monkeypatch):
-        monkeypatch.setattr("src.app_config._machine_name", lambda: "other")
+        monkeypatch.setattr("src.settings.app_config._machine_name", lambda: "other")
         cfg = AppConfig(machine_specific_mics={"test-host": ["MicB"]})
         assert cfg.resolve_preferred_mics() == []
 

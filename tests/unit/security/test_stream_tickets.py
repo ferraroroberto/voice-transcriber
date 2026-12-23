@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from src.stream_tickets import TicketStore
+from src.web.stream_tickets import TicketStore
 
 
 class _Clock:

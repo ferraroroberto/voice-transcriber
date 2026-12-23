@@ -1,7 +1,7 @@
 """Webapp process manager — adopt-or-spawn for the HTTP/2 webapp.
 
 Same lifecycle as `src/whisper_server/manager.py`, both built on the
-shared `src/process_supervisor.py` (ownership ladder, spawn recipe, stop
+shared `src/runtime/process_supervisor.py` (ownership ladder, spawn recipe, stop
 ladder, readiness wait):
 
 - `status()` checks `GET /healthz` and a low-level TCP probe.
@@ -30,7 +30,7 @@ import requests
 
 from app.tray.single_instance import cross_process_lock
 from app.webapp.event_loop import LOOP_FACTORY
-from src.process_supervisor import (
+from src.runtime.process_supervisor import (
     OWNERSHIP_EXTERNAL,
     OWNERSHIP_NONE,
     OWNERSHIP_OURS,
@@ -51,7 +51,7 @@ class WebappRuntimeConfig:
     """Process-spawn knobs for the uvicorn webapp, read from
     config/config.json's `webapp` section.
 
-    Distinct from `src.webapp_config.WebappConfig`, which holds the
+    Distinct from `src.settings.webapp_config.WebappConfig`, which holds the
     user-authored, persisted settings (polish models, auth, retention).
     This is the authoritative source of the bind `host`/`port` the tray
     spawns uvicorn on; the `host`/`port` fields on the persisted config

@@ -21,9 +21,11 @@ from typing import Callable, Optional
 
 from app.webapp.manager import WebappManager
 from app.webapp.manager import load_config as load_webapp_runtime_config
-from src import AppConfig, tunnel_switch
-from src.process_supervisor import stop_popen
-from src.tunnel import (
+from src import AppConfig
+from src.runtime.process_supervisor import stop_popen
+from src.settings.webapp_config import load_webapp_config
+from src.web import tunnel_switch
+from src.web.tunnel import (
     CloudflaredNotFoundError,
     persist_tunnel_url,
     publish_refusal_reason,
@@ -31,7 +33,6 @@ from src.tunnel import (
     remove_tunnel_url_file,
     spawn_cloudflared,
 )
-from src.webapp_config import load_webapp_config
 from src.whisper_server import OWNERSHIP_OURS, WhisperServerManager
 
 logger = logging.getLogger(__name__)
@@ -70,7 +71,7 @@ class ServiceSupervisor:
         self._project_root = project_root
         self._cloudflared_proc: Optional[subprocess.Popen] = None
         # Cloudflare named tunnel — off unless webapp/tunnel_switch.json turns
-        # it on (src/tunnel_switch.py). Hostname is read from
+        # it on (src/web/tunnel_switch.py). Hostname is read from
         # webapp/cloudflared.yml; a missing config skips the tunnel entirely.
         self.tunnel_hostname: Optional[str] = read_tunnel_hostname(tunnel_config_path)
         self._tunnel_lock = threading.Lock()

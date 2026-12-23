@@ -7,7 +7,7 @@ from typing import List, Optional
 import pytest
 
 from app.tray import service_supervisor as svc_mod
-from src import tunnel_switch
+from src.web import tunnel_switch
 
 
 class _FakeProc:

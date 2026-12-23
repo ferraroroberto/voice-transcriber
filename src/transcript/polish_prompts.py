@@ -22,14 +22,14 @@ from typing import List, Optional
 logger = logging.getLogger(__name__)
 
 DEFAULT_PROMPTS_PATH = (
-    Path(__file__).resolve().parent.parent / "config" / "polish_prompts.json"
+    Path(__file__).resolve().parents[2] / "config" / "polish_prompts.json"
 )
 
 DEFAULT_PROMPT_ID = "filler-words"
 
 # Kept in code so a deleted / corrupt config/polish_prompts.json never
 # breaks polish — the loader falls back to this. Also the canonical
-# default prompt imported by src.polish (single source of truth).
+# default prompt imported by src.transcript.polish (single source of truth).
 FILLER_WORDS_SYSTEM_PROMPT = (
     "You are a transcript polisher. Your only job is to remove filler "
     "words (uh, um, like, you know, sort of, kind of), false starts, "

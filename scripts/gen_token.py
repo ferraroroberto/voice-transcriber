@@ -60,7 +60,7 @@ reconfigure_utf8_streams()
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.webapp_config import (  # noqa: E402  — sys.path tweak above
+from src.settings.webapp_config import (  # noqa: E402  — sys.path tweak above
     DEFAULT_CONFIG_PATH,
     load_webapp_config,
     save_webapp_config,

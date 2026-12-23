@@ -66,22 +66,27 @@ from app.webapp.routers._helpers import (
     current_webapp_config,
 )
 from app.webapp.security_headers import SecurityHeadersMiddleware
-from src import activity_log, build_transcription_client, load_app_config
-from src.archive import SessionArchive
+from src import build_transcription_client, load_app_config
+from src.audio.ffmpeg_tool import FFMPEG_INSTALL_COMMAND, find_ffmpeg
 from src.compression import StreamSafeGZipMiddleware
-from src.ffmpeg_tool import FFMPEG_INSTALL_COMMAND, find_ffmpeg
 from src.health_routes import health_router
+from src.history import activity_log
+from src.history.archive import SessionArchive
 from src.login_lockout import LoginLockout
-from src.polish import PolishClient
 from src.request_timing import RequestTimingMiddleware, default_executor
 from src.runtime_data import runtime_data_dir, runtime_db_path
 from src.schema_routes import SchemaDatabase
 from src.security_routes import security_router
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
-from src.static_versioning import BuildInfo
-from src.stream_tickets import TicketStore
+from src.settings.webapp_config import (
+    WebappConfig,
+    load_webapp_config,
+    text_retention_days,
+)
+from src.transcript.polish import PolishClient
 from src.usage_log import usage_router
-from src.webapp_config import WebappConfig, load_webapp_config, text_retention_days
+from src.web.static_versioning import BuildInfo
+from src.web.stream_tickets import TicketStore
 from src.whisper_server import WhisperServerManager
 
 logger = logging.getLogger(__name__)

@@ -22,7 +22,7 @@ The pre-ship gate also runs the ratchets below: vendored scripts, rules in `.fle
 - `[instruction_ratchet]`: `docs/ratchets/writing/instruction-ratchet.md`.
 - `[doc_refs_ratchet]`: `docs/ratchets/writing/doc-refs-ratchet.md`.
 - `[dead_code_ratchet]`: `docs/ratchets/code/dead-code-ratchet.md`.
-- `[conventions_ratchet]`: `docs/ratchets/code/conventions-ratchet.md`. Local: `must-use` holds a bare `requests` call to `src/pooled_http.py`, a hub request builds its client id with `src/hub_client_id.py`; `secret-compare` and `git-wrapper` are off because the repo has no such helper.
+- `[conventions_ratchet]`: `docs/ratchets/code/conventions-ratchet.md`. Local: `must-use` holds a bare `requests` call to `src/pooled_http.py`, a hub request builds its client id with `src/hub/hub_client_id.py`; `secret-compare` and `git-wrapper` are off because the repo has no such helper.
 - `[runtime_write_ratchet]`: `docs/ratchets/safety/runtime-write-ratchet.md`.
 - `[usage_track_ratchet]`: `docs/ratchets/web/usage-track-ratchet.md`.
 - `[ux_surface_ratchet]`: `docs/ratchets/web/ux-surface-ratchet.md`.

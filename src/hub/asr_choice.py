@@ -4,7 +4,7 @@
 so the app starts no whisper.cpp of its own. ``own`` means no hub does.
 ``unknown`` means a hub could not be asked: it is never read as ``own``, though
 the app then behaves as it does without a hub, so dictation still works.
-:mod:`src.hub_asr` asks and writes; this module only reads.
+:mod:`src.hub.hub_asr` asks and writes; this module only reads.
 
 Stdlib-only at import: the installer's checklist runs this file directly
 (``.fleet.toml [[install.check]]``), exit 0 for ``hub``, 1 for ``own`` or never
@@ -25,7 +25,7 @@ CHOICE_UNKNOWN = "unknown"
 _EXIT_CODES = {CHOICE_HUB: 0, CHOICE_OWN: 1, CHOICE_UNKNOWN: 2}
 
 FILE_NAME = "asr_choice.json"
-DEFAULT_PATH = Path(__file__).resolve().parent.parent / "config" / FILE_NAME
+DEFAULT_PATH = Path(__file__).resolve().parents[2] / "config" / FILE_NAME
 
 
 @dataclass(frozen=True)

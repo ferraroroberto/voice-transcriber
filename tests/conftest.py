@@ -46,14 +46,14 @@ def _isolate_runtime_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     this process and in the servers a test spawns.
 
     Unconditional rather than opt-in: any test can reach
-    :mod:`src.activity_log` or build an app, and the live folder sits beside
+    :mod:`src.history.activity_log` or build an app, and the live folder sits beside
     every other app's data.
     """
     monkeypatch.setenv(app_dir_env_var("voice-transcriber"), str(tmp_path / "runtime"))
 
     # The activity log resolves its path at import, so the variable above is
     # too late for it.
-    from src import activity_log as activity_log_mod
+    from src.history import activity_log as activity_log_mod
 
     monkeypatch.setattr(
         activity_log_mod, "DEFAULT_DB_PATH", tmp_path / "activity.sqlite3"
@@ -149,7 +149,7 @@ def webapp_client(tmp_path: Path, monkeypatch):
     # CI box, failing on a machine that has run the webapp. Pointing at a
     # non-existent temp path makes load_webapp_config() fall back to
     # WebappConfig(), whose polish defaults come from the committed sample.
-    from src import webapp_config as webapp_config_mod
+    from src.settings import webapp_config as webapp_config_mod
     monkeypatch.setattr(
         webapp_config_mod, "DEFAULT_CONFIG_PATH",
         tmp_path / "webapp_config.json",
@@ -189,7 +189,7 @@ def webapp_client(tmp_path: Path, monkeypatch):
     tx_mock.transcribe_file.return_value = "stubbed transcript"
     tx_mock.transcribe_wav_bytes.return_value = "stubbed transcript"
     # Real TranscriptionClient starts with empty served-model/host strings
-    # (see src/transcription_client.py, #156) — match that here so a test
+    # (see src/hub/transcription_client.py, #156) — match that here so a test
     # hitting /finish doesn't trip humanize_backend_id() over a MagicMock.
     tx_mock.last_served_model = ""
     tx_mock.last_served_host = ""

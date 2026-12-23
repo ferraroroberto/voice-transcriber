@@ -12,7 +12,8 @@ from pathlib import Path
 import pytest
 
 # Local imports
-from src import ffmpeg_tool, installer
+from src import installer
+from src.audio import ffmpeg_tool
 from src.no_window import NO_WINDOW
 
 REPO_ROOT = Path(__file__).resolve().parents[3]

@@ -12,7 +12,7 @@ from typing import Optional
 import psutil
 import pytest
 
-from src.process_supervisor import stop_pid
+from src.runtime.process_supervisor import stop_pid
 
 PID = 4120
 

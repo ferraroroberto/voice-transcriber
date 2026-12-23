@@ -1,4 +1,4 @@
-"""Unit tests for `src/gain.py` — quiet-environment gain boost."""
+"""Unit tests for `src/audio/gain.py` — quiet-environment gain boost."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 # Local imports
-from src.gain import apply_gain_db, apply_gain_to_wav
+from src.audio.gain import apply_gain_db, apply_gain_to_wav
 
 
 class TestApplyGainDb:

@@ -10,8 +10,13 @@ from typing import Any, Dict, List
 import pytest
 import requests
 
-from src import task_os
-from src.task_os import TaskOsError, build_payload, build_title, send_to_task_os
+from src.delivery import task_os
+from src.delivery.task_os import (
+    TaskOsError,
+    build_payload,
+    build_title,
+    send_to_task_os,
+)
 
 
 class _Resp:

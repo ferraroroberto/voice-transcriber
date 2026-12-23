@@ -1,6 +1,6 @@
 """Usage analytics — today's take count, words/min, estimated time saved.
 
-Derived entirely from the persistent activity log (:mod:`src.activity_log`),
+Derived entirely from the persistent activity log (:mod:`src.history.activity_log`),
 not the archive — so the numbers stay correct even after a session's
 ``archive/`` folder has been pruned by the retention sweep.
 
@@ -18,7 +18,7 @@ from datetime import datetime
 from datetime import time as dtime
 from typing import Optional
 
-from src import activity_log
+from src.history import activity_log
 
 # A generic average adult typing speed, used only to estimate how long the
 # same words would have taken to type by hand. Not user-specific.

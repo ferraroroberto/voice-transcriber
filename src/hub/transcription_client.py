@@ -29,14 +29,18 @@ from typing import Optional, Union
 import numpy as np
 import requests
 
-from . import hub_endpoint
-from .app_config import AppConfig, resolve_iso
-from .disfluency import strip_disfluencies
-from .hub_client_id import FEATURE_HUB_PROBE, FEATURE_TRANSCRIBE, client_id_headers
-from .pooled_http import pooled_request
-from .snippets import apply_snippets
-from .speaker_label import strip_speaker_label
-from .vocabulary import prompt_for_language
+from src import hub_endpoint
+from src.hub.hub_client_id import (
+    FEATURE_HUB_PROBE,
+    FEATURE_TRANSCRIBE,
+    client_id_headers,
+)
+from src.pooled_http import pooled_request
+from src.settings.app_config import AppConfig, resolve_iso
+from src.transcript.disfluency import strip_disfluencies
+from src.transcript.snippets import apply_snippets
+from src.transcript.speaker_label import strip_speaker_label
+from src.transcript.vocabulary import prompt_for_language
 
 logger = logging.getLogger(__name__)
 
