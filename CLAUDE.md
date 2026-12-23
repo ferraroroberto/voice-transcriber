@@ -15,26 +15,26 @@ See `README.md` for setup and usage; it indexes the topic docs under `docs/` (la
 
 The pre-ship gate also runs the ratchets below: vendored scripts, rules in `.fleet.toml [<name>_ratchet]`, baseline `.ratchets/<name-with-hyphens>.json`. All run through `python -m scripts.<name>_ratchet_gate` except structure, install-standard, personal-data and port-host, which run the script directly. The rule, its exit codes and how to fix a hit are in `docs/<name>-ratchet.md`; fix at the source rather than baselining.
 
-- `[static_ratchet]`: `docs/static-ratchet.md`. Node is a prerequisite.
-- `[comment_ratchet]`: `docs/comment-ratchet.md`.
-- `[docs_ratchet]`: `docs/docs-ratchet.md`.
-- `[structure_ratchet]`: `docs/structure-ratchet.md`. Shape `webapp-tray`, no `extra_roots`; where new code goes: `docs/layout.md`.
-- `[instruction_ratchet]`: `docs/instruction-ratchet.md`.
-- `[doc_refs_ratchet]`: `docs/doc-refs-ratchet.md`.
-- `[dead_code_ratchet]`: `docs/dead-code-ratchet.md`.
-- `[conventions_ratchet]`: `docs/conventions-ratchet.md`. Local: `must-use` holds a bare `requests` call to `src/pooled_http.py`, a hub request builds its client id with `src/hub_client_id.py`; `secret-compare` and `git-wrapper` are off because the repo has no such helper.
-- `[runtime_write_ratchet]`: `docs/runtime-write-ratchet.md`.
-- `[usage_track_ratchet]`: `docs/usage-track-ratchet.md`.
-- `[ux_surface_ratchet]`: `docs/ux-surface-ratchet.md`.
-- `[design_lint_ratchet]`: `docs/design-lint-ratchet.md`.
-- `[request_budget_ratchet]`: `docs/request-budget-ratchet.md`. Local: polls use the vendored `poll` helper and the middleware is the vendored `src/request_timing.py`.
-- `[windows_only_ratchet]`: `docs/windows-only-ratchet.md`.
-- `[probe_fake_ratchet]`: `docs/probe-fake-ratchet.md`. Per-platform fakes go in `tests/probes/`; carry a `MAC_NIGHTLY: unverified` line into the finish report and PR body.
-- `[port_host_ratchet]`: `docs/port-host-ratchet.md`. Ask the vendored `src/hub_endpoint.py` for a hub address, never write it.
-- `[install_standard_ratchet]`: `docs/install-standard-ratchet.md`.
-- `[personal_data_ratchet]`: `docs/personal-data-ratchet.md`.
-- `[glossary_ratchet]`: `docs/glossary-ratchet.md`.
-- `[security_ratchet]`: `docs/security-ratchet.md`. semgrep and pip-audit are isolated tools on `PATH`.
+- `[static_ratchet]`: `docs/ratchets/code/static-ratchet.md`. Node is a prerequisite.
+- `[comment_ratchet]`: `docs/ratchets/code/comment-ratchet.md`.
+- `[docs_ratchet]`: `docs/ratchets/writing/docs-ratchet.md`.
+- `[structure_ratchet]`: `docs/ratchets/code/structure-ratchet.md`. Shape `webapp-tray`, no `extra_roots`; where new code goes: `docs/layout.md`.
+- `[instruction_ratchet]`: `docs/ratchets/writing/instruction-ratchet.md`.
+- `[doc_refs_ratchet]`: `docs/ratchets/writing/doc-refs-ratchet.md`.
+- `[dead_code_ratchet]`: `docs/ratchets/code/dead-code-ratchet.md`.
+- `[conventions_ratchet]`: `docs/ratchets/code/conventions-ratchet.md`. Local: `must-use` holds a bare `requests` call to `src/pooled_http.py`, a hub request builds its client id with `src/hub_client_id.py`; `secret-compare` and `git-wrapper` are off because the repo has no such helper.
+- `[runtime_write_ratchet]`: `docs/ratchets/safety/runtime-write-ratchet.md`.
+- `[usage_track_ratchet]`: `docs/ratchets/web/usage-track-ratchet.md`.
+- `[ux_surface_ratchet]`: `docs/ratchets/web/ux-surface-ratchet.md`.
+- `[design_lint_ratchet]`: `docs/ratchets/web/design-lint-ratchet.md`.
+- `[request_budget_ratchet]`: `docs/ratchets/web/request-budget-ratchet.md`. Local: polls use the vendored `poll` helper and the middleware is the vendored `src/request_timing.py`.
+- `[windows_only_ratchet]`: `docs/ratchets/testing/windows-only-ratchet.md`.
+- `[probe_fake_ratchet]`: `docs/ratchets/testing/probe-fake-ratchet.md`. Per-platform fakes go in `tests/probes/`; carry a `MAC_NIGHTLY: unverified` line into the finish report and PR body.
+- `[port_host_ratchet]`: `docs/ratchets/machine/port-host-ratchet.md`. Ask the vendored `src/hub_endpoint.py` for a hub address, never write it.
+- `[install_standard_ratchet]`: `docs/ratchets/machine/install-standard-ratchet.md`.
+- `[personal_data_ratchet]`: `docs/ratchets/safety/personal-data-ratchet.md`.
+- `[glossary_ratchet]`: `docs/ratchets/writing/glossary-ratchet.md`.
+- `[security_ratchet]`: `docs/ratchets/safety/security-ratchet.md`. semgrep and pip-audit are isolated tools on `PATH`.
 Before declaring any webapp-touching change done, run the pre-ship gate:
 `C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -File scripts/verify-before-ship.ps1`
 (never bare `pwsh` — a 0-byte WindowsApps reparse stub that fails non-interactively).
