@@ -183,7 +183,7 @@ settings-group = { src = "app/webapp/static/_vendored/settings-group", sha = "97
 
 # [static_ratchet] -- the scaffold's baseline-and-ratchet static analysis. The gate
 # (scripts/verify-before-ship.ps1) runs fleet_ratchets.static_ratchet through
-# scripts/static_ratchet_gate.py: a duplicate block (jscpd via npx, Python and JS) or an
+# scripts/gates/static_ratchet_gate.py: a duplicate block (jscpd via npx, Python and JS) or an
 # unused import/variable (ruff F401,F841), bugbear (B) or security (S, S113 strict) finding that
 # is not in .static-ratchet-baseline.json fails.
 # Needs Node and ruff in the gate's venv; a detector that cannot run exits 3, which fails
@@ -224,7 +224,7 @@ exclude  = ["**/_vendored/**"]
 
 # [docs_ratchet] -- the scaffold's baseline-and-ratchet for the docs convention. The gate
 # (scripts/verify-before-ship.ps1) runs fleet_ratchets.docs_ratchet through
-# scripts/docs_ratchet_gate.py: README.md may not grow past 40 KiB (or past its baselined
+# scripts/gates/docs_ratchet_gate.py: README.md may not grow past 40 KiB (or past its baselined
 # size), and README.md / docs/**/*.md may not gain a history marker (an issue reference, a
 # dated heading, a changelog heading) beyond .docs-ratchet-baseline.json. Docs state the
 # present-tense why; history lives in git, PRs and issues. Every dest in [vendored] is
@@ -354,7 +354,7 @@ why        = "follows webapp/tunnel_switch.json so App Launcher can open and clo
 
 # [comment_ratchet] -- the scaffold's baseline-and-ratchet for issue references in
 # product-code comments. The gate (scripts/verify-before-ship.ps1) runs
-# fleet_ratchets.comment_ratchet through scripts/comment_ratchet_gate.py: a file's count of
+# fleet_ratchets.comment_ratchet through scripts/gates/comment_ratchet_gate.py: a file's count of
 # `#NNN` references in .py/.js/.css/.ps1 comments may not rise above
 # .comment-ratchet-baseline.json. A comment states the present-tense why; how the code got
 # there lives in the issue, the PR and git log. Tests and every [vendored] dest are out of
@@ -371,7 +371,7 @@ history_phrases = true
 # [instruction_ratchet] -- the scaffold's baseline-and-ratchet for the deterministic rules
 # of the fleet's prompt audit over this repo's instruction files (CLAUDE.md and AGENTS.md;
 # the repo ships no skills). The gate (scripts/verify-before-ship.ps1) runs
-# fleet_ratchets.instruction_ratchet through scripts/instruction_ratchet_gate.py: a rule's
+# fleet_ratchets.instruction_ratchet through scripts/gates/instruction_ratchet_gate.py: a rule's
 # violation count in a file may not rise above .instruction-ratchet-baseline.json, and a
 # file may not pass its size cap. Exit 3 (a file could not be read, or a fence never
 # closes) fails the gate as NOT CONFIRMED. Whole tree, never path-routed. Procedure +
@@ -386,7 +386,7 @@ repeated_text_words = 12
 
 # [doc_refs_ratchet] -- the scaffold's baseline-and-ratchet for references in the docs. The
 # gate (scripts/verify-before-ship.ps1) runs fleet_ratchets.doc_refs_ratchet through
-# scripts/doc_refs_ratchet_gate.py: a repo path, `python -m` module, relative link or
+# scripts/gates/doc_refs_ratchet_gate.py: a repo path, `python -m` module, relative link or
 # loopback port named in README.md, CLAUDE.md or docs/**/*.md that no longer resolves
 # against the tracked tree and `port` above fails unless .doc-refs-ratchet-baseline.json
 # records it. allow_refs lists the other services' ports the docs name: the hub (:8000),
@@ -403,7 +403,7 @@ allow_refs = [":8000", ":8020", ":8090", ":8091", ":9221"]
 
 # [dead_code_ratchet] -- the scaffold's baseline-and-ratchet for definitions nothing
 # references. The gate (scripts/verify-before-ship.ps1) runs fleet_ratchets.dead_code_ratchet
-# through scripts/dead_code_ratchet_gate.py: a function, class or method that no tracked
+# through scripts/gates/dead_code_ratchet_gate.py: a function, class or method that no tracked
 # Python file reads by name (tests included) fails unless .dead-code-ratchet-baseline.json
 # records it. Entry points a framework calls (routes, dunders, test hooks) are built in;
 # `allow` and `entry_decorators` below cover this repo's own. Vendored copies are read for

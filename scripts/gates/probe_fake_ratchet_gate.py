@@ -1,6 +1,6 @@
 r"""Gate stage for the probe fake ratchet: run the vendored script, label its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.probe_fake_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.probe_fake_ratchet_gate
 
 Exit 3 from `scripts/probe_fake_ratchet.py` means git could not list the tree or find
 the merge base, or a file could not be read or parsed, so nothing was checked; it fails
@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts import static_ratchet_gate
+from scripts.gates import static_ratchet_gate
 
 SCRIPT = static_ratchet_gate.RATCHETS / "probe_fake_ratchet.py"
 

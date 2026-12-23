@@ -1,6 +1,6 @@
 r"""Gate stage for the windows-only ratchet: run the vendored script, label its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.windows_only_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.windows_only_ratchet_gate
 
 Exit 3 from `scripts/windows_only_ratchet.py` means a test module could not be listed,
 read or parsed, so nothing was checked; it fails here as NOT CONFIRMED. The shared runner
@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts import static_ratchet_gate
+from scripts.gates import static_ratchet_gate
 
 SCRIPT = static_ratchet_gate.RATCHETS / "windows_only_ratchet.py"
 

@@ -1,6 +1,6 @@
 r"""Gate stage for the usage track ratchet: run the vendored script, label its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.usage_track_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.usage_track_ratchet_gate
 
 Exit 3 from `scripts/usage_track_ratchet.py` (with its reader `usage_track_scan.py`) means a
 file was unreadable or its JS never closed, so nothing was checked; it fails here as NOT
@@ -13,7 +13,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts import static_ratchet_gate
+from scripts.gates import static_ratchet_gate
 
 SCRIPT = static_ratchet_gate.RATCHETS / "usage_track_ratchet.py"
 

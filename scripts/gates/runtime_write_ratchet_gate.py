@@ -1,6 +1,6 @@
 r"""The gate's runtime-write stage: run the vendored script, map its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.runtime_write_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.runtime_write_ratchet_gate
 
 `scripts/runtime_write_ratchet.py` (with the resolver it imports,
 `scripts/runtime_write_resolve.py`) is vendored and never edited here. Its exit 3 (a
@@ -16,7 +16,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts import static_ratchet_gate
+from scripts.gates import static_ratchet_gate
 
 SCRIPT = static_ratchet_gate.RATCHETS / "runtime_write_ratchet.py"
 

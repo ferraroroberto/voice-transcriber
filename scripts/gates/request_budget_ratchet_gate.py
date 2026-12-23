@@ -1,6 +1,6 @@
 r"""Gate stage for the request budget ratchet: run the vendored script, label its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.request_budget_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.request_budget_ratchet_gate
 
 Exit 3 from `scripts/request_budget_ratchet.py` (with its reader `request_budget_scan.py`)
 means a file was unreadable or its JS or Python never closed or parsed, so nothing was
@@ -13,7 +13,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts import static_ratchet_gate
+from scripts.gates import static_ratchet_gate
 
 SCRIPT = static_ratchet_gate.RATCHETS / "request_budget_ratchet.py"
 

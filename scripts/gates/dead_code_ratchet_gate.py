@@ -1,6 +1,6 @@
 r"""The gate's dead-code stage: run the vendored script, map its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.dead_code_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.dead_code_ratchet_gate
 
 `scripts/dead_code_ratchet.py` is vendored and never edited here. Its exit 3 (git
 unusable, or a tracked `.py` file that cannot be read or parsed) means no definition
@@ -15,7 +15,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts import static_ratchet_gate
+from scripts.gates import static_ratchet_gate
 
 SCRIPT = static_ratchet_gate.RATCHETS / "dead_code_ratchet.py"
 

@@ -1,6 +1,6 @@
 r"""The gate's doc-references stage: run the vendored script, map its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.doc_refs_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.doc_refs_ratchet_gate
 
 `scripts/doc_refs_ratchet.py` is vendored and never edited here. Its exit 3 (git
 unusable, a doc that is not UTF-8, a fenced block or HTML comment that never closes)
@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts import static_ratchet_gate
+from scripts.gates import static_ratchet_gate
 
 SCRIPT = static_ratchet_gate.RATCHETS / "doc_refs_ratchet.py"
 

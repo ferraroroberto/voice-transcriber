@@ -1,6 +1,6 @@
 r"""The gate's comment-ratchet stage: run the vendored script, map its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.comment_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.comment_ratchet_gate
 
 `scripts/comment_ratchet.py` is vendored and never edited here. Its exit 3 (git
 unusable, or a file with an unterminated string or comment, or bytes that are not
@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts import static_ratchet_gate
+from scripts.gates import static_ratchet_gate
 
 SCRIPT = static_ratchet_gate.RATCHETS / "comment_ratchet.py"
 
