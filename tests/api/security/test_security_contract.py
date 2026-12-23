@@ -1,6 +1,6 @@
 """Remote-control security contract: this app's redirect, replay and ticket behaviour.
 
-Contract: docs/security-ratchet.md ("Safe remote control"); the checks: fleet_ratchets.security_contract.
+Contract: docs/ratchets/safety/security-ratchet.md ("Safe remote control"); the checks: fleet_ratchets.security_contract.
 """
 
 # security-contract-exempt: replay: the app exposes no webhook or signed-delivery route; its only inbound writes are authenticated /api calls from the page.
