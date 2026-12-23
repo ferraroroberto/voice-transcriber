@@ -21,11 +21,11 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('../state.js', () => ({ els: h.els, state: h.state }));
-vi.mock('../take.js', () => ({ isTake: (name) => name === 'recording' }));
+vi.mock('../record/take.js', () => ({ isTake: (name) => name === 'recording' }));
 vi.mock('../ui.js', () => ({ formatBytes: String, isOn: () => true }));
-vi.mock('../vad.js', () => ({ silenceTriggerMs: () => 1000 }));
+vi.mock('../record/vad.js', () => ({ silenceTriggerMs: () => 1000 }));
 
-import { setupLevelMeter, teardownLevelMeter } from '../level.js';
+import { setupLevelMeter, teardownLevelMeter } from '../record/level.js';
 
 function fakeAudioContext(sample) {
   return class {

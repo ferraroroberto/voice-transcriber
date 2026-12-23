@@ -20,8 +20,8 @@ _STATIC_DIR = Path(__file__).resolve().parents[2] / "app" / "webapp" / "static"
 # of it: dropping an asset from the source tuple must fail here.
 _STAMPED_ASSETS = (
     "app.js",
-    "styles.css",
-    "styles-views.css",
+    "styles/styles.css",
+    "styles/styles-views.css",
     "_vendored/base/base.css",
     "_vendored/nav/nav-tabs.css",
     "_vendored/card/card.css",
@@ -73,9 +73,9 @@ class TestBuildVersion:
         html = client.get("/").text
         # The manual ?v=N stamps and their placeholders are both gone —
         # replaced by an 8-hex content hash computed at startup.
-        assert "__APP_JS__" not in html and "__STYLES_CSS__" not in html
+        assert "__APP_JS__" not in html and "__STYLES_STYLES_CSS__" not in html
         assert re.search(r"/static/app\.js\?v=[0-9a-f]{8}", html)
-        assert re.search(r"/static/styles\.css\?v=[0-9a-f]{8}", html)
+        assert re.search(r"/static/styles/styles\.css\?v=[0-9a-f]{8}", html)
 
     def test_index_revalidates(self, webapp_client):
         client, _, _ = webapp_client
@@ -123,7 +123,7 @@ class TestBuildVersion:
 
     def test_icons_revalidate_daily(self, webapp_client):
         client, _, _ = webapp_client
-        cc = client.get("/static/favicon.ico").headers.get("cache-control", "")
+        cc = client.get("/static/icons/favicon.ico").headers.get("cache-control", "")
         assert "max-age=86400" in cc
 
 

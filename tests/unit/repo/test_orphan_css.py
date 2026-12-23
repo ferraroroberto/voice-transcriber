@@ -43,7 +43,7 @@ def _styled_classes(css: str) -> set[str]:
 def test_every_first_party_css_class_is_used() -> None:
     sources = _markup_sources()
     orphans: list[str] = []
-    for sheet in sorted(STATIC_DIR.glob("styles*.css")):
+    for sheet in sorted((STATIC_DIR / "styles").glob("styles*.css")):
         for name in sorted(_styled_classes(sheet.read_text(encoding="utf-8"))):
             if name in DYNAMIC_CLASSES:
                 continue

@@ -10,9 +10,9 @@
 
 'use strict';
 
-import { els, state } from './state.js';
+import { els, state } from '../state.js';
 import { isTake } from './take.js';
-import { formatBytes, isOn } from './ui.js';
+import { formatBytes, isOn } from '../ui.js';
 import { silenceTriggerMs } from './vad.js';
 
 export function setupLevelMeter(stream, onAutoStop) {

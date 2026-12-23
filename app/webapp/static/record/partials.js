@@ -6,10 +6,10 @@
 
 'use strict';
 
-import { authFetch } from './api.js';
-import { els, state } from './state.js';
+import { authFetch } from '../api.js';
+import { els, state } from '../state.js';
 import { isTake } from './take.js';
-import { formatBytes, renderTextCard } from './ui.js';
+import { formatBytes, renderTextCard } from '../ui.js';
 
 // Bumped on every open and close, so a ticket request or a retry timer that
 // outlives its stream sees it was superseded and does nothing.

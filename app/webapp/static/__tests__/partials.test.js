@@ -18,10 +18,10 @@ const h = vi.hoisted(() => ({
 
 vi.mock('../state.js', () => ({ els: h.els, state: h.state }));
 vi.mock('../api.js', () => ({ authFetch: h.authFetch }));
-vi.mock('../take.js', () => ({ isTake: () => true }));
+vi.mock('../record/take.js', () => ({ isTake: () => true }));
 vi.mock('../ui.js', () => ({ formatBytes: String, renderTextCard: vi.fn() }));
 
-import { closePartialStream, openPartialStream } from '../partials.js';
+import { closePartialStream, openPartialStream } from '../record/partials.js';
 
 class FakeEventSource {
   static instances = [];

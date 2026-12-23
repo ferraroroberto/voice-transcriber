@@ -51,14 +51,14 @@ vi.mock('../ui.js', () => ({
   renderTranscript: vi.fn(), showToast: h.showToast, tryAutoCopy: vi.fn(),
   truncate: String,
 }));
-vi.mock('../history.js', () => ({ refreshHistory: vi.fn() }));
-vi.mock('../level.js', () => ({
+vi.mock('../history/history.js', () => ({ refreshHistory: vi.fn() }));
+vi.mock('../record/level.js', () => ({
   setupLevelMeter: h.setupLevelMeter, teardownLevelMeter: h.teardownLevelMeter,
 }));
-vi.mock('../partials.js', () => ({
+vi.mock('../record/partials.js', () => ({
   openPartialStream: h.openPartialStream, closePartialStream: h.closePartialStream,
 }));
-vi.mock('../wakelock.js', () => ({
+vi.mock('../record/wakelock.js', () => ({
   acquireWakeLock: h.acquireWakeLock, releaseWakeLock: h.releaseWakeLock,
 }));
 vi.mock('../_vendored/icons/icons.js', () => ({ icon: () => '' }));
@@ -71,8 +71,8 @@ vi.mock('../_vendored/mic-notice/mic-notice.js', () => ({
   attachMicNotice: () => h.stopNotice,
 }));
 
-import { TAKE_STATES, isTake, transition } from '../take.js';
-import { finalizeForBackground, onRecordToggle } from '../recorder.js';
+import { TAKE_STATES, isTake, transition } from '../record/take.js';
+import { finalizeForBackground, onRecordToggle } from '../record/recorder.js';
 
 const STATES = Object.keys(TAKE_STATES);
 const LEGAL = new Set([

@@ -22,7 +22,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('../state.js', () => ({ els: h.els, state: h.state }));
-vi.mock('../take.js', () => ({ endTake: vi.fn(), isTake: () => true }));
+vi.mock('../record/take.js', () => ({ endTake: vi.fn(), isTake: () => true }));
 vi.mock('../api.js', () => ({
   authFetch: h.authFetch, readErrorMessage: async () => 'boom',
 }));
@@ -30,13 +30,13 @@ vi.mock('../ui.js', () => ({
   renderPolished: vi.fn(), renderTextCard: vi.fn(), renderTranscript: vi.fn(),
   showToast: h.showToast, truncate: String, tryAutoCopy: vi.fn(),
 }));
-vi.mock('../history.js', () => ({ refreshHistory: vi.fn() }));
-vi.mock('../recorder.js', () => ({
+vi.mock('../history/history.js', () => ({ refreshHistory: vi.fn() }));
+vi.mock('../record/recorder.js', () => ({
   cleanupIncognitoSession: vi.fn(), hideResumeButton: vi.fn(),
 }));
-vi.mock('../partials.js', () => ({ closePartialStream: vi.fn() }));
+vi.mock('../record/partials.js', () => ({ closePartialStream: vi.fn() }));
 
-import { onSaveTranscript } from '../polish.js';
+import { onSaveTranscript } from '../record/polish.js';
 
 describe('onSaveTranscript', () => {
   beforeEach(() => {

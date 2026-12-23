@@ -12,7 +12,7 @@
 
 'use strict';
 
-import { state } from './state.js';
+import { state } from '../state.js';
 
 // The closed set. Adding a state means adding it here, to TRANSITIONS, and
 // handling it in every reader.

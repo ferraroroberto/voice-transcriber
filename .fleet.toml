@@ -621,7 +621,7 @@ ready_selector = "#recordHeadLine"
 # the machine has no derive function because its state is stored, not inferred.
 [[state_machines]]
 name   = "take"
-module = "app/webapp/static/take.js"
+module = "app/webapp/static/record/take.js"
 type   = "TAKE_STATES"
 
 # [request_budget] -- what the runtime check (tests/e2e/budget/_request_budget.py, run by

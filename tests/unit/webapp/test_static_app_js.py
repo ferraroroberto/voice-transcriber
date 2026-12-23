@@ -39,7 +39,7 @@ def app_js() -> str:
     """The full webapp JS source — every ES module under static/
     concatenated. ``app.js`` was split into focused modules (issue #15),
     so these source pins scan the whole module graph, not one file."""
-    modules = sorted(STATIC_DIR.glob("*.js"))
+    modules = sorted(p for p in STATIC_DIR.rglob("*.js") if not {"_vendored", "__tests__"} & set(p.parts))
     if not modules:
         pytest.skip("no JS modules found under static/")
     return "\n".join(m.read_text(encoding="utf-8") for m in modules)
@@ -248,7 +248,7 @@ class TestPolishModelLabelParity:
 def styles_css() -> str:
     return "\n".join(
         (STATIC_DIR / name).read_text(encoding="utf-8")
-        for name in ("styles.css", "styles-views.css")
+        for name in ("styles/styles.css", "styles/styles-views.css")
     )
 
 
@@ -371,7 +371,7 @@ class TestElsHandlesExist:
         assert keys, "els table parsed empty"
 
         missing: dict[str, list[str]] = {}
-        for module in sorted(STATIC_DIR.glob("*.js")):
+        for module in sorted(p for p in STATIC_DIR.rglob("*.js") if not {"_vendored", "__tests__"} & set(p.parts)):
             if module.name == "state.js":
                 continue
             src = module.read_text(encoding="utf-8")
@@ -387,7 +387,7 @@ class TestAutoStopSilenceLength:
     lookup silently fell back to 1500 ms."""
 
     def test_level_reads_the_stored_value_not_a_dom_key(self):
-        level = (STATIC_DIR / "level.js").read_text(encoding="utf-8")
+        level = (STATIC_DIR / "record" / "level.js").read_text(encoding="utf-8")
         assert "silenceTriggerMs(state.config)" in level
         assert "autoStopSilenceMs" not in level
 
@@ -396,7 +396,7 @@ class TestAutoStopSilenceLength:
         if node is None:
             pytest.skip("Node.js not on PATH")
         script = (
-            "import { silenceTriggerMs } from './vad.js';"
+            "import { silenceTriggerMs } from './record/vad.js';"
             "console.log(JSON.stringify(["
             "silenceTriggerMs({auto_stop_silence_ms: 3000}),"
             "silenceTriggerMs({auto_stop_silence_ms: 700}),"

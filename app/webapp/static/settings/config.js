@@ -5,11 +5,11 @@
 
 'use strict';
 
-import { setSwitch } from './_vendored/switch/switch.js';
-import { els, state } from './state.js';
-import { authFetch, promptForPassword, readErrorMessage } from './api.js';
-import { capitalize, copyText, isOn, renderTextCard, setHeadLine, showToast } from './ui.js';
-import { renderHistoryHeadLine } from './history.js';
+import { setSwitch } from '../_vendored/switch/switch.js';
+import { els, state } from '../state.js';
+import { authFetch, promptForPassword, readErrorMessage } from '../api.js';
+import { capitalize, copyText, isOn, renderTextCard, setHeadLine, showToast } from '../ui.js';
+import { renderHistoryHeadLine } from '../history/history.js';
 import { polishModelLabel } from './labels.js';
 
 export async function loadConfig() {

@@ -49,8 +49,8 @@ STAMPED_SUFFIXES = (".js", ".css")
 # other ``.js`` module is reached only through an ``import`` inside ``app.js``.
 HTML_STAMPED_ASSETS = (
     "app.js",
-    "styles.css",
-    "styles-views.css",
+    "styles/styles.css",
+    "styles/styles-views.css",
     "_vendored/base/base.css",
     "_vendored/nav/nav-tabs.css",
     "_vendored/card/card.css",
