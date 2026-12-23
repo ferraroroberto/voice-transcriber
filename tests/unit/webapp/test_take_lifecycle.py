@@ -47,7 +47,7 @@ globalThis.document = { getElementById: () => null };
 console.info = () => {};
 const errors = [];
 console.error = (m) => errors.push(String(m));
-const { transition, isTake, TAKE_STATES } = await import('./take.js');
+const { transition, isTake, TAKE_STATES } = await import('./record/take.js');
 const { state } = await import('./state.js');
 const paths = %(paths)s;
 const out = [];
@@ -101,14 +101,15 @@ def test_take_machine_refuses_every_illegal_transition():
 
 
 def test_take_declares_the_four_states():
-    source = (STATIC_DIR / "take.js").read_text(encoding="utf-8")
+    source = (STATIC_DIR / "record" / "take.js").read_text(encoding="utf-8")
     declared = re.search(r"TAKE_STATES = Object\.freeze\(\{(.*?)\}\);", source, re.DOTALL)
     assert declared, "TAKE_STATES not found"
     assert re.findall(r"^\s+(\w+):", declared.group(1), re.MULTILINE) == STATES
 
 
 def _modules() -> dict[str, str]:
-    return {m.name: m.read_text(encoding="utf-8") for m in sorted(STATIC_DIR.glob("*.js"))}
+    return {m.name: m.read_text(encoding="utf-8") for m in sorted(STATIC_DIR.rglob("*.js"))
+            if not {"_vendored", "__tests__"} & set(m.parts)}
 
 
 def test_state_mode_is_written_only_by_take_js():

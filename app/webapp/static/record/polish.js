@@ -4,13 +4,13 @@
 
 'use strict';
 
-import { els, state } from './state.js';
+import { els, state } from '../state.js';
 import { endTake, isTake } from './take.js';
-import { authFetch, readErrorMessage } from './api.js';
+import { authFetch, readErrorMessage } from '../api.js';
 import {
   renderPolished, renderTextCard, renderTranscript, showToast, truncate, tryAutoCopy,
-} from './ui.js';
-import { refreshHistory } from './history.js';
+} from '../ui.js';
+import { refreshHistory } from '../history/history.js';
 import { cleanupIncognitoSession, hideResumeButton } from './recorder.js';
 import { closePartialStream } from './partials.js';
 

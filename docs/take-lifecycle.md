@@ -1,6 +1,6 @@
 # Take lifecycle
 
-A take is one press of Record, from the tap to the transcript landing in the Text card. The browser recorder in `app/webapp/static/` runs it as a small state machine, declared in one module: `app/webapp/static/take.js`.
+A take is one press of Record, from the tap to the transcript landing in the Text card. The browser recorder in `app/webapp/static/` runs it as a small state machine, declared in one module: `app/webapp/static/record/take.js`.
 
 ## Why it is declared
 
@@ -33,7 +33,7 @@ Every other move is refused: `transition(next, reason)` logs a console error and
 
 ## One teardown
 
-`endCapture()` in `app/webapp/static/recorder.js` owns what a take owes on its way out of `recording`: the timer, the level meter, the mic notice, the wake lock, the live-partials stream and the mic-ended listener. It is safe to call twice and runs from `beginFinish()`, which every exit goes through:
+`endCapture()` in `app/webapp/static/record/recorder.js` owns what a take owes on its way out of `recording`: the timer, the level meter, the mic notice, the wake lock, the live-partials stream and the mic-ended listener. It is safe to call twice and runs from `beginFinish()`, which every exit goes through:
 
 - a tap on Stop, and the silence auto-stop
 - `finalizeForBackground()` (page hidden or discarded)
@@ -58,13 +58,13 @@ Readers ask `isTake('idle')`, `isTake('recording')` or `isTake('finishing')`; no
 
 | Module | Asks |
 |---|---|
-| `app/webapp/static/recorder.js` | whether Record starts or stops a take, and whether backgrounding finalises one |
+| `app/webapp/static/record/recorder.js` | whether Record starts or stops a take, and whether backgrounding finalises one |
 | `app/webapp/static/app.js` | the page-visibility handler: finalise, re-acquire the wake lock, show the "finalising" line |
-| `app/webapp/static/level.js` | whether the silence auto-stop may fire |
-| `app/webapp/static/partials.js` | whether a partial may write the live status line |
+| `app/webapp/static/record/level.js` | whether the silence auto-stop may fire |
+| `app/webapp/static/record/partials.js` | whether a partial may write the live status line |
 | `app/webapp/static/ui.js` | the Text card's context line and whether Polish is enabled |
-| `app/webapp/static/history.js` | whether Redo and the deleted-take release may touch the session id |
-| `app/webapp/static/polish.js` | whether Reset may clear the session |
+| `app/webapp/static/history/history.js` | whether Redo and the deleted-take release may touch the session id |
+| `app/webapp/static/record/polish.js` | whether Reset may clear the session |
 
 A new reader calls `isTake()`. It never re-derives the mode from the recorder, the stream or a flag.
 

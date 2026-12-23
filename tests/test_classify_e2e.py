@@ -34,7 +34,7 @@ def test_real_rules_route_representative_paths() -> None:
     # The webapp (routers + static css/js/html) -> full.
     assert tier("app/webapp/routers/activity.py") == "full"
     assert tier("app/webapp/static/app.js") == "full"
-    assert tier("app/webapp/static/styles.css") == "full"
+    assert tier("app/webapp/static/styles/styles.css") == "full"
     assert tier("app/webapp/static/index.html") == "full"
 
     # The e2e suite itself + its boot conftest -> full.
@@ -42,8 +42,8 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("tests/e2e/conftest.py") == "full"
 
     # Inert static assets -> static.
-    assert tier("app/webapp/static/icon-192.png") == "static"
-    assert tier("app/webapp/static/favicon.ico") == "static"
+    assert tier("app/webapp/static/icons/icon-192.png") == "static"
+    assert tier("app/webapp/static/icons/favicon.ico") == "static"
 
     # Tray/GUI, CLI, shared logic, tests, docs, markdown -> skip.
     assert tier("app/tray/service_supervisor.py") == "skip"

@@ -7,7 +7,7 @@
 'use strict';
 
 import { els, state } from './state.js';
-import { isTake } from './take.js';
+import { isTake } from './record/take.js';
 import { icon } from './_vendored/icons/icons.js';
 import { renderHeadStatus } from './_vendored/home-head/home-head.js';
 import { hideToast, showToast as showVendoredToast } from './_vendored/toast/toast.js';

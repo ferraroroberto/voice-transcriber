@@ -84,23 +84,27 @@ voice-transcriber/
 │       └── static/
 │           ├── index.html         # tabbed SPA (Record · History; Settings opens from the header gear), big-button mobile-first
 │           ├── app.js             # module wiring / boot sequence
-│           ├── take.js            # the take lifecycle: states, legal moves, transition(), isTake()
-│           ├── recorder.js        # the app's side of a take: session, chunk upload, finish; drives the take lifecycle on the vendored recorder core
-│           ├── level.js           # VAD auto-stop
-│           ├── vad.js             # pure VAD helpers (Silence length → trigger ms)
-│           ├── labels.js          # pure label helpers (polish-model alias → display label)
-│           ├── partials.js        # rolling-transcription SSE stream
-│           ├── wakelock.js        # screen wake lock during recording
 │           ├── api.js             # fetch wrappers for server endpoints
 │           ├── state.js           # shared runtime state
 │           ├── ui.js              # DOM helpers and rendering
-│           ├── config.js          # client-side config constants
-│           ├── history.js         # session history display
-│           ├── polish.js          # polish-text UI flow
-│           ├── styles.css         # fleet design tokens (light + dark), recorder and shared rules
-│           ├── styles-views.css  # History, Settings and the wide layout; loaded after styles.css
-│           └── _vendored/         # fleet components, byte-verbatim from project-scaffolding
-│                                  #   (base · nav · home-head · toast · text-size · segmented · usage-log · icons · card · switch · select-native · modal · empty-state · button · rec-wave · mic-notice · row-menu · data-structure)
+│           ├── _vendored/         # fleet components, byte-verbatim from project-scaffolding
+│           │                      #   (base · nav · home-head · toast · text-size · segmented · usage-log · icons · card · switch · select-native · modal · empty-state · button · rec-wave · mic-notice · row-menu · data-structure)
+│           ├── styles/
+│           │   ├── styles.css         # fleet design tokens (light + dark), recorder and shared rules
+│           │   └── styles-views.css  # History, Settings and the wide layout; loaded after styles.css
+│           ├── record/
+│           │   ├── recorder.js        # the app's side of a take: session, chunk upload, finish; drives the take lifecycle on the vendored recorder core
+│           │   ├── level.js           # VAD auto-stop
+│           │   ├── vad.js             # pure VAD helpers (Silence length → trigger ms)
+│           │   ├── wakelock.js        # screen wake lock during recording
+│           │   ├── take.js            # the take lifecycle: states, legal moves, transition(), isTake()
+│           │   ├── partials.js        # rolling-transcription SSE stream
+│           │   └── polish.js          # polish-text UI flow
+│           ├── history/
+│           │   └── history.js         # session history display
+│           └── settings/
+│               ├── config.js          # client-side config constants
+│               └── labels.js          # pure label helpers (polish-model alias → display label)
 ├── assets/                        # static files the apps ship: tray icon, Stream Deck icon
 ├── webapp/
 │   └── cloudflared.sample.yml     # committed template for the gitignored webapp/cloudflared.yml (named tunnel)

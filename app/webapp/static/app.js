@@ -31,24 +31,24 @@ import {
   refreshPromptPreview,
   refreshStatus,
   renderRecordHeadLine,
-} from './config.js';
+} from './settings/config.js';
 import {
   finalizeForBackground,
   onRecordToggle,
   populateMics,
   resumeRecording,
-} from './recorder.js';
-import { closePartialStream } from './partials.js';
-import { acquireWakeLock } from './wakelock.js';
-import { isTake } from './take.js';
+} from './record/recorder.js';
+import { closePartialStream } from './record/partials.js';
+import { acquireWakeLock } from './record/wakelock.js';
+import { isTake } from './record/take.js';
 import {
   initDeleteAll,
   initSelectMode,
   initTakeSheet,
   loadMoreHistory,
   refreshHistory,
-} from './history.js';
-import { onPolish, onReset, onSaveTranscript } from './polish.js';
+} from './history/history.js';
+import { onPolish, onReset, onSaveTranscript } from './record/polish.js';
 import { initBuildWatch } from './_vendored/build-watch/build-watch.js';
 
 captureTokenFromURL();

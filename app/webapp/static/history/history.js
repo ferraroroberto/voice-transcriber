@@ -10,17 +10,17 @@
 
 'use strict';
 
-import { emptyStateEl } from './_vendored/empty-state/empty-state.js';
-import { icon } from './_vendored/icons/icons.js';
-import { createRowMenu } from './_vendored/row-menu/row-menu.js';
-import { els, state } from './state.js';
-import { isTake } from './take.js';
-import { authFetch } from './api.js';
+import { emptyStateEl } from '../_vendored/empty-state/empty-state.js';
+import { icon } from '../_vendored/icons/icons.js';
+import { createRowMenu } from '../_vendored/row-menu/row-menu.js';
+import { els, state } from '../state.js';
+import { isTake } from '../record/take.js';
+import { authFetch } from '../api.js';
 import {
   capitalize, copyText, formatWhen, hideToast, renderTextCard, renderTranscript,
   setHeadLine, showToast, showToastFor,
-} from './ui.js';
-import { mergeForAppend } from './recorder.js';
+} from '../ui.js';
+import { mergeForAppend } from '../record/recorder.js';
 
 const HISTORY_PAGE_SIZE = 10;
 

@@ -9,7 +9,7 @@
 
 import { describe, it, expect } from 'vitest';
 
-import { polishModelLabel } from '../labels.js';
+import { polishModelLabel } from '../settings/labels.js';
 
 describe('polishModelLabel', () => {
   it.each([

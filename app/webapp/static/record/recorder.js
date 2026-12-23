@@ -13,17 +13,17 @@
 
 'use strict';
 
-import { icon } from './_vendored/icons/icons.js';
-import { els, state } from './state.js';
-import { authFetch } from './api.js';
+import { icon } from '../_vendored/icons/icons.js';
+import { els, state } from '../state.js';
+import { authFetch } from '../api.js';
 import {
   formatBytes, isOn, renderTextCard, renderTranscript, showToast, tryAutoCopy, truncate,
-} from './ui.js';
-import { refreshHistory } from './history.js';
+} from '../ui.js';
+import { refreshHistory } from '../history/history.js';
 import { setupLevelMeter, teardownLevelMeter } from './level.js';
-import { createLevelSource } from './_vendored/rec-wave/rec-wave.js';
-import { createRecorder } from './_vendored/recorder/recorder.js';
-import { attachMicNotice } from './_vendored/mic-notice/mic-notice.js';
+import { createLevelSource } from '../_vendored/rec-wave/rec-wave.js';
+import { createRecorder } from '../_vendored/recorder/recorder.js';
+import { attachMicNotice } from '../_vendored/mic-notice/mic-notice.js';
 import { openPartialStream, closePartialStream } from './partials.js';
 import { acquireWakeLock, releaseWakeLock } from './wakelock.js';
 import { beginTake, endTake, isTake, transition } from './take.js';

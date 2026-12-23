@@ -10,7 +10,7 @@
 
 'use strict';
 
-import { state } from './state.js';
+import { state } from '../state.js';
 
 export async function acquireWakeLock() {
   if (!('wakeLock' in navigator) || state.wakeLock) return;
