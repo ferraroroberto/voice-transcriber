@@ -26,7 +26,7 @@ STAGES = ["comment", "instruction", "doc_refs", "dead_code", "runtime_write", "u
 
 
 def _wrapper(name: str):
-    return importlib.import_module(f"scripts.{name}_ratchet_gate")
+    return importlib.import_module(f"scripts.gates.{name}_ratchet_gate")
 
 
 @pytest.mark.parametrize("name", STAGES)
@@ -65,7 +65,7 @@ def test_the_pre_ship_gate_calls_the_wrapper_not_the_script(name: str) -> None:
         if f"{name}_ratchet" in line and "--snapshot" not in line and "--probe" not in line
     ]
     assert len(stage) == 1
-    assert f"-m scripts.{name}_ratchet_gate" in stage[0]
+    assert f"-m scripts.gates.{name}_ratchet_gate" in stage[0]
     assert f"{name}_ratchet.py" not in stage[0]
 
 

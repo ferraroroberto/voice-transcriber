@@ -1,6 +1,6 @@
 r"""The gate's instruction-ratchet stage: run the vendored script, map its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.instruction_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.instruction_ratchet_gate
 
 `scripts/instruction_ratchet.py` is vendored and never edited here. Its exit 3 (git
 unusable, an instruction file that cannot be read, a code fence that never closes)
@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts import static_ratchet_gate
+from scripts.gates import static_ratchet_gate
 
 SCRIPT = static_ratchet_gate.RATCHETS / "instruction_ratchet.py"
 

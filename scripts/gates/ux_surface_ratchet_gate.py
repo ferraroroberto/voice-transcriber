@@ -1,6 +1,6 @@
 r"""Gate stage for the UX surface ratchet: run the vendored script, label its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.ux_surface_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.ux_surface_ratchet_gate
 
 Exit 3 from `scripts/ux_surface_ratchet.py` (with its readers `usage_track_scan.py` and
 `ux_surface_map.py`) means a file was unreadable or its JS never closed, so nothing was
@@ -13,7 +13,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts import static_ratchet_gate
+from scripts.gates import static_ratchet_gate
 
 SCRIPT = static_ratchet_gate.RATCHETS / "ux_surface_ratchet.py"
 

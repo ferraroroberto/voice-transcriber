@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from scripts import conventions_ratchet_gate
-from scripts import static_ratchet_gate as gate
+from scripts.gates import conventions_ratchet_gate
+from scripts.gates import static_ratchet_gate as gate
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -105,7 +105,7 @@ def test_the_pre_ship_gate_calls_the_wrapper_not_the_script() -> None:
     ]
     ratchet = [line for line in code_lines if "static_ratchet" in line]
     assert len(ratchet) == 1
-    assert "-m scripts.static_ratchet_gate" in ratchet[0]
+    assert "-m scripts.gates.static_ratchet_gate" in ratchet[0]
     assert "static_ratchet.py" not in ratchet[0]
 
 
@@ -141,7 +141,7 @@ def test_the_pre_ship_gate_calls_the_conventions_wrapper_not_the_script() -> Non
     code_lines = [line for line in gate_ps1.splitlines() if not line.lstrip().startswith("#")]
     stage = [line for line in code_lines if "conventions_ratchet" in line]
     assert len(stage) == 1
-    assert "-m scripts.conventions_ratchet_gate" in stage[0]
+    assert "-m scripts.gates.conventions_ratchet_gate" in stage[0]
     assert "conventions_ratchet.py" not in stage[0]
 
 
