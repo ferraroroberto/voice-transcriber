@@ -288,7 +288,6 @@ def test_take_menu_shares_copies_markdown_and_arms_delete(
         }).map(e => e.textContent)"""
     )
     assert unresolved == [], unresolved
-    surface(authed_page, "history.take-menu")
 
     items.filter(has_text="Share").click()
     expect(menu).to_have_count(0)
