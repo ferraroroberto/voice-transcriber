@@ -7,7 +7,7 @@
 
 'use strict';
 
-import { requestSignIn } from './_vendored/sign-in/sign-in.js';
+import { requestSignIn } from './_vendored/access/sign-in/sign-in.js';
 import { getStoredToken, TOKEN_KEY } from './state.js';
 import { truncate } from './ui.js';
 

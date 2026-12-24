@@ -323,7 +323,7 @@ class TestHistoryButtonEmphasis:
         """The groups, rows and trailing items come from the vendored
         settings-group component: the app's own stylesheets declare none of
         its rules, and the markup uses its classes."""
-        assert "_vendored/settings-group/settings-group.css" in index_html
+        assert "_vendored/surfaces/settings-group/settings-group.css" in index_html
         assert not re.search(r"\.settings-group(-title)?\s*[{,]", styles_css)
         assert not re.search(r"\.setting-(row|pick|number|glyph|value|label)", styles_css)
         assert "settings-group-title" not in index_html
@@ -351,7 +351,7 @@ class TestNeutralToast:
     def test_show_toast_is_the_vendored_one_and_no_caller_passes_success(
         self, app_js: str
     ):
-        assert "from './_vendored/toast/toast.js'" in app_js
+        assert "from './_vendored/surfaces/toast/toast.js'" in app_js
         assert "'success'" not in app_js
 
 

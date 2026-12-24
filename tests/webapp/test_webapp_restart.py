@@ -112,6 +112,8 @@ def test_the_test_app_neither_reads_nor_writes_the_live_setting(
 ) -> None:
     client, _, _ = webapp_client
     assert client.get("/api/restart/auto-update").json() == {"enabled": False}
-    saved = client.post("/api/restart/auto-update", json={"enabled": False}, headers=ORIGIN)
+    saved = client.post(
+        "/api/restart/auto-update", json={"enabled": False}, headers=ORIGIN
+    )
     assert saved.status_code == 200
     assert live_setting_on.read_text(encoding="utf-8") == '{"auto_update": true}'

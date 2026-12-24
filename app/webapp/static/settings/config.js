@@ -5,7 +5,7 @@
 
 'use strict';
 
-import { setSwitch } from '../_vendored/switch/switch.js';
+import { setSwitch } from '../_vendored/controls/switch/switch.js';
 import { els, state } from '../state.js';
 import { authFetch, promptForPassword, readErrorMessage } from '../api.js';
 import { capitalize, copyText, isOn, renderTextCard, setHeadLine, showToast } from '../ui.js';

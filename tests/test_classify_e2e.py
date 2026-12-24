@@ -63,10 +63,10 @@ def test_real_rules_route_representative_paths() -> None:
 
     # Vendored component READMEs are docs -> skip, but riding with the
     # component's own css/js they still force full (#216).
-    assert tier("app/webapp/static/_vendored/nav/README.md") == "skip"
+    assert tier("app/webapp/static/_vendored/shell/nav/README.md") == "skip"
     assert tier(
-        "app/webapp/static/_vendored/nav/nav-tabs.css",
-        "app/webapp/static/_vendored/nav/README.md",
+        "app/webapp/static/_vendored/shell/nav/nav-tabs.css",
+        "app/webapp/static/_vendored/shell/nav/README.md",
     ) == "full"
 
     # Mixed real diff (gui + webapp) -> full.

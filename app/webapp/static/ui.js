@@ -8,9 +8,9 @@
 
 import { els, state } from './state.js';
 import { isTake } from './record/take.js';
-import { icon } from './_vendored/icons/icons.js';
-import { renderHeadStatus } from './_vendored/home-head/home-head.js';
-import { hideToast, showToast as showVendoredToast } from './_vendored/toast/toast.js';
+import { icon } from './_vendored/shell/icons/icons.js';
+import { renderHeadStatus } from './_vendored/shell/home-head/home-head.js';
+import { hideToast, showToast as showVendoredToast } from './_vendored/surfaces/toast/toast.js';
 
 // The one fleet toast (neutral frosted; only an error tints). Every module
 // takes it from here.

@@ -45,41 +45,41 @@ STAMPED_SUFFIXES = (".js", ".css")
 # Assets that ``index.html`` references directly via a ``?v=__NAME__``
 # placeholder. The placeholder for each is the uppercased path with dots,
 # hyphens and slashes turned to underscores, e.g. ``app.js`` -> ``__APP_JS__``,
-# ``_vendored/nav/nav-tabs.css`` -> ``__VENDORED_NAV_NAV_TABS_CSS__``. Every
+# ``_vendored/shell/nav/nav-tabs.css`` -> ``__VENDORED_SHELL_NAV_NAV_TABS_CSS__``. Every
 # other ``.js`` module is reached only through an ``import`` inside ``app.js``.
 HTML_STAMPED_ASSETS = (
     "app.js",
     "styles/styles.css",
     "styles/styles-views.css",
-    "_vendored/base/base.css",
-    "_vendored/nav/nav-tabs.css",
-    "_vendored/card/card.css",
-    "_vendored/home-head/home-head.css",
-    "_vendored/toast/toast.css",
-    "_vendored/build-watch/build-watch.css",
-    "_vendored/text-size/text-size.css",
-    "_vendored/segmented/segmented.css",
-    "_vendored/switch/switch.css",
-    "_vendored/settings-group/settings-group.css",
-    "_vendored/security-settings/security-settings.css",
-    "_vendored/select-native/select-native.css",
-    "_vendored/modal/modal.css",
-    "_vendored/data-structure/data-structure.css",
-    "_vendored/empty-state/empty-state.css",
-    "_vendored/button/button.css",
-    "_vendored/sign-in/sign-in.css",
-    "_vendored/row-menu/row-menu.css",
-    "_vendored/icon-button/icon-button.css",
-    "_vendored/page-foot/page-foot.css",
-    "_vendored/page-foot/restart-sheet.css",
-    "_vendored/auto-update/auto-update.css",
-    "_vendored/rec-wave/rec-wave.css",
-    "_vendored/mic-notice/mic-notice.css",
+    "_vendored/shell/base/base.css",
+    "_vendored/shell/nav/nav-tabs.css",
+    "_vendored/surfaces/card/card.css",
+    "_vendored/shell/home-head/home-head.css",
+    "_vendored/surfaces/toast/toast.css",
+    "_vendored/shell/build-watch/build-watch.css",
+    "_vendored/shell/text-size/text-size.css",
+    "_vendored/controls/segmented/segmented.css",
+    "_vendored/controls/switch/switch.css",
+    "_vendored/surfaces/settings-group/settings-group.css",
+    "_vendored/access/security-settings/security-settings.css",
+    "_vendored/controls/select-native/select-native.css",
+    "_vendored/surfaces/modal/modal.css",
+    "_vendored/data/data-structure/data-structure.css",
+    "_vendored/surfaces/empty-state/empty-state.css",
+    "_vendored/controls/button/button.css",
+    "_vendored/access/sign-in/sign-in.css",
+    "_vendored/controls/row-menu/row-menu.css",
+    "_vendored/controls/icon-button/icon-button.css",
+    "_vendored/shell/page-foot/page-foot.css",
+    "_vendored/shell/page-foot/restart-sheet.css",
+    "_vendored/shell/auto-update/auto-update.css",
+    "_vendored/controls/rec-wave/rec-wave.css",
+    "_vendored/controls/mic-notice/mic-notice.css",
 )
 
 # Static ES-module imports inside the JS graph: ``from './x.js'`` and the
 # bare ``import './x.js'`` side-effect form — including subdir paths like
-# ``./_vendored/nav/nav-tabs.js`` and parent-relative ones like the vendored
+# ``./_vendored/shell/nav/nav-tabs.js`` and parent-relative ones like the vendored
 # ``../icons/icons.js``. The optional ``?v=`` group makes re-stamping an
 # already-stamped body idempotent.
 _JS_IMPORT_RE = re.compile(

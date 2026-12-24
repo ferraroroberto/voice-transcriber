@@ -269,7 +269,7 @@
 
 /* ---------- Settings ---------- */
 /* The groups, rows and their trailing items are the vendored settings-group
-   component (_vendored/settings-group); only the rows below are the app's
+   component (_vendored/surfaces/settings-group); only the rows below are the app's
    own. */
 /* Text size: the segmented control is the row's one trailing item, on the
    card's inner edge like every other. */
@@ -281,7 +281,7 @@
 .muted { color: var(--muted); }
 .small { font-size: var(--font-caption); }
 
-/* The toast is the vendored component (_vendored/toast/toast.css): the nav's
+/* The toast is the vendored component (_vendored/surfaces/toast/toast.css): the nav's
    glass, neutral for every message, tinted only for a real error. */
 
 /* ---------- wide layout ---------- */
