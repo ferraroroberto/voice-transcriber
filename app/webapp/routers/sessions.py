@@ -42,11 +42,16 @@ from src.audio.gain import apply_gain_to_wav
 from src.audio.silence import is_silent_wav
 from src.history import activity_log
 from src.history.archive import SessionArchive, parse_created_at
+from src.safe_files.safe_body import limited_body, limited_upload
+from src.safe_files.safe_redact import redact
 from src.settings.app_config import resolve_iso
 from src.settings.webapp_config import WebappConfig
 from src.transcript.polish import PolishClient, PolishError
 from src.transcript.polish_prompts import PolishPrompt, get_prompt
 from src.web.stream_tickets import TICKET_TTL_SECONDS
+
+#: The largest recording or chunk a caller sends: many hours of speech.
+MAX_AUDIO_BYTES = 1024 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +134,7 @@ async def upload_and_transcribe(
         raise HTTPException(status_code=404, detail=f"unknown session {session_id}")
 
     # Persist the raw upload so it survives any subsequent failure.
-    raw_bytes = await file.read()
+    raw_bytes = await limited_upload(file, MAX_AUDIO_BYTES)
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="empty upload")
 
@@ -153,7 +158,7 @@ async def append_chunk(session_id: str, request: Request) -> Dict[str, Any]:
     session = request.app.state.archive.get(session_id)
     if session is None:
         raise HTTPException(status_code=404, detail=f"unknown session {session_id}")
-    body = await request.body()
+    body = await limited_body(request, MAX_AUDIO_BYTES)
     if not body:
         return {"session_id": session_id, "raw_bytes": session.meta.raw_bytes}
     size = session.append_raw_chunk(body)
@@ -647,7 +652,7 @@ async def _transcribe_session_payload(
             "transcribe_failed", session_id=session.session_id, outcome="error",
             source=session.meta.source, error=str(exc),
         )
-        raise HTTPException(status_code=503, detail=str(exc))
+        raise HTTPException(status_code=503, detail=redact(exc))
     except AudioTranscodeError as exc:
         session.meta.error = str(exc)
         session.write_meta()
@@ -655,7 +660,7 @@ async def _transcribe_session_payload(
             "transcribe_failed", session_id=session.session_id, outcome="error",
             source=session.meta.source, error=str(exc),
         )
-        raise HTTPException(status_code=500, detail=f"transcode failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"transcode failed: {redact(exc)}")
 
     chosen_lang = language or session.meta.language or app_cfg.language
     iso = resolve_iso(chosen_lang)
@@ -704,7 +709,7 @@ async def _transcribe_session_payload(
             "transcribe_failed", session_id=session.session_id, outcome="error",
             source=session.meta.source, error=str(exc),
         )
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise HTTPException(status_code=502, detail=redact(exc))
 
     text = (text or "").strip()
     session.write_transcript(text)

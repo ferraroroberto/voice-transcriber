@@ -154,6 +154,7 @@ class WebappManager:
         self.config = config or WebappRuntimeConfig()
         self._proc: Optional[subprocess.Popen] = None
         self._session = requests.Session()
+        # security-exempt: this app's own server on 127.0.0.1, whose certificate names the tailnet host
         self._session.verify = False  # self-signed cert in HTTPS mode
         # Suppress requests' "InsecureRequestWarning" for the self-signed loopback probe.
         try:

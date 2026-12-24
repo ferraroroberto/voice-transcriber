@@ -11,13 +11,17 @@ from pathlib import Path
 from typing import Any, Dict
 
 # Third-party imports
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 
+from src.safe_files.safe_body import limited_json
 from src.settings.webapp_config import (
     WebappConfig,
     config_mtime,
     reload_if_changed,
 )
+
+#: The largest JSON body a page sends: the edited text of a long recording.
+MAX_JSON_BYTES = 8 * 1024 * 1024
 
 # routers/_helpers.py → routers → webapp → app → repo root.
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -32,8 +36,10 @@ async def maybe_json(request: Request) -> Dict[str, Any]:
     """
     if request.headers.get("content-type", "").startswith("application/json"):
         try:
-            data = await request.json()
+            data = await limited_json(request, MAX_JSON_BYTES)
             return data if isinstance(data, dict) else {}
+        except HTTPException:  # over the limit: tell the caller
+            raise
         except Exception:
             return {}
     return {}
