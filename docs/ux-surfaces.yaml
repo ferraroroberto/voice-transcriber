@@ -252,6 +252,55 @@ surfaces:
       - "hub down: the button says Polish unavailable and is disabled"
       - "Save is hidden once History holds the text"
     why: the card is one text in two versions, so Copy never has to ask which one.
+  - id: record.recording
+    area: record
+    title: Recording
+    root:
+      none: "a state drawn inside record.recorder, with no element of its own."
+    holds:
+      - "a take is live"
+  - id: record.resume
+    area: record
+    title: Continue this text
+    root:
+      none: "a state drawn inside record.recorder, with no element of its own."
+    holds:
+      - "a take saved while the page was in the background offers Continue this text"
+  - id: record.start-failure
+    area: record
+    title: Take not saved
+    root:
+      none: "a state drawn inside record.recorder, with no element of its own."
+    holds:
+      - "the status line and toast after a take that could not be saved"
+  - id: record.mic-silent
+    area: record
+    title: Silent mic warning
+    root:
+      none: "a state drawn inside record.mic-notice, with no element of its own."
+    holds:
+      - "no sound from the input during a take"
+  - id: record.mic-silent-remote
+    area: record
+    title: Silent remote mic warning
+    root:
+      none: "a state drawn inside record.mic-notice, with no element of its own."
+    holds:
+      - "the input is Remote Audio, so the warning names the Remote Desktop setting"
+  - id: record.live-partial
+    area: record
+    title: Live text
+    root:
+      none: "a state drawn inside record.text-card, with no element of its own."
+    holds:
+      - "partial text shown while recording"
+  - id: record.text-polished
+    area: record
+    title: Polished text
+    root:
+      none: "a state drawn inside record.text-card, with no element of its own."
+    holds:
+      - "the card showing the polished version"
   - id: history.pane
     area: history
     title: History tab
