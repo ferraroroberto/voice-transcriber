@@ -1,6 +1,6 @@
 /* Recording lifecycle — the app's side of a take: the server session, the
  * chunk upload, the finish call, background-finalise / resume. The mic and the
- * MediaRecorder are the vendored recorder core (_vendored/recorder), which
+ * MediaRecorder are the vendored recorder core (_vendored/controls/recorder), which
  * records the moment the mic is granted and holds the audio until the session
  * opens. The states and their legal moves are declared in take.js
  * (idle → starting → recording → finishing → idle); this module drives them.
@@ -13,7 +13,7 @@
 
 'use strict';
 
-import { icon } from '../_vendored/icons/icons.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
 import { els, state } from '../state.js';
 import { authFetch } from '../api.js';
 import {
@@ -21,9 +21,9 @@ import {
 } from '../ui.js';
 import { refreshHistory } from '../history/history.js';
 import { setupLevelMeter, teardownLevelMeter } from './level.js';
-import { createLevelSource } from '../_vendored/rec-wave/rec-wave.js';
-import { createRecorder } from '../_vendored/recorder/recorder.js';
-import { attachMicNotice } from '../_vendored/mic-notice/mic-notice.js';
+import { createLevelSource } from '../_vendored/controls/rec-wave/rec-wave.js';
+import { createRecorder } from '../_vendored/controls/recorder/recorder.js';
+import { attachMicNotice } from '../_vendored/controls/mic-notice/mic-notice.js';
 import { openPartialStream, closePartialStream } from './partials.js';
 import { acquireWakeLock, releaseWakeLock } from './wakelock.js';
 import { beginTake, endTake, isTake, transition } from './take.js';

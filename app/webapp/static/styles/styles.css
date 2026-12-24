@@ -391,7 +391,7 @@ html, body {
 .mode-language .select-native { max-width: 11rem; text-overflow: ellipsis; }
 
 /* ---------- cards ---------- */
-/* The card surface itself is the vendored component (_vendored/card/card.css);
+/* The card surface itself is the vendored component (_vendored/surfaces/card/card.css);
    only the stacking rhythm between cards is this app's: the gap below each,
    none above the first, so the first card starts where every fleet app's does. */
 .card { margin: 0 0 var(--gap); }
@@ -498,7 +498,7 @@ textarea.text-out.editable::placeholder {
 /* ---------- buttons ---------- */
 /* The compact footprint for a quiet list-foot button (History's "Show
    older takes"). Color/border/radius/cursor come from the vendored tier
-   (_vendored/button/button.css); this block only restates the smaller
+   (_vendored/controls/button/button.css); this block only restates the smaller
    footprint (the vendored tint's 48px/font-body/700 is too large here). */
 .button-tint.compact,
 .button-ghost.compact {

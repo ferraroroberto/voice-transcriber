@@ -61,13 +61,13 @@ vi.mock('../record/partials.js', () => ({
 vi.mock('../record/wakelock.js', () => ({
   acquireWakeLock: h.acquireWakeLock, releaseWakeLock: h.releaseWakeLock,
 }));
-vi.mock('../_vendored/icons/icons.js', () => ({ icon: () => '' }));
-vi.mock('../_vendored/rec-wave/rec-wave.js', () => ({
+vi.mock('../_vendored/shell/icons/icons.js', () => ({ icon: () => '' }));
+vi.mock('../_vendored/controls/rec-wave/rec-wave.js', () => ({
   createLevelSource: () => ({ close: h.closeLevelSource }),
 }));
-// The vendored recorder core (_vendored/recorder) is the real module here: it
+// The vendored recorder core (_vendored/controls/recorder) is the real module here: it
 // is the one that owns the mic and the MediaRecorder.
-vi.mock('../_vendored/mic-notice/mic-notice.js', () => ({
+vi.mock('../_vendored/controls/mic-notice/mic-notice.js', () => ({
   attachMicNotice: () => h.stopNotice,
 }));
 

@@ -8,20 +8,20 @@
 
 'use strict';
 
-import { initNavTabs } from './_vendored/nav/nav-tabs.js';
-import { setSwitch } from './_vendored/switch/switch.js';
-import { initUsageLog } from './_vendored/usage-log/usage-log.js';
-import { initDataStructure } from './_vendored/data-structure/data-structure.js';
-import { bindTextSize } from './_vendored/text-size/text-size.js';
-import { buildReadoutText, fmtBuildTime } from './_vendored/page-foot/page-foot.js';
-import { initRestartSheet, openRestartSheet } from './_vendored/page-foot/restart-sheet.js';
-import { bindSecuritySettings } from './_vendored/security-settings/security-settings.js';
-import { initStartupUpdate } from './_vendored/page-foot/startup-update.js';
-import { bindAutoUpdate } from './_vendored/auto-update/auto-update.js';
+import { initNavTabs } from './_vendored/shell/nav/nav-tabs.js';
+import { setSwitch } from './_vendored/controls/switch/switch.js';
+import { initUsageLog } from './_vendored/data/usage-log/usage-log.js';
+import { initDataStructure } from './_vendored/data/data-structure/data-structure.js';
+import { bindTextSize } from './_vendored/shell/text-size/text-size.js';
+import { buildReadoutText, fmtBuildTime } from './_vendored/shell/page-foot/page-foot.js';
+import { initRestartSheet, openRestartSheet } from './_vendored/shell/page-foot/restart-sheet.js';
+import { bindSecuritySettings } from './_vendored/access/security-settings/security-settings.js';
+import { initStartupUpdate } from './_vendored/shell/page-foot/startup-update.js';
+import { bindAutoUpdate } from './_vendored/shell/auto-update/auto-update.js';
 import { els, state, captureTokenFromURL, getStoredToken } from './state.js';
 import { authFetch } from './api.js';
 import { copyText, isOn, renderTextCard, setTextView, shownText, showToast, writeClipboard } from './ui.js';
-import { icon } from './_vendored/icons/icons.js';
+import { icon } from './_vendored/shell/icons/icons.js';
 import {
   applyConfigDefaults,
   bindFfmpegNotice,
@@ -49,7 +49,7 @@ import {
   refreshHistory,
 } from './history/history.js';
 import { onPolish, onReset, onSaveTranscript } from './record/polish.js';
-import { initBuildWatch } from './_vendored/build-watch/build-watch.js';
+import { initBuildWatch } from './_vendored/shell/build-watch/build-watch.js';
 
 captureTokenFromURL();
 
@@ -215,7 +215,7 @@ function bindEvents() {
 }
 
 function bindNav() {
-  // Fleet bottom-tab nav (vendored component — _vendored/nav/). Settings is
+  // Fleet bottom-tab nav (vendored component — _vendored/shell/nav/). Settings is
   // no tab (fleet NAV-03): every pane's header gear opens it (openSettings).
   navTabs = initNavTabs({
     storageKey: 'voice-transcriber.tab',

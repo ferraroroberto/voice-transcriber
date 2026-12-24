@@ -36,7 +36,9 @@ def take_ctx(webapp_client, monkeypatch):
         _write_wav(Path(dst))
 
     monkeypatch.setattr(sessions_router, "transcode_to_wav", _fake_transcode)
-    monkeypatch.setattr(sessions_router, "is_silent_wav", lambda *_a, **_k: (False, -20.0))
+    monkeypatch.setattr(
+        sessions_router, "is_silent_wav", lambda *_a, **_k: (False, -20.0)
+    )
     overrides["transcription"].transcribe_file.return_value = "hello there"
     return client, app, overrides
 

@@ -46,7 +46,7 @@ When the take ended without the user asking (recorder stopped, mic disconnected)
 
 ## Start path
 
-The recording starts the moment the mic is granted (the vendored `_vendored/recorder` core, which also releases the mic when the take ends, so the next take asks for it again). The server session opens behind the recording: chunks recorded before it answers are held in the browser and sent first, in order, once it does, and the live-partials stream opens then. A stop before the session answers sends the take as one chunk, reusing the session being created; a session that failed is created once more at the stop. When that fails too the status says `Failed — this take was not saved`, because the audio never left the browser. The core logs one `[dictation] timing` line per take (mic, recording, first chunk, session) for diagnosing a slow start.
+The recording starts the moment the mic is granted (the vendored `_vendored/controls/recorder` core, which also releases the mic when the take ends, so the next take asks for it again). The server session opens behind the recording: chunks recorded before it answers are held in the browser and sent first, in order, once it does, and the live-partials stream opens then. A stop before the session answers sends the take as one chunk, reusing the session being created; a session that failed is created once more at the stop. When that fails too the status says `Failed — this take was not saved`, because the audio never left the browser. The core logs one `[dictation] timing` line per take (mic, recording, first chunk, session) for diagnosing a slow start.
 
 ## Per-take flags
 

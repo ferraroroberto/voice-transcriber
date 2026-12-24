@@ -18,7 +18,12 @@ from fastapi.testclient import TestClient
 
 from src.runtime.probe_cache import ProbeCache
 
-_WHISPER_UP = {"running": True, "ownership": "external", "base_url": "http://stub:8090", "detail": "up"}
+_WHISPER_UP = {
+    "running": True,
+    "ownership": "external",
+    "base_url": "http://stub:8090",
+    "detail": "up",
+}
 
 
 def _client(app) -> httpx.AsyncClient:
@@ -36,7 +41,9 @@ def _stuck_hub_cache(app, release: threading.Event, wait_s: float) -> ProbeCache
     )
 
 
-@pytest.mark.parametrize("path", ["/api/version", "/api/analytics/summary", "/api/config", "/healthz"])
+@pytest.mark.parametrize(
+    "path", ["/api/version", "/api/analytics/summary", "/api/config", "/healthz"]
+)
 def test_other_endpoints_answer_while_a_status_probe_is_stuck(webapp_client, path):
     _, app, overrides = webapp_client
     release = threading.Event()
@@ -80,7 +87,9 @@ def test_status_reports_a_stuck_probe_as_unknown_within_its_wait(webapp_client):
     finally:
         release.set()
     assert elapsed < 1.0
-    assert body["llm_hub"]["reachable"] is None  # not answered: unknown, neither up nor down
+    assert (
+        body["llm_hub"]["reachable"] is None
+    )  # not answered: unknown, neither up nor down
     assert body["whisper"]["running"] is True
     assert body["ffmpeg_present"] is True
     assert body["age_seconds"]["llm_hub"] is None
