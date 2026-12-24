@@ -172,3 +172,23 @@ def test_header_line_names_only_exceptions_and_never_wraps(
     with authed_page.expect_request(lambda r: r.url.endswith("/api/status?recheck_ffmpeg=true")):
         authed_page.click("#ffmpegRecheck")
     expect(notice).to_be_hidden()
+
+
+@pytest.mark.desktop_only
+def test_update_notices_open(authed_page: Page, base_url: str) -> None:
+    """A checkout behind its remote and a moved build each raise their notice."""
+    page = authed_page
+    page.route("**/api/restart/startup-check", lambda route: route.fulfill(json={"state": "behind"}))
+    _open(page, base_url)
+    startup = page.locator("#startupUpdatePrompt")
+    expect(startup).to_contain_text("Update available")
+    surface(page, "app.startup-update")
+    startup.get_by_role("button", name="Dismiss").click()
+    expect(startup).to_be_hidden()
+
+    # The build watch reads again on the return to the foreground.
+    page.route("**/api/version", lambda route: route.fulfill(json={"asset_hash": "a-newer-build"}))
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    banner = page.locator("#buildPrompt")
+    expect(banner).to_contain_text("New version available")
+    surface(page, "app.update-banner")

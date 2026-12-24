@@ -69,13 +69,8 @@
   --gap: 12px;
   /* shared height for inline controls (toggle / select / input) */
   --control-h: 36px;
-  /* hit-target.min (design.md) — the 44px effective pointer-target floor. A
-     native input/select is a replaced element that can't carry a ::before
-     expansion, so it gets the real 44px box and paints its 36px control
-     inside a transparent --control-inset band (the fleet recipe for
-     replaced controls). */
+  /* hit-target.min (design.md) — the 44px effective pointer-target floor */
   --hit-min: 44px;
-  --control-inset: calc((var(--hit-min) - var(--control-h)) / 2);
   /* typography roles — system stack, weight (not case) for hierarchy */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-heading-xl: 2rem;
@@ -389,32 +384,11 @@ html, body {
   white-space: nowrap;
 }
 .mode-item .icon { width: var(--icon-inline); height: var(--icon-inline); }
-/* Language, the one mode that is a choice among many: the native select drawn
-   as the accent value, borderless, its 44px box the whole target. Explicit
-   `height`, never `min-height` (iOS ignores it on a select). */
-/* Its own line: beside the switches it would wrap them unevenly. */
+/* Language, the one mode that is a choice among many: the vendored
+   select-native, on its own line since beside the switches it would wrap
+   them unevenly. */
 .mode-language { flex-basis: 100%; justify-content: center; }
-.mode-select {
-  height: var(--hit-min);
-  max-width: 11rem;
-  padding: 0;
-  appearance: none;
-  -webkit-appearance: none;
-  background: transparent;
-  border: 0;
-  font: inherit;
-  color: var(--accent-text);
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-/* The select's own chevron: the one cue that the value is a choice. */
-.select-chevron { flex: none; color: var(--muted); pointer-events: none; }
-.mode-language .select-chevron { margin-left: -8px; }
-.mode-select:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-md);
-}
+.mode-language .select-native { max-width: 11rem; text-overflow: ellipsis; }
 
 /* ---------- cards ---------- */
 /* The card surface itself is the vendored component (_vendored/card/card.css);
@@ -572,26 +546,3 @@ textarea.text-out.editable::placeholder {
   color: var(--muted);
   font-size: var(--font-label);
 }
-
-/* The shared 36px inline control comes from the vendored select-native.css; only the
-   select's chevron-clearance is app-side. */
-.select-native { appearance: none; -webkit-appearance: none; padding-right: 32px; }
-
-/* Native inputs/selects reach the 44px floor with real geometry: the element
-   box is --hit-min tall, the visible 36px control is its padding box inside a
-   transparent vertical --control-inset border, and the 1px boundary is an
-   inset shadow on that padding box. The radius pair keeps the visible corners
-   at rounded.md and the focus ring hugs the visible box. Beats the vendored
-   rule on source order (this sheet loads after it). */
-.input-native,
-.select-native {
-  height: var(--hit-min);
-  border-style: solid;
-  border-color: transparent;
-  border-width: var(--control-inset) 0;
-  border-radius: var(--radius-md) / calc(var(--radius-md) + var(--control-inset));
-  background: var(--input-bg) padding-box;
-  box-shadow: inset 0 0 0 1px var(--control-border);
-}
-.input-native:focus-visible,
-.select-native:focus-visible { outline-offset: calc(2px - var(--control-inset)); }
