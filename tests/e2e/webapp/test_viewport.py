@@ -92,6 +92,7 @@ def _wide_layout(page: Page, base_url: str) -> None:
         latest_top = _box(page, "#latestCard")["y"]
         assert _box(page, "#takeDetail")["y"] == pytest.approx(latest_top, abs=0.6), scheme
     page.evaluate("() => { delete document.documentElement.dataset.theme; }")
+    surface(page, "history.take-detail")
 
     # Both kebabs (the Latest take card and every day row) once did nothing
     # visible here, because the detail pane is always open and a click only
