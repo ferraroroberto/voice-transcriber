@@ -112,6 +112,7 @@ still covers the same logic via the parity port in
 | `tests\unit\tray\test_tunnel_reconcile.py` | The tray's tunnel follows `webapp/tunnel_switch.json`: nothing starts while it is off, on starts one cloudflared, off stops it, a crash restarts while on, a refused start waits, and the saved URL file is cleared whenever the tunnel is off |
 | `tests\unit\tray\test_tunnel_log.py` | The tunnel log is a size-rotated file with a few backups: the default limits, rotation while cloudflared output is pumped through, and no leak into the app's own log |
 | `tests\unit\tray\test_tunnel_switch.py` | Only an unexpired `{"on": true}` in the switch file reads as on; a missing file, any other value or an `until` without a UTC offset is off |
+| `tests\unit\webapp\test_server_log.py` | The tray-started web app's output goes to its own `server.log` |
 | `tests\unit\webapp\test_event_loop.py` | Selector event-loop shim wiring + accept-loop resilience — root cause of the :8443 wedge |
 | `tests\unit\core\test_probe_cache.py` | `ProbeCache` on a fake clock and a stuck probe — fresh/stale/too-old reads, a probe that has not answered is unknown (never up or down), one probe in flight at a time, a failing probe stays unknown |
 | `tests\test_process_supervisor.py` | Shared adopt-or-spawn primitives — TCP probe, ownership ladder, spawn recipe, stop ladder, readiness poll, and a guard that neither manager calls `Popen` itself — composed by both `WhisperServerManager` and `WebappManager` |

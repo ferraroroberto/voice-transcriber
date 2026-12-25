@@ -41,7 +41,7 @@ An update keeps your own files; the tracked settings follow the repo. Paths are 
 | Activity and usage logs (SQLite) | outside the repo, in the `voice-transcriber` folder of the runtime-data root ([activity log](history-and-logs.md#persistent-activity-log)) |
 | whisper.cpp binary and model | `vendor\` |
 | Certificates and tunnel | `webapp\certificates\`, `webapp\cloudflared.yml`; the tunnel credentials are in your user profile's `.cloudflared` folder |
-| Failed sign-ins, whisper server output | `webapp\auth.log`, `.whisper_server.log` |
+| Failed sign-ins, web app server output, whisper server output | `webapp\auth.log`, `webapp\server.log` (tray-started web app; capped at 2 MB, three older files beside it), `.whisper_server.log` |
 
 Secrets are the token, the password hash, the certificate keys and the tunnel credentials. The app reads no `.env`.
 
