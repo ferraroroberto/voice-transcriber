@@ -28,6 +28,7 @@ import time
 from pathlib import Path
 from typing import IO, Any, Callable, Dict, List, Mapping, Optional, Union
 
+from src.logfiles.server_log import spawn_logged
 from src.no_window import NO_WINDOW
 
 logger = logging.getLogger(__name__)
@@ -55,14 +56,17 @@ def spawn_managed(
     *,
     name: str,
     cwd: Union[str, Path],
-    stdout: Union[int, IO[Any]],
-    stderr: Union[int, IO[Any]],
+    stdout: Union[int, IO[Any]] = subprocess.DEVNULL,
+    stderr: Union[int, IO[Any]] = subprocess.DEVNULL,
+    log_path: Optional[Path] = None,
     not_found_message: Callable[[FileNotFoundError], str],
     extra_env: Optional[Mapping[str, str]] = None,
 ) -> subprocess.Popen:
     """Popen a managed child with the shared recipe: UTF-8 stdio env, its
     own process group (so CTRL_BREAK_EVENT reaches only it) and no console
-    window on Windows. `extra_env` overlays the inherited environment. A
+    window on Windows. `extra_env` overlays the inherited environment. With
+    `log_path`, both streams go to that size-capped rotating file instead of
+    `stdout` / `stderr`. A
     missing executable raises `RuntimeError(not_found_message(exc))`; any
     other launch failure raises a `RuntimeError` naming `name`.
     """
@@ -78,6 +82,12 @@ def spawn_managed(
     if sys.platform == "win32":
         popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP | NO_WINDOW
     try:
+        if log_path is not None:
+            process, _ = spawn_logged(
+                cmd, log_path, cwd=cwd, env=env,
+                creationflags=popen_kwargs.get("creationflags", 0),
+            )
+            return process
         return subprocess.Popen(cmd, **popen_kwargs)
     except FileNotFoundError as exc:
         raise RuntimeError(not_found_message(exc)) from exc

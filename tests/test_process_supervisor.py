@@ -13,6 +13,7 @@ from __future__ import annotations
 import ast
 import socket
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -187,6 +188,25 @@ class TestSpawnManaged:
         )
         assert proc.wait(timeout=10) == 0
         assert out.read_text() == "1utf-8x"
+
+    def test_log_path_keeps_the_childs_traceback(self, tmp_path):
+        log = tmp_path / "server.log"
+        proc = spawn_managed(
+            [str(PYTHON), "-c", "print('started'); raise RuntimeError('forced server error')"],
+            name="probe",
+            cwd=tmp_path,
+            log_path=log,
+            not_found_message=lambda exc: "unused",
+        )
+        assert proc.wait(timeout=10) == 1
+        # The drain thread writes the exit line last, after the child's output.
+        deadline = time.monotonic() + 10
+        while "exited with code 1" not in (text := log.read_text(encoding="utf-8")):
+            assert time.monotonic() < deadline, text
+            time.sleep(0.05)
+        assert "started" in text
+        assert "Traceback" in text
+        assert "RuntimeError: forced server error" in text
 
     def test_missing_executable_raises_the_callers_message(self, tmp_path):
         with pytest.raises(RuntimeError, match="no such launcher"):

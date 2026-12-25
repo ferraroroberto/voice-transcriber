@@ -44,6 +44,9 @@ from src.runtime.process_supervisor import (
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+# The spawned server's stdout and stderr, so a crash leaves its traceback.
+# Its own file: nothing else may rotate it.
+SERVER_LOG = PROJECT_ROOT / "webapp" / "server.log"
 
 
 @dataclass(frozen=True)
@@ -250,8 +253,7 @@ class WebappManager:
                 cmd,
                 name="webapp",
                 cwd=PROJECT_ROOT,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                log_path=SERVER_LOG,
                 not_found_message=lambda exc: f"❌ python launcher not found: {exc}",
             )
 

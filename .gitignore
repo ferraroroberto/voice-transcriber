@@ -20,6 +20,7 @@ models/
 .whisper_server.pid
 .tray.pid
 *.log
+webapp/server.log.*
 .launcher-tmp/
 
 # --- Editor / OS ----------------------------------------------------------
