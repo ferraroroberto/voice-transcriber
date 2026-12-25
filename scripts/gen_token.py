@@ -114,6 +114,7 @@ def main() -> int:
     log.info("   %s", DEFAULT_CONFIG_PATH)
     log.info("")
     log.info("Token (also saved above — no need to copy):")
+    # security-exempt: the person who runs this script asked for the new token; it goes to the console only
     log.info("   %s", token)
     log.info("")
     log.info("See --help (or this script's module docstring) for what happens next.")

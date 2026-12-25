@@ -349,10 +349,12 @@ def _download(url: str, dest: Path) -> None:
 def _extract(archive: Path, dest: Path) -> None:
     if archive.name.endswith(".zip"):
         with zipfile.ZipFile(archive) as zf:
+            # security-exempt: a release file of the pinned project; zipfile drops ../ and drive parts of a member's name
             zf.extractall(dest)
     elif archive.name.endswith(".tar.gz") or archive.name.endswith(".tgz"):
         with tarfile.open(archive, "r:gz") as tf:
-            tf.extractall(dest)
+            # security-exempt: a release file of the pinned project; the data filter refuses paths and links that lead out
+            tf.extractall(dest, filter="data")
     else:
         raise RuntimeError(f"Unsupported archive format: {archive.name}")
 

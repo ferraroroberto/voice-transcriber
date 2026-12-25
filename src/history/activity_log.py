@@ -193,6 +193,7 @@ def read_events(
     params.append(max(1, int(limit)))
     query = f"SELECT * FROM events{where} ORDER BY ts DESC LIMIT ?"
     with _connect(path) as conn:
+        # security-exempt: _where returns constant clauses with placeholders; every value is bound
         rows = conn.execute(query, params).fetchall()
     return [
         {
@@ -221,6 +222,7 @@ def count_events(
     where, params = _where(event_type, since, until)
     query = f"SELECT COUNT(*) AS n FROM events{where}"
     with _connect(path) as conn:
+        # security-exempt: _where returns constant clauses with placeholders; every value is bound
         row = conn.execute(query, params).fetchone()
     return int(row["n"]) if row else 0
 

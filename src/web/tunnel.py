@@ -190,7 +190,7 @@ def persist_tunnel_url(hostname: str, url_file: Path) -> None:
         runtime_files.make_dirs(url_file.parent)
         runtime_files.save_text(url_file, url + "\n")
         logger.info(f"📡 Tunnel URL → {url_file}")
-        logger.info(f"   {url}")
+        logger.info(f"   https://{hostname}")
         if token:
             logger.info(
                 "🔐 auth_token is set — the URL above includes ?token=… so "
