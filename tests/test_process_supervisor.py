@@ -13,8 +13,8 @@ from __future__ import annotations
 import ast
 import socket
 import subprocess
-import time
 import sys
+import time
 from pathlib import Path
 
 import pytest
