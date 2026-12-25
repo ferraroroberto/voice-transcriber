@@ -29,7 +29,7 @@ The pre-ship gate also runs the ratchets below: vendored scripts, rules in `.fle
 - `[design_lint_ratchet]`: `docs/ratchets/web/design-lint-ratchet.md`.
 - `[request_budget_ratchet]`: `docs/ratchets/web/request-budget-ratchet.md`. Local: polls use the vendored `poll` helper and the middleware is the vendored `src/request_timing.py`.
 - `[windows_only_ratchet]`: `docs/ratchets/testing/windows-only-ratchet.md`.
-- `[probe_fake_ratchet]`: `docs/ratchets/testing/probe-fake-ratchet.md`. Per-platform fakes go in `tests/probes/`; carry a `MAC_NIGHTLY: unverified` line into the finish report and PR body.
+- `[probe_fake_ratchet]`: `docs/ratchets/testing/probe-fake-ratchet.md`. Per-platform fakes go in `tests/unit/probes/`; carry a `MAC_NIGHTLY: unverified` line into the finish report and PR body.
 - `[port_host_ratchet]`: `docs/ratchets/machine/port-host-ratchet.md`. Ask the vendored `src/hub_endpoint.py` for a hub address, never write it.
 - `[install_standard_ratchet]`: `docs/ratchets/machine/install-standard-ratchet.md`.
 - `[personal_data_ratchet]`: `docs/ratchets/safety/personal-data-ratchet.md`.

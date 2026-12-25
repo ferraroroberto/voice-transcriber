@@ -16,7 +16,7 @@ from pathlib import Path
 # Third-party imports
 import pytest
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 SAMPLES = sorted((PROJECT_ROOT / "config").glob("*.sample.json"))
 
 _SCRIPT_RE = re.compile(r"\bscripts/[\w./-]+\.(?:py|ps1|bat)\b")

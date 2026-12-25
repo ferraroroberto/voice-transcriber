@@ -18,7 +18,7 @@ import re
 import tomllib
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 FLEET_TOML = REPO_ROOT / ".fleet.toml"
 TESTING_DOC = REPO_ROOT / "docs" / "testing.md"
 _RATCHET_BOLD = re.compile(r"\*\*([A-Za-z]+(?: [A-Za-z]+)* ratchet)\*\*")

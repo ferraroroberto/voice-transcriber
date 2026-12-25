@@ -136,7 +136,7 @@ try {
 
     # Comment ratchet: issue references in product-code comments. Call the wrapper,
     # never fleet_ratchets.comment_ratchet: the wrapper maps exit 3 (a file could not be
-    # scanned) to a failure (tests/ratchets/test_ratchet_stages.py pins it). Whole
+    # scanned) to a failure (tests/unit/ratchets/test_ratchet_stages.py pins it). Whole
     # tree, never routed.
     Write-Host "==> comment ratchet (issue references in comments)..." -ForegroundColor Cyan
     & $python -m scripts.gates.comment_ratchet_gate
@@ -144,7 +144,7 @@ try {
 
     # Instruction ratchet: the prompt audit's deterministic rules over CLAUDE.md and
     # AGENTS.md. Call the wrapper, never fleet_ratchets.instruction_ratchet: the wrapper maps
-    # exit 3 (a file could not be read) to a failure (tests/ratchets/test_ratchet_stages.py
+    # exit 3 (a file could not be read) to a failure (tests/unit/ratchets/test_ratchet_stages.py
     # pins it). Whole tree, never routed.
     Write-Host "==> instruction ratchet (rules and size caps over CLAUDE.md / AGENTS.md)..." -ForegroundColor Cyan
     & $python -m scripts.gates.instruction_ratchet_gate
@@ -152,7 +152,7 @@ try {
 
     # Doc references ratchet: a path, module or port the docs name that no longer exists.
     # Call the wrapper, never fleet_ratchets.doc_refs_ratchet: the wrapper maps exit 3 (a doc
-    # could not be read) to a failure (tests/ratchets/test_ratchet_stages.py pins it).
+    # could not be read) to a failure (tests/unit/ratchets/test_ratchet_stages.py pins it).
     # Whole tree, never routed: a code change can strand a reference without touching the doc.
     Write-Host "==> doc references ratchet (paths, modules and ports named in the docs)..." -ForegroundColor Cyan
     & $python -m scripts.gates.doc_refs_ratchet_gate
@@ -160,7 +160,7 @@ try {
 
     # Dead code ratchet: a definition no tracked Python file reads. Call the wrapper, never
     # fleet_ratchets.dead_code_ratchet: the wrapper maps exit 3 (a .py file could not be parsed)
-    # to a failure (tests/ratchets/test_ratchet_stages.py pins it). Whole tree, never
+    # to a failure (tests/unit/ratchets/test_ratchet_stages.py pins it). Whole tree, never
     # routed: deleting the last caller in one file strands a definition in another.
     Write-Host "==> dead code ratchet (definitions nothing references)..." -ForegroundColor Cyan
     & $python -m scripts.gates.dead_code_ratchet_gate
@@ -168,7 +168,7 @@ try {
 
     # Runtime write ratchet: a write target resolving under a code folder. Call the wrapper:
     # it maps exit 3 (a new target it cannot resolve) to a failure
-    # (tests/ratchets/test_ratchet_stages.py pins it). Whole tree, never routed.
+    # (tests/unit/ratchets/test_ratchet_stages.py pins it). Whole tree, never routed.
     Write-Host "==> runtime write ratchet (writes resolving under a code folder)..." -ForegroundColor Cyan
     & $python -m scripts.gates.runtime_write_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "runtime write ratchet failed (a file gained a write under a code folder, or a target could not be resolved)." }
@@ -176,7 +176,7 @@ try {
     # Usage track ratchet: a control with no constant tracking id, a <dialog> with no
     # data-track-view, a built id, or an app that does not reach its usage log. Call the
     # wrapper: it maps exit 3 (a file could not be read or closed) to a failure
-    # (tests/ratchets/test_ratchet_stages.py pins it). Whole tree, never routed.
+    # (tests/unit/ratchets/test_ratchet_stages.py pins it). Whole tree, never routed.
     Write-Host "==> usage track ratchet (tracked controls, sheets and ids, usage log wired)..." -ForegroundColor Cyan
     & $python -m scripts.gates.usage_track_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "usage track ratchet failed (an untracked control or sheet, a built id, the usage log not wired, or a file could not be read)." }
@@ -186,7 +186,7 @@ try {
     # no entry, a map that cannot be rendered, or a committed docs/ux-surface-map.md page
     # (generated on demand, never committed). Call the
     # wrapper: it maps exit 3 (a file could not be read or closed) to a failure
-    # (tests/ratchets/test_ratchet_stages.py pins it). Whole tree, never routed.
+    # (tests/unit/ratchets/test_ratchet_stages.py pins it). Whole tree, never routed.
     Write-Host "==> ux surface ratchet (surface ids and the map)..." -ForegroundColor Cyan
     & $python -m scripts.gates.ux_surface_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "ux surface ratchet failed (an unmarked, unmapped, stale or duplicate surface, a map that cannot be rendered, a committed generated page, or a file could not be read)." }
@@ -199,7 +199,7 @@ try {
     # Request budget ratchet: a fixed-rate browser poll, a poll under 2 s, an unwatched
     # server loop, a directory scan in a handler, default-pool work, a missing timing
     # middleware. Call the wrapper: it maps exit 3 (a file could not be read or parsed) to a
-    # failure (tests/ratchets/test_ratchet_stages.py pins it). Whole tree, never routed.
+    # failure (tests/unit/ratchets/test_ratchet_stages.py pins it). Whole tree, never routed.
     Write-Host "==> request budget ratchet (polls, loops, pools, timing middleware)..." -ForegroundColor Cyan
     & $python -m scripts.gates.request_budget_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "request budget ratchet failed (a rule's hits rose, or a file could not be read or parsed)." }
@@ -207,7 +207,7 @@ try {
     # Windows-only ratchet: a test that needs Windows with no `windows_only` marker or
     # platform guard turns the Mac nightly red. Call the wrapper, never
     # fleet_ratchets.windows_only_ratchet: the wrapper maps exit 3 (a test module could not be
-    # read or parsed) to a failure (tests/ratchets/test_ratchet_stages.py pins it). Whole
+    # read or parsed) to a failure (tests/unit/ratchets/test_ratchet_stages.py pins it). Whole
     # tree, never routed.
     Write-Host "==> windows only ratchet (Windows-only tests carry the marker or a guard)..." -ForegroundColor Cyan
     & $python -m scripts.gates.windows_only_ratchet_gate
@@ -216,7 +216,7 @@ try {
     # Probe fake ratchet: a process, port or listener probe with no per-platform fake, or
     # changed with no change to a test reaching it. Call the wrapper, never
     # fleet_ratchets.probe_fake_ratchet: the wrapper maps exit 3 (git or a file could not be
-    # read) to a failure (tests/ratchets/test_ratchet_stages.py pins it). It diffs against
+    # read) to a failure (tests/unit/ratchets/test_ratchet_stages.py pins it). It diffs against
     # origin/main, so a shallow checkout cannot run it. Whole tree, never routed.
     Write-Host "==> probe fake ratchet (process and port probes faked per platform)..." -ForegroundColor Cyan
     & $python -m scripts.gates.probe_fake_ratchet_gate

@@ -19,7 +19,7 @@ import pytest
 
 from tests.unit.gate.test_static_ratchet_gate import _fake_script
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 # name -> the gate wrapper module for each stage this module pins
 STAGES = ["comment", "instruction", "doc_refs", "dead_code", "runtime_write", "usage_track", "ux_surface", "request_budget", "windows_only", "probe_fake"]

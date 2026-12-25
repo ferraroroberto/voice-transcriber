@@ -17,7 +17,7 @@ import pytest
 
 from src.runtime import process_supervisor
 
-SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "scripts"
+SCRIPTS_DIR = Path(__file__).resolve().parents[3] / "scripts"
 
 ACCEPTED = 0
 # (refused, timed out): WSAECONNREFUSED / WSAEWOULDBLOCK, then the POSIX errnos.
