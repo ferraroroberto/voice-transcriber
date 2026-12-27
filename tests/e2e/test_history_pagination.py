@@ -126,8 +126,8 @@ def test_latest_card_day_groups_select_mode_and_paging(
           el.scrollIntoView({ block: 'center' });
           const r = el.getBoundingClientRect();
           const x = r.left + r.width / 2;
-          // 44px from 8 above the box to its bottom edge.
-          return r.width >= 44 && [r.top - 7, r.bottom - 1].every(
+          // 44px: 4 above and 4 below the 36px box.
+          return r.width >= 44 && [r.top - 3.5, r.bottom + 3.5].every(
             (py) => document.elementFromPoint(x, py) === el);
         }"""
     ), "Select lost its 44px hit target"
