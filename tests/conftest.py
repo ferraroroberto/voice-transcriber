@@ -22,6 +22,7 @@ import pytest
 
 # Local
 from src import hub_endpoint
+
 # pytest hook: log files inside the checkout go to a temp folder for the run.
 from src.logfiles.log_isolation import pytest_configure  # noqa: F401
 from src.runtime_data import app_dir_env_var
