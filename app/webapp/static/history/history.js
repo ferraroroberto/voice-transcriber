@@ -262,7 +262,7 @@ function dayGroups(rows) {
       const sel = document.createElement('button');
       sel.type = 'button';
       sel.id = 'selectTakes';
-      sel.className = 'day-select';
+      sel.className = 'button-ghost day-select';
       sel.dataset.track = 'history.select';
       sel.textContent = 'Select';
       sel.addEventListener('click', () => setSelecting(true));

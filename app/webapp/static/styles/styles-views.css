@@ -53,21 +53,13 @@
   align-items: center;
   gap: var(--space-sm);
   min-height: var(--row-sm);
-  margin: var(--space-sm) var(--space-xs) calc(-1 * var(--space-xs));
+  margin: var(--space-sm) var(--space-xs) 0;
 }
 .day-count { font-variant-numeric: tabular-nums; }
-.day-select {
-  margin-left: auto;
-  min-height: var(--hit-min);
-  padding: 0 var(--space-xs);
-  border: 0;
-  background: transparent;
-  color: var(--accent-text);
-  font-family: var(--font);
-  font-size: var(--font-label);
-  font-weight: 600;
-  cursor: pointer;
-}
+/* The vendored ghost tier draws it. Its inset is measured inside the 1px
+   border, which gives 42px; one more pixel a side makes the 44px target. */
+.day-select { margin-left: auto; }
+.day-select::before { inset: -5px 0; }
 .history-list {
   list-style: none;
   margin: 0;

@@ -118,6 +118,20 @@ def test_latest_card_day_groups_select_mode_and_paging(
     surface(authed_page, "history.take-list")
     expect(authed_page.locator(".take-row .take-tick:visible")).to_have_count(0)
 
+    # The vendored ghost tier draws Select; its 36px box keeps a 44px target.
+    select = authed_page.locator("#selectTakes")
+    expect(select).to_have_class(re.compile(r"\bbutton-ghost\b"))
+    assert select.evaluate(
+        """el => {
+          el.scrollIntoView({ block: 'center' });
+          const r = el.getBoundingClientRect();
+          const x = r.left + r.width / 2;
+          // 44px: 4 above and 4 below the 36px box.
+          return r.width >= 44 && [r.top - 3.5, r.bottom + 3.5].every(
+            (py) => document.elementFromPoint(x, py) === el);
+        }"""
+    ), "Select lost its 44px hit target"
+
     authed_page.click("#selectTakes")
     expect(authed_page.locator("#latestCard")).to_be_hidden()
     expect(rows).to_have_count(_PAGE)  # the newest is a row while selecting
