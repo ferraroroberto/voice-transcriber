@@ -35,7 +35,8 @@
 # tracked file's personal-data count above .ratchets/personal-data.json; exit 3, which
 # includes a missing term list, fails too), the port host ratchet (no script or code
 # file's count of port, host or hub-address literals above .ratchets/port-host.json;
-# exit 3 fails too), the non-e2e pytest suite, then
+# exit 3 fails too), the clean tree ratchet (a disposable webapp start writes no path
+# into the work tree beyond .ratchets/clean-tree.json; exit 3 fails too), the non-e2e pytest suite, then
 # the Playwright e2e suite (Chromium + WebKit/iPhone projections) on two workers,
 # each against its own disposable webapp on a free port. The e2e stage is routed by the diff
 # (scripts/e2e_route.py over the .fleet.toml [e2e] rules): nothing for a
@@ -258,6 +259,15 @@ try {
     $portHostExit = $LASTEXITCODE
     if ($portHostExit -eq 3) { Fail "port host ratchet NOT CONFIRMED (a file could not be listed, read or parsed)." }
     if ($portHostExit -ne 0) { Fail "port host ratchet failed (a file gained a port, host or hub-address literal, or a bad table or baseline)." }
+
+    # Clean tree ratchet: a start that writes into the work tree breaks the next
+    # `git pull --ff-only`. It boots a disposable webapp once ([clean_tree_ratchet] smoke).
+    # Exit 3 (git unusable, or the smoke did not start) is its own failure, never a pass.
+    Write-Host "==> clean tree ratchet (a start leaves git status unchanged)..." -ForegroundColor Cyan
+    & $python -m fleet_ratchets.clean_tree_ratchet
+    $cleanTreeExit = $LASTEXITCODE
+    if ($cleanTreeExit -eq 3) { Fail "clean tree ratchet NOT CONFIRMED (the smoke or the tree could not be observed)." }
+    if ($cleanTreeExit -ne 0) { Fail "clean tree ratchet failed (the start wrote a path, or a bad table or baseline)." }
 
     Write-Host "==> glossary ratchet (no new use of an avoided word)..." -ForegroundColor Cyan
     & $python -m fleet_ratchets.glossary_ratchet
