@@ -56,18 +56,10 @@
   margin: var(--space-sm) var(--space-xs) calc(-1 * var(--space-xs));
 }
 .day-count { font-variant-numeric: tabular-nums; }
-.day-select {
-  margin-left: auto;
-  min-height: var(--hit-min);
-  padding: 0 var(--space-xs);
-  border: 0;
-  background: transparent;
-  color: var(--accent-text);
-  font-family: var(--font);
-  font-size: var(--font-label);
-  font-weight: 600;
-  cursor: pointer;
-}
+/* The vendored ghost tier draws it. The day's card overlaps the head from
+   below, so the 44px target grows upward from the 36px box. */
+.day-select { margin-left: auto; }
+.day-select::before { inset: -8px 0 0; }
 .history-list {
   list-style: none;
   margin: 0;
