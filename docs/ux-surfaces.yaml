@@ -61,6 +61,8 @@ surfaces:
     area: app
     title: Navigation
     root: data-surface
+    walk:
+      state: initial
     reach:
       - always on screen
     holds:
@@ -80,6 +82,8 @@ surfaces:
     area: app
     title: Build readout
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the end of every tab
     holds:
@@ -90,6 +94,8 @@ surfaces:
     area: app
     title: Toast
     root: data-surface
+    walk:
+      state: toast-shown
     reach:
       - "after a copy, a save, a redo, a polish, a send to task-os, a delete or any failed call"
     holds:
@@ -101,6 +107,8 @@ surfaces:
     area: app
     title: New-version notice
     root: data-surface
+    walk:
+      state: update-pending
     holds:
       - "(stamped by the vendored build-watch component itself)"
       - "a banner offering Reload when the server moved to a newer build while the page stayed open"
@@ -111,6 +119,8 @@ surfaces:
     area: app
     title: Startup update notice
     root: data-surface
+    walk:
+      state: behind-remote
     holds:
       - "(stamped by the vendored page-foot startup-update script itself)"
       - "a notice shown once when the app starts behind its remote: Pull and restart, or Restart once Update automatically already pulled"
@@ -124,6 +134,8 @@ surfaces:
     area: app
     title: Sign-in sheet
     root: data-surface
+    walk:
+      state: signed-out
     reach:
       - "any call the server answers with 401 from a device that is not the PC"
     holds:
@@ -137,6 +149,8 @@ surfaces:
     area: record
     title: Record tab
     root: data-surface
+    walk:
+      state: initial
     reach:
       - "the Record tab"
       - "the page's first screen"
@@ -152,6 +166,8 @@ surfaces:
     area: record
     title: Record header
     root: data-surface
+    walk:
+      state: initial
     holds:
       - "Record title, one live context line, the theme toggle, the Settings gear"
     does:
@@ -170,6 +186,8 @@ surfaces:
     area: record
     title: Audio conversion notice
     root: data-surface
+    walk:
+      state: ffmpeg-missing
     reach:
       - "shown by itself while the server reports ffmpeg missing"
     holds:
@@ -187,6 +205,8 @@ surfaces:
     area: record
     title: Recorder
     root: data-surface
+    walk:
+      state: initial
     holds:
       - "the record circle"
       - "Continue this text beside it, only after a take was finalised in the background"
@@ -222,6 +242,8 @@ surfaces:
     area: record
     title: Mic notice
     root: data-surface
+    walk:
+      state: recording
     reach:
       - "starts with a take and ends with it"
     holds:
@@ -234,6 +256,8 @@ surfaces:
     area: record
     title: Text card
     root: data-surface
+    walk:
+      state: initial
     holds:
       - "the Transcript and Polished switch, shown once a polish exists"
       - "one editable text box at a time; both versions keep their edits"
@@ -257,6 +281,8 @@ surfaces:
     title: Recording
     root:
       none: "a state drawn inside record.recorder, with no element of its own."
+    walk:
+      state: recording
     holds:
       - "a take is live"
   - id: record.resume
@@ -264,6 +290,8 @@ surfaces:
     title: Continue this text
     root:
       none: "a state drawn inside record.recorder, with no element of its own."
+    walk:
+      state: finalised-in-background
     holds:
       - "a take saved while the page was in the background offers Continue this text"
   - id: record.start-failure
@@ -271,6 +299,8 @@ surfaces:
     title: Take not saved
     root:
       none: "a state drawn inside record.recorder, with no element of its own."
+    walk:
+      state: take-not-saved
     holds:
       - "the status line and toast after a take that could not be saved"
   - id: record.mic-silent
@@ -278,6 +308,8 @@ surfaces:
     title: Silent mic warning
     root:
       none: "a state drawn inside record.mic-notice, with no element of its own."
+    walk:
+      state: mic-silent
     holds:
       - "no sound from the input during a take"
   - id: record.mic-silent-remote
@@ -285,6 +317,8 @@ surfaces:
     title: Silent remote mic warning
     root:
       none: "a state drawn inside record.mic-notice, with no element of its own."
+    walk:
+      state: mic-silent-remote
     holds:
       - "the input is Remote Audio, so the warning names the Remote Desktop setting"
   - id: record.live-partial
@@ -292,6 +326,8 @@ surfaces:
     title: Live text
     root:
       none: "a state drawn inside record.text-card, with no element of its own."
+    walk:
+      state: live-partial
     holds:
       - "partial text shown while recording"
   - id: record.text-polished
@@ -299,12 +335,16 @@ surfaces:
     title: Polished text
     root:
       none: "a state drawn inside record.text-card, with no element of its own."
+    walk:
+      state: text-polished
     holds:
       - "the card showing the polished version"
   - id: history.pane
     area: history
     title: History tab
     root: data-surface
+    walk:
+      trigger: '#tabHistory'
     reach:
       - "the History tab"
     holds:
@@ -319,6 +359,8 @@ surfaces:
     area: history
     title: History header
     root: data-surface
+    walk:
+      trigger: '#tabHistory'
     holds:
       - "History title, one live context line, the theme toggle, the Settings gear"
     states:
@@ -332,6 +374,9 @@ surfaces:
     area: history
     title: Latest take card
     root: data-surface
+    walk:
+      state: has-takes
+      from: history.pane
     holds:
       - "the newest take: when, text, words and length"
       - "Copy"
@@ -350,6 +395,9 @@ surfaces:
     area: history
     title: Take list
     root: data-surface
+    walk:
+      state: has-takes
+      from: history.pane
     holds:
       - "one overline per day with its count and a card of take rows"
       - "Select, on the first day's overline"
@@ -369,6 +417,9 @@ surfaces:
     area: history
     title: Take row
     root: data-surface
+    walk:
+      state: has-takes
+      from: history.pane
     holds:
       - "the time, one line of text, words and length, the source, a language chip when not the default"
       - "the kebab"
@@ -387,6 +438,9 @@ surfaces:
     area: history
     title: History empty state
     root: data-surface
+    walk:
+      state: empty-history
+      from: history.pane
     reach:
       - "no takes yet, or every take deleted"
     holds:
@@ -395,6 +449,10 @@ surfaces:
     area: history
     title: Select bar
     root: data-surface
+    walk:
+      state: has-takes
+      from: history.pane
+      trigger: '.day-select'
     reach:
       - "Select on the first day's overline"
     holds:
@@ -411,6 +469,10 @@ surfaces:
     area: history
     title: Take menu
     root: data-surface
+    walk:
+      state: has-takes
+      from: history.pane
+      trigger: '#latestMore'
     reach:
       - "the kebab on a row or on the Latest take card"
     holds:
@@ -437,6 +499,10 @@ surfaces:
     area: history
     title: Take sheet
     root: data-surface
+    walk:
+      state: has-takes
+      from: history.take-menu
+      trigger: '[data-track="history.menu-open"]'
     reach:
       - "Open take or Delete in the take menu on a phone or narrow window"
     holds:
@@ -465,6 +531,9 @@ surfaces:
     area: history
     title: Take detail pane
     root: data-surface
+    walk:
+      state: has-takes
+      from: history.pane
     reach:
       - "a wide window: the pane beside the list, always showing a take (the picked one, else the newest)"
     holds:
@@ -480,6 +549,8 @@ surfaces:
     area: settings
     title: Settings page
     root: data-surface
+    walk:
+      trigger: '#paneRecord .home-settings'
     reach:
       - "the gear in either header"
     holds:
@@ -506,6 +577,9 @@ surfaces:
     area: settings
     title: Dictation
     root: data-surface
+    walk:
+      state: initial
+      from: settings.page
     holds:
       - "Translate to English, a switch"
       - "Microphone, a select"
@@ -522,6 +596,9 @@ surfaces:
     area: settings
     title: Sound
     root: data-surface
+    walk:
+      state: initial
+      from: settings.page
     holds:
       - "Boost quiet audio, a switch"
       - "Boost amount, a number in dB"
@@ -534,6 +611,9 @@ surfaces:
     area: settings
     title: Polish
     root: data-surface
+    walk:
+      state: initial
+      from: settings.page
     holds:
       - "Model, a select"
       - "Style, a select"
@@ -547,6 +627,9 @@ surfaces:
     area: settings
     title: History settings
     root: data-surface
+    walk:
+      state: initial
+      from: settings.page
     holds:
       - "Keep audio for, a number of days"
       - "Delete all takes"
@@ -562,6 +645,9 @@ surfaces:
     area: settings
     title: Display
     root: data-surface
+    walk:
+      state: initial
+      from: settings.page
     holds:
       - "Text size, Small, Default or Large"
     does:
@@ -570,6 +656,9 @@ surfaces:
     area: settings
     title: Services
     root: data-surface
+    walk:
+      state: initial
+      from: settings.page
     holds:
       - "Transcription, Local fallback, Polish, Audio conversion, each with its state in words"
     states:
@@ -581,6 +670,9 @@ surfaces:
     area: settings
     title: Security
     root: data-surface
+    walk:
+      state: initial
+      from: settings.page
     reach:
       - "Settings, Security"
     holds:
@@ -598,6 +690,9 @@ surfaces:
     area: settings
     title: Set password sheet
     root: data-surface
+    walk:
+      from: settings.page
+      trigger: '#securityPasswordRow'
     reach:
       - "Settings, Security, Password"
     holds:
@@ -615,6 +710,9 @@ surfaces:
     area: settings
     title: Data structure
     root: data-surface
+    walk:
+      state: initial
+      from: settings.page
     holds:
       - "one row per database, Activity log and Usage log, each with how many tables it has, or Unknown"
     does:
@@ -630,6 +728,9 @@ surfaces:
     area: settings
     title: Data structure sheet
     root: data-surface
+    walk:
+      from: settings.page
+      trigger: '.data-structure-row'
     reach:
       - "Settings, Data structure, a database"
     holds:
@@ -649,6 +750,9 @@ surfaces:
     area: settings
     title: About
     root: data-surface
+    walk:
+      state: initial
+      from: settings.page
     holds:
       - "Update automatically, a switch, off until turned on"
       - "Build, the sha and time of the loaded code"
@@ -661,6 +765,9 @@ surfaces:
     area: settings
     title: Polish instructions sheet
     root: data-surface
+    walk:
+      from: settings.page
+      trigger: '#openPromptSheet'
     reach:
       - "Settings, Polish, Instructions"
     holds:
@@ -674,6 +781,9 @@ surfaces:
     area: settings
     title: Delete all takes sheet
     root: data-surface
+    walk:
+      from: settings.page
+      trigger: '#cleanAll'
     reach:
       - "Settings, History, Delete all takes"
     holds:
@@ -688,6 +798,8 @@ surfaces:
     title: Dismissing a sheet
     root:
       none: "an input handled by every dialog, with no element of its own."
+    walk:
+      none: "Escape, the close button and a backdrop tap close a surface; they open none."
     reach:
       - "Escape, the close button, or a tap on the backdrop outside the card"
     does:
@@ -701,6 +813,8 @@ surfaces:
     title: Menu keys
     root:
       none: "keyboard paths inside the take menu, with no element of their own."
+    walk:
+      none: "keyboard input inside the take menu; a walk clicks, it does not press keys."
     reach:
       - "Enter, Space or a tap on a kebab opens the menu on its first item"
       - "ArrowDown and ArrowUp on the kebab open it on the first or last item"
@@ -714,6 +828,8 @@ surfaces:
     title: Leaving the page mid-take
     root:
       none: "the page being hidden, with no element of its own."
+    walk:
+      none: "needs the page hidden while a take records, which no click does."
     reach:
       - "switching apps or locking the screen while recording"
     does:
