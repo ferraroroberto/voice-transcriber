@@ -199,7 +199,7 @@ flowchart TB
   subgraph tests["tests/ — pytest + Playwright e2e"]
     UNITTESTS["test_*.py — src/ + webapp routes + auth"]
     E2E["e2e/ — pytest-playwright SPA smoke\n(Chromium + WebKit/iPhone)"]
-    VERIFYSHIP["scripts/verify-before-ship.ps1\npy_compile -> static/docs/structure/conventions/comment/\ninstruction/doc-refs/dead-code/port-host ratchets -> pytest (no smoke)\n-> diff-routed e2e on a disposable instance"]
+    VERIFYSHIP["scripts/verify-before-ship.ps1\npy_compile -> static/docs/structure/conventions/comment/\ninstruction/doc-refs/dead-code/port-host/clean-tree ratchets -> pytest (no smoke)\n-> diff-routed e2e on a disposable instance"]
   end
   VERIFYSHIP --> UNITTESTS
   VERIFYSHIP --> E2E
