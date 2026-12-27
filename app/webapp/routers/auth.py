@@ -26,6 +26,7 @@ from fastapi import APIRouter, HTTPException, Request
 from app.webapp.middleware import is_pc_itself
 from app.webapp.routers._helpers import current_webapp_config, maybe_json
 from src import password
+from src.logfiles.log_isolation import follow_test_redirect
 from src.login_alert import build_login_alert
 from src.login_lockout import LockoutAlert, LoginLockout, retry_after_header
 from src.notify import Notifier, TelegramConfig, build_notifier
@@ -36,6 +37,7 @@ logger = logging.getLogger(__name__)
 # Dedicated logger for password attempts — written to webapp/auth.log.
 auth_logger = logging.getLogger("vt.auth")
 _AUTH_LOG_PATH = Path(__file__).resolve().parents[3] / "webapp" / "auth.log"
+_AUTH_HANDLER_NAME = "vt.auth.file"
 
 APP_NAME = "voice-transcriber"
 
@@ -66,15 +68,16 @@ def make_login_alert(
 
 def ensure_log_handler() -> None:
     """Attach a file handler for ``webapp/auth.log`` to ``vt.auth`` once."""
-    if any(
-        isinstance(h, logging.FileHandler)
-        and Path(h.baseFilename).resolve() == _AUTH_LOG_PATH.resolve()
-        for h in auth_logger.handlers
-    ):
+    # Matched by name, not path: a test run moves the handler's file elsewhere.
+    if any(h.get_name() == _AUTH_HANDLER_NAME for h in auth_logger.handlers):
         return
+    # A server a test boots is its own process: it has to follow the run's
+    # redirect before it opens the file.
+    follow_test_redirect()
     try:
         _AUTH_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
         fh = logging.FileHandler(_AUTH_LOG_PATH, encoding="utf-8")
+        fh.set_name(_AUTH_HANDLER_NAME)
         fh.setLevel(logging.INFO)
         fh.setFormatter(
             logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")

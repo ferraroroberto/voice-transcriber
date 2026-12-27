@@ -13,7 +13,7 @@ See `README.md` for setup and usage; it indexes the topic docs under `docs/` (la
 
 **Surface map.** A visible change updates `docs/ux-surfaces.yaml` in the same PR; the test that opens a surface calls `surface(page, "<id>")` with that same id.
 
-The pre-ship gate also runs the ratchets below: vendored scripts, rules in `.fleet.toml [<name>_ratchet]`, baseline `.ratchets/<name-with-hyphens>.json`. All run through `python -m scripts.<name>_ratchet_gate` except structure, install-standard, personal-data and port-host, which run the script directly. The rule, its exit codes and how to fix a hit are in `docs/<name>-ratchet.md`; fix at the source rather than baselining.
+The pre-ship gate also runs the ratchets below: vendored scripts, rules in `.fleet.toml [<name>_ratchet]`, baseline `.ratchets/<name-with-hyphens>.json`. All run through `python -m scripts.<name>_ratchet_gate` except structure, install-standard, personal-data, port-host and clean-tree, which run the script directly. The rule, its exit codes and how to fix a hit are in `docs/<name>-ratchet.md`; fix at the source rather than baselining.
 
 - `[static_ratchet]`: `docs/ratchets/code/static-ratchet.md`. Node is a prerequisite.
 - `[comment_ratchet]`: `docs/ratchets/code/comment-ratchet.md`.
@@ -31,6 +31,7 @@ The pre-ship gate also runs the ratchets below: vendored scripts, rules in `.fle
 - `[windows_only_ratchet]`: `docs/ratchets/testing/windows-only-ratchet.md`.
 - `[probe_fake_ratchet]`: `docs/ratchets/testing/probe-fake-ratchet.md`. Per-platform fakes go in `tests/unit/probes/`; carry a `MAC_NIGHTLY: unverified` line into the finish report and PR body.
 - `[port_host_ratchet]`: `docs/ratchets/machine/port-host-ratchet.md`. Ask the vendored `src/hub_endpoint.py` for a hub address, never write it.
+- `[clean_tree_ratchet]`: `docs/ratchets/machine/clean-tree-ratchet.md`. Its smoke is `scripts/clean_tree_smoke.py`; keep it off every running service.
 - `[install_standard_ratchet]`: `docs/ratchets/machine/install-standard-ratchet.md`.
 - `[personal_data_ratchet]`: `docs/ratchets/safety/personal-data-ratchet.md`.
 - `[glossary_ratchet]`: `docs/ratchets/writing/glossary-ratchet.md`.
