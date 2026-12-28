@@ -103,6 +103,10 @@ switch in the webapp, **➕ Append mode** menu item in the tray,
 window. The tray menu and tk checkbox share one flag so toggling
 either keeps both in sync; the webapp toggle is independent.
 
+### Level meter
+
+With High or Studio nothing rides the gain, so the level is set by hand before the take. **Check level** under the Record card opens the mic and shows one bar per channel in dBFS (two for a stereo mic), with a held peak and a **Clip** light that stays lit until tapped. Tapping Record during a check records that same stream, so the mic is not asked for twice; the meter keeps running through the take. **Stop check**, Settings, another tab, a preset change and leaving the page release the mic. Voice has no meter: dictation is unchanged.
+
 ### Recording quality
 
 Three presets, the default saved in **Settings › Sound** and a **Quality** switch on the Record card for one take (locked while a take runs):

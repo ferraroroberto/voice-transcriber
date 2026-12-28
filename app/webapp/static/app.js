@@ -34,12 +34,14 @@ import {
 } from './settings/config.js';
 import {
   finalizeForBackground,
+  onLevelCheck,
   onRecordToggle,
   populateMics,
   resumeRecording,
   showCapture,
 } from './record/recorder.js';
 import { closePartialStream } from './record/partials.js';
+import { initPeakMeter, stopLevelCheck } from './record/peak-meter.js';
 import { showQuality } from './record/quality.js';
 import { acquireWakeLock } from './record/wakelock.js';
 import { isTake } from './record/take.js';
@@ -104,6 +106,8 @@ const dataStructure = initDataStructure(document.getElementById('dataStructure')
 let securityBound = false;
 
 function openSettings() {
+  // The mic picker lives there, and a check left running would be out of sight.
+  stopLevelCheck();
   const page = settingsPage();
   if (!page.open) page.showModal();
   if (!securityBound) {
@@ -177,6 +181,8 @@ async function loadVersion() {
 
 function bindEvents() {
   els.recordBtn.addEventListener('click', onRecordToggle);
+  els.levelCheck.addEventListener('click', onLevelCheck);
+  initPeakMeter();
   if (els.resumeBtn) els.resumeBtn.addEventListener('click', resumeRecording);
   // Copy takes whichever version the Text card is showing.
   els.copyText.addEventListener('click', () => copyText(shownText(), els.copyText));
@@ -225,6 +231,8 @@ function bindNav() {
     onChange: (tab) => {
       // dynamic-id-exempt: `tab` is one of the nav's constant data-tab values.
       usage.trackView(tab);
+      // The mic is never left open behind another tab.
+      if (tab !== 'record') stopLevelCheck();
       // History refreshes itself on open — no Refresh button.
       if (tab === 'history') refreshHistory();
     },
@@ -292,6 +300,7 @@ function bindPageLifecycle() {
   // case Tailscale was asleep.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
+      stopLevelCheck();
       if (isTake('recording')) {
         // App switch / screen lock mid-record — finalise the take so it
         // is saved rather than dying silently. See finalizeForBackground.
@@ -318,6 +327,7 @@ function bindPageLifecycle() {
     // best-effort finalise so the take is saved, not just left as
     // streamed chunks for History → Redo to recover.
     if (isTake('recording')) finalizeForBackground();
+    stopLevelCheck();
     closePartialStream();
   });
 }

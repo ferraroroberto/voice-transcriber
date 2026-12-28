@@ -31,6 +31,9 @@ import {
   audioConstraintsFor, pressedQuality, recorderEnvFor, trackSettings, voiceProcessing,
 } from './quality.js';
 import { canCapturePcm, createPcmCapture } from './pcm-capture.js';
+import {
+  endMeter, handOver, meterTake, releaseMeter, toggleLevelCheck,
+} from './peak-meter.js';
 
 // The take's mic notice (input name, level strip, silent-mic warning) is the
 // vendored mic-notice; this module only owns when it starts and ends.
@@ -147,14 +150,31 @@ async function startRecording({ forceAppend = false } = {}) {
   // Built inside the tap for the same iOS reason as the level source.
   if (take.quality === 'studio') take.pcm = openPcmCapture();
   take.rec = createRecorder({
-    constraints: { audio: audioConstraintsFor(take.quality, buildAudioConstraints()) },
-    env: take.pcm ? take.pcm.env : recorderEnvFor(take.quality),
+    constraints: micConstraints(take.quality),
+    env: takeEnv(take, handOver()),
     openSession: signal => openTakeSession(take, signal),
     onRecording: info => onTakeRecording(take, info),
     onEnd: result => onTakeEnded(take, result),
     onError: failStart,
   });
   await take.rec.start();
+}
+
+function micConstraints(quality) {
+  return { audio: audioConstraintsFor(quality, buildAudioConstraints()) };
+}
+
+// What the recorder core builds the take with. A level check already holds the
+// mic, so its stream is the take's: no second request.
+function takeEnv(take, checked) {
+  const env = take.pcm ? take.pcm.env : recorderEnvFor(take.quality);
+  return checked ? { ...env, mediaDevices: { getUserMedia: () => checked } } : env;
+}
+
+// The meter's level check, on the mic a take would ask for now.
+export function onLevelCheck() {
+  return toggleLevelCheck(() => navigator.mediaDevices.getUserMedia(
+    micConstraints(pressedQuality(els.recordQuality))));
 }
 
 // Studio's lossless capture, or null when this browser cannot do it: the take is
@@ -187,6 +207,7 @@ function failStart(err, stage) {
   activeTake?.pcm?.close();
   activeTake = null;
   lockQuality(false);
+  releaseMeter();
   clearTakeLevel();
   els.recordStatus.textContent = '';
   showToast(stage === 'mic' ? 'Mic permission denied' : 'Could not start recording', 'error');
@@ -219,6 +240,7 @@ function onTakeRecording(take, { stream, mime }) {
     watchMicEnd(take, stream);
     setupLevelMeter(stream, () => stopRecording('silence'));
     watchTakeLevel(stream);
+    meterTake(stream);
     acquireWakeLock();
     startTimer();
     // Labels become visible after the grant (iOS), so list the mics again.
@@ -320,6 +342,7 @@ function endCapture() {
   stopTimer();
   teardownLevelMeter();
   clearTakeLevel();
+  endMeter();
   releaseWakeLock();
   // The /finish call will broadcast a `final` SSE event then close the
   // worker; closing here too frees the connection a fraction earlier.
@@ -551,6 +574,7 @@ async function onTakeEnded(take, result) {
   } finally {
     els.recordBtn.disabled = false;
     lockQuality(false);
+    releaseMeter();
     els.recordLabel.innerHTML = LABEL_RECORD;
     els.recordTimer.hidden = true;
     els.recordBtn.setAttribute('aria-pressed', 'false');

@@ -20,6 +20,9 @@ export const els = {
   recordTimer:      document.getElementById('recordTimer'),
   recordStatus:     document.getElementById('recordStatus'),
   micNotice:        document.getElementById('micNotice'),
+  peakMeter:        document.getElementById('peakMeter'),
+  peakRows:         document.getElementById('peakRows'),
+  levelCheck:       document.getElementById('levelCheck'),
 
   transcript:       document.getElementById('transcript'),
   polished:         document.getElementById('polished'),

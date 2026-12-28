@@ -99,6 +99,8 @@ voice-transcriber/
 │           │   ├── quality.js         # recording quality presets: mic constraints, bitrate, what the browser did
 │           │   ├── pcm-capture.js     # Studio's lossless capture: AudioWorklet PCM as a 24-bit WAV, in the recorder core's MediaRecorder seam
 │           │   ├── level.js           # VAD auto-stop
+│           │   ├── peak-meter.js      # High/Studio level meter and level check
+│           │   ├── peak-level.js      # its per-channel peaks (AudioWorklet), dBFS, peak hold, clip latch
 │           │   ├── vad.js             # pure VAD helpers (Silence length → trigger ms)
 │           │   ├── wakelock.js        # screen wake lock during recording
 │           │   ├── take.js            # the take lifecycle: states, legal moves, transition(), isTake()

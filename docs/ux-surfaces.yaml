@@ -213,6 +213,7 @@ surfaces:
       - "the take timer"
       - "the status line"
       - "the mic notice slot"
+      - "the level meter slot, for High and Studio"
       - "the Language select and the Append and Incognito switches"
       - "the Quality switch: Voice, High, Studio"
       - "after a Studio take starts, the captured rate and channel count, such as Lossless · 48 kHz · 2 channels"
@@ -238,6 +239,8 @@ surfaces:
     links:
       - to: record.mic-notice
         via: while a take is live
+      - to: record.level-meter
+        via: High or Studio
       - to: record.text-card
         via: the transcript lands there
       - to: history.take-list
@@ -256,6 +259,27 @@ surfaces:
     states:
       - "hidden when no take is live"
       - "silent mic: the warning shows after the first seconds"
+  - id: record.level-meter
+    area: record
+    title: Level meter
+    root: data-surface
+    walk:
+      state: quality-high
+    reach:
+      - "shown in the recorder card while Quality is High or Studio"
+    holds:
+      - "Check level, which meters the mic before a take"
+      - "one row per channel: name (L and R for stereo), dBFS bar with a peak-hold mark, held peak in dB, Clip latch"
+    does:
+      - "Check level opens the mic and meters it; Stop check releases it, and so do Settings, another tab, a preset change and hiding the page"
+      - "a take started during a check records the same stream, with no second mic request"
+      - "a lit Clip latch is reset by tapping it, and stays lit until then, after the take too"
+    states:
+      - "hidden on Voice, and in a browser that cannot meter"
+      - "before the first reading: only Check level"
+      - "take running: the bars move and Check level is hidden"
+      - "stopped: the bars are empty; a lit latch stays"
+    why: with voice processing off nothing rides the gain, so the level is set by hand before the take.
   - id: record.text-card
     area: record
     title: Text card
