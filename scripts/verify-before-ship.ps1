@@ -298,7 +298,12 @@ try {
     }
 
     Write-Host "==> test value ratchet (a new test module shows its value)..." -ForegroundColor Cyan
-    & $python -m fleet_ratchets.test_value_ratchet --rules new-test-value --ledger $tvLedger --run-id $tvRun --coverage-map (Join-Path $tvState "test-value-coverage-map.json") --probe-dir scripts/ledger/spawn_probe
+    # The ratchet gets a copy of the spawn probe from outside the tree: loaded from inside it, the
+    # probe's own lines count as covered source no other module has, and every new module passes.
+    $tvProbe = Join-Path $tvState "spawn_probe"
+    New-Item -ItemType Directory -Force $tvProbe | Out-Null
+    Copy-Item -Force scripts/ledger/spawn_probe/sitecustomize.py $tvProbe
+    & $python -m fleet_ratchets.test_value_ratchet --rules new-test-value --ledger $tvLedger --run-id $tvRun --coverage-map (Join-Path $tvState "test-value-coverage-map.json") --probe-dir $tvProbe
     $testValueExit = $LASTEXITCODE
     if ($testValueExit -eq 3) { Fail "test value ratchet NOT CONFIRMED (no ledger run, coverage map or merge base to judge by)." }
     if ($testValueExit -ne 0) { Fail "test value ratchet failed (a new test module shows no value, or a bad table or baseline)." }
