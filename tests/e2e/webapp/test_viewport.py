@@ -103,7 +103,7 @@ def _wide_layout(page: Page, base_url: str) -> None:
     expect(menu).to_be_visible()
     # Share only exists where the browser has a share sheet; the rest is fixed.
     texts = menu.get_by_role("menuitem").all_inner_texts()
-    assert [t for t in texts if t != "Share"] == ["Open take", "Copy as Markdown", "Refresh", "Delete"], texts
+    assert [t for t in texts if t != "Share"] == ["Open take", "Copy as Markdown", "Download audio", "Refresh", "Delete"], texts
     surface(page, "history.take-menu")
     page.keyboard.press("Escape")
     expect(menu).to_have_count(0)

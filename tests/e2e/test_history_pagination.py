@@ -287,11 +287,11 @@ def test_take_menu_shares_copies_markdown_and_arms_delete(
     menu = authed_page.get_by_role("menu")
     items = menu.get_by_role("menuitem")
     authed_page.locator("#latestMore").click()
-    expect(items).to_have_text(["Open take", "Share", "Copy as Markdown", "Refresh", "Delete"])
+    expect(items).to_have_text(["Open take", "Share", "Copy as Markdown", "Download audio", "Refresh", "Delete"])
     tracks = items.evaluate_all("els => els.map(e => e.dataset.track)")
     assert tracks == [
         "history.menu-open", "history.menu-share", "history.menu-copy-md",
-        "history.menu-refresh", "history.menu-delete",
+        "history.menu-download", "history.menu-refresh", "history.menu-delete",
     ]
     # Every row's glyph exists in the page's inline sprite: a name the sprite
     # lacks draws nothing and leaves the row's label out of line.
@@ -344,7 +344,7 @@ def test_take_menu_hides_share_without_a_share_sheet(authed_page: Page, base_url
     authed_page.click("#tabHistory")
     authed_page.locator("#latestMore").click()
     expect(authed_page.get_by_role("menu").get_by_role("menuitem")).to_have_text(
-        ["Open take", "Copy as Markdown", "Refresh", "Delete"]
+        ["Open take", "Copy as Markdown", "Download audio", "Refresh", "Delete"]
     )
 
 
