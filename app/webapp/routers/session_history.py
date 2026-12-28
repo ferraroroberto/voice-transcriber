@@ -1,51 +1,23 @@
-"""History API — list, export, download and delete the takes on disk."""
+"""History API — list, export, keep and delete the takes on disk."""
 
 from __future__ import annotations
 
 # Standard library imports
 import logging
-import shutil
-import tempfile
 from datetime import datetime, timedelta
-from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Optional
 
 # Third-party imports
-from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from app.webapp.audio import (
-    AudioToolMissing,
-    AudioTranscodeError,
-    export_processed_wav,
-    export_wav,
-)
-from app.webapp.route_pools import AUDIO_FILES, run_on
-from app.webapp.routers.sessions import _close_lossless_master, _shutdown_partial_worker
-from src.audio.export_chain import EXPORT_PRESETS
-from src.audio.master_format import sniff_container
+from app.webapp.routers.sessions import _shutdown_partial_worker
 from src.history import activity_log
-from src.history.archive import Session, SessionArchive, parse_created_at
-from src.safe_files.safe_redact import redact
+from src.history.archive import SessionArchive, parse_created_at
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-
-# The download's extension and content type, by the container the master's own
-# bytes name (its file name does not: an iPhone's mp4 lands in ``raw.webm``).
-_DOWNLOAD_TYPES = {
-    "webm": ("webm", "audio/webm"),
-    "matroska": ("mka", "audio/x-matroska"),
-    "mp4": ("m4a", "audio/mp4"),
-    "ogg": ("ogg", "audio/ogg"),
-    "wav": ("wav", "audio/wav"),
-    "flac": ("flac", "audio/flac"),
-}
-_UNKNOWN_TYPE = ("bin", "application/octet-stream")
-_SNIFF_BYTES = 64
-
 
 def _resolve_since(days: Optional[int], since: Optional[str]) -> Optional[datetime]:
     """Compute the window cutoff (naive local) from ``days``/``since``.
@@ -133,103 +105,6 @@ async def list_session_transcripts(
                 }
             )
     return {"transcripts": transcripts, "count": len(transcripts)}
-
-
-class _ExportResponse(FileResponse):
-    """A converted copy, removed with its temp folder once sent or abandoned."""
-
-    async def __call__(self, scope, receive, send) -> None:
-        try:
-            await super().__call__(scope, receive, send)
-        finally:
-            shutil.rmtree(Path(self.path).parent, ignore_errors=True)
-
-
-@router.get("/api/sessions/{session_id}/audio")
-async def download_audio(
-    session_id: str,
-    request: Request,
-    format: Literal["original", "wav"] = "original",
-    preset: Optional[Literal["cleanup", "podcast"]] = None,
-    track: int = Query(1, ge=1, le=2),
-) -> FileResponse:
-    """The take's master as recorded, or a WAV copy of it.
-
-    ``format=wav`` converts it unchanged; ``preset`` runs an export chain over
-    a copy (always WAV) and names the chain in ``X-Export-Chain``.
-
-    ``track`` picks a mic of a two-mic take. Converted copies get leading
-    silence so both tracks start together, as ``X-Track-Alignment`` says.
-    """
-    session = request.app.state.archive.get(session_id)
-    if session is None:
-        raise HTTPException(status_code=404, detail=f"unknown session {session_id}")
-    if track > session.track_count:
-        raise HTTPException(status_code=404, detail="this take holds one track")
-    master = session.raw_path(track)
-    if not master.exists() or master.stat().st_size == 0:
-        raise HTTPException(status_code=404, detail="this take has no audio")
-    with open(master, "rb") as fh:
-        container = sniff_container(fh.read(_SNIFF_BYTES))
-
-    two_tracks = session.track_count > 1
-    converts = preset is not None or format == "wav"
-    lead = session.track_lead_ms(track) if two_tracks and converts else None
-    headers = {}
-    if preset:
-        headers["X-Export-Chain"] = EXPORT_PRESETS[preset].chain
-    if two_tracks and converts:
-        headers["X-Track-Alignment"] = _alignment_note(lead)
-
-    if preset is None and (format == "original" or (container == "wav" and not lead)):
-        if format == "wav":
-            # A take that never reached /finish still has its sizes open.
-            await _close_lossless_master(session)
-        extension, media_type = _DOWNLOAD_TYPES.get(container or "", _UNKNOWN_TYPE)
-        return FileResponse(
-            master, media_type=media_type, headers=headers or None,
-            filename=_download_name(session, extension, track=track),
-        )
-
-    folder = Path(tempfile.mkdtemp(prefix="voice-transcriber-export-"))
-    target = folder / "export.wav"
-    try:
-        if preset is None:
-            converted = await run_on(AUDIO_FILES, export_wav, master, target, lead or 0)
-        else:
-            converted = await run_on(
-                AUDIO_FILES, export_processed_wav, master, target, preset, lead or 0,
-            )
-    except (AudioToolMissing, AudioTranscodeError) as exc:
-        shutil.rmtree(folder, ignore_errors=True)
-        logger.warning(f"⚠️  WAV export of {session_id} failed: {exc}")
-        status = 503 if isinstance(exc, AudioToolMissing) else 500
-        raise HTTPException(status_code=status, detail=redact(exc))
-    return _ExportResponse(
-        converted, media_type="audio/wav", headers=headers or None,
-        filename=_download_name(session, "wav", preset, track),
-    )
-
-
-def _alignment_note(lead_ms: Optional[int]) -> str:
-    """What the download says about its place beside the other track (ASCII)."""
-    if lead_ms is None:
-        return "Not aligned: a start time was not recorded"
-    if not lead_ms:
-        return "Aligned: this track started first"
-    return f"Aligned: {lead_ms} ms of silence added before this track"
-
-
-def _download_name(
-    session: Session, extension: str, export: Optional[str] = None, track: int = 1,
-) -> str:
-    """``take-<date>_<time>[-<quality>][-track<n>][-<export preset>].<extension>``."""
-    created = parse_created_at(session.meta.created_at)
-    stamp = created.strftime("%Y-%m-%d_%H-%M-%S") if created else session.session_id
-    preset = f"-{session.meta.quality}" if session.meta.quality else ""
-    mic = f"-track{track}" if session.track_count > 1 else ""
-    applied = f"-{export}" if export else ""
-    return f"take-{stamp}{preset}{mic}{applied}.{extension}"
 
 
 @router.delete("/api/sessions")

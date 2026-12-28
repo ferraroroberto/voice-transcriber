@@ -22,6 +22,7 @@ voice-transcriber/
 │   │   ├── gain.py                    # quiet-env gain boost — post-silence-gate
 │   │   ├── silence.py                 # RMS dBFS gate
 │   │   ├── export_chain.py            # the download's clean-up and podcast filter chains
+│   │   ├── export_edit.py             # the download's trim and silence-cut filters, and the waveform peaks
 │   │   ├── master_format.py           # names the master's container, codec, channels and rate from its bytes
 │   │   ├── wav_sizes.py               # writes a streamed WAV's real sizes once the take is in
 │   │   ├── ffmpeg_tool.py             # finds ffmpeg (PATH, vendor/, winget folders); the one install command; the installer's probe
@@ -82,7 +83,7 @@ voice-transcriber/
 │       ├── audio.py               # ffmpeg webm->wav transcode (PCM WAV copied as-is); locating it is src/audio/ffmpeg_tool.py
 │       ├── partial_worker.py      # rolling ~2s partial transcription
 │       ├── event_loop.py          # selector event-loop shim (Windows :8443 wedge fix)
-│       ├── routers/               # sessions · by_source · session_history · auth · config · misc · activity · analytics · data_structure
+│       ├── routers/               # sessions · by_source · session_history · session_audio · auth · config · misc · activity · analytics · data_structure
 │       │   └── _helpers.py        # shared router helpers
 │       └── static/
 │           ├── index.html         # tabbed SPA (Record · History; Settings opens from the header gear), big-button mobile-first
@@ -104,6 +105,7 @@ voice-transcriber/
 │           │   ├── level.js           # VAD auto-stop
 │           │   ├── peak-meter.js      # High/Studio level meter and level check
 │           │   ├── download.js        # the download sheet: a take's audio as recorded, as WAV or through an export preset
+│           │   ├── trim.js            # the download sheet's waveform, in and out points and silence cutting
 │           │   ├── peak-level.js      # its per-channel peaks (AudioWorklet), dBFS, peak hold, clip latch
 │           │   ├── vad.js             # pure VAD helpers (Silence length → trigger ms)
 │           │   ├── wakelock.js        # screen wake lock during recording
