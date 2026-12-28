@@ -290,7 +290,12 @@ try {
     $tvLedger = Join-Path $tvState "gate-unit-ledger.jsonl"
     $tvRun = [guid]::NewGuid().ToString("N")
     & $python scripts/ledger/unit_ledger.py run --ledger $tvLedger --label gate --run-id $tvRun -- $python -m pytest -q -p scripts.ledger.unit_ledger_pytest --ignore=tests/e2e
-    if ($LASTEXITCODE -ne 0) { Fail "non-e2e pytest suite failed." }
+    if ($LASTEXITCODE -ne 0) {
+        # The ledger wrapper hands its child no std handles, so the run above prints nothing:
+        # a red run repeats unwrapped to show what failed.
+        & $python -m pytest -q --ignore=tests/e2e
+        Fail "non-e2e pytest suite failed."
+    }
 
     Write-Host "==> test value ratchet (a new test module shows its value)..." -ForegroundColor Cyan
     & $python -m fleet_ratchets.test_value_ratchet --rules new-test-value --ledger $tvLedger --run-id $tvRun --coverage-map (Join-Path $tvState "test-value-coverage-map.json") --probe-dir scripts/ledger/spawn_probe
