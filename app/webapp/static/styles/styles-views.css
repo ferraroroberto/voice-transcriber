@@ -259,7 +259,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The download sheet's two choices stack, one tap each. */
+/* The download sheet's choices stack, one tap each. */
 #downloadSheet .detail-save-btn { height: 48px; min-height: 48px; }
 #downloadSheet .detail-save-btn + .detail-save-btn { margin-top: var(--space-sm); }
 

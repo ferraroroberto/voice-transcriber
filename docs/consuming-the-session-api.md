@@ -246,7 +246,7 @@ missing, `500` on transcode failure, `502` on a whisper error.
 
 ### `GET /api/sessions/{id}/audio` — download the recording
 
-The master byte for byte, with its content type and a `take-<date>_<time>-<preset>.<ext>` file name in `Content-Disposition`; the type is read from the bytes. `?format=wav` returns 16-bit PCM WAV at the master's rate and channel count (a WAV master comes as it is). Errors: `404` unknown session or no audio left, `503` WAV asked for without ffmpeg.
+The master byte for byte, with its content type and a `take-<date>_<time>-<preset>.<ext>` file name in `Content-Disposition`; the type is read from the bytes. `?format=wav` returns 16-bit PCM WAV at the master's rate and channel count (a WAV master comes as it is). `?preset=cleanup` (high-pass, gentle compression, limiter) or `?preset=podcast` (the same plus two-pass loudness to -16 LUFS) returns a processed 16-bit WAV at the master's rate and channels, named `…-<preset>.wav`, with the chain in the `X-Export-Chain` header; the master is not changed, and a take too short or quiet to set its loudness answers `500`. Errors: `404` unknown session or no audio left, `503` WAV asked for without ffmpeg.
 
 ### `POST /api/sessions/{id}/upload` — single-shot
 

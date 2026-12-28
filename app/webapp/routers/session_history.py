@@ -15,9 +15,12 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app.webapp.audio import AudioToolMissing, AudioTranscodeError, export_wav
+from app.webapp.audio import (
+    AudioToolMissing, AudioTranscodeError, export_processed_wav, export_wav,
+)
 from app.webapp.route_pools import AUDIO_FILES, run_on
 from app.webapp.routers.sessions import _close_lossless_master, _shutdown_partial_worker
+from src.audio.export_chain import EXPORT_PRESETS
 from src.audio.master_format import sniff_container
 from src.history import activity_log
 from src.history.archive import Session, SessionArchive, parse_created_at
@@ -144,8 +147,13 @@ async def download_audio(
     session_id: str,
     request: Request,
     format: Literal["original", "wav"] = "original",
+    preset: Optional[Literal["cleanup", "podcast"]] = None,
 ) -> FileResponse:
-    """The take's master as recorded, or with ``format=wav`` a WAV of it."""
+    """The take's master as recorded, or a WAV copy of it.
+
+    ``format=wav`` converts it unchanged; ``preset`` runs an export chain over
+    a copy (always WAV) and names the chain in ``X-Export-Chain``.
+    """
     session = request.app.state.archive.get(session_id)
     if session is None:
         raise HTTPException(status_code=404, detail=f"unknown session {session_id}")
@@ -155,7 +163,7 @@ async def download_audio(
     with open(master, "rb") as fh:
         container = sniff_container(fh.read(_SNIFF_BYTES))
 
-    if format == "original" or container == "wav":
+    if preset is None and (format == "original" or container == "wav"):
         if format == "wav":
             # A take that never reached /finish still has its sizes open.
             await _close_lossless_master(session)
@@ -165,24 +173,30 @@ async def download_audio(
         )
 
     folder = Path(tempfile.mkdtemp(prefix="voice-transcriber-export-"))
+    target = folder / "export.wav"
     try:
-        converted = await run_on(AUDIO_FILES, export_wav, master, folder / "export.wav")
+        if preset is None:
+            converted = await run_on(AUDIO_FILES, export_wav, master, target)
+        else:
+            converted = await run_on(AUDIO_FILES, export_processed_wav, master, target, preset)
     except (AudioToolMissing, AudioTranscodeError) as exc:
         shutil.rmtree(folder, ignore_errors=True)
         logger.warning(f"⚠️  WAV export of {session_id} failed: {exc}")
         status = 503 if isinstance(exc, AudioToolMissing) else 500
         raise HTTPException(status_code=status, detail=redact(exc))
     return _ExportResponse(
-        converted, media_type="audio/wav", filename=_download_name(session, "wav"),
+        converted, media_type="audio/wav", filename=_download_name(session, "wav", preset),
+        headers={"X-Export-Chain": EXPORT_PRESETS[preset].chain} if preset else None,
     )
 
 
-def _download_name(session: Session, extension: str) -> str:
-    """``take-<date>_<time>[-<preset>].<extension>``."""
+def _download_name(session: Session, extension: str, export: Optional[str] = None) -> str:
+    """``take-<date>_<time>[-<quality>][-<export preset>].<extension>``."""
     created = parse_created_at(session.meta.created_at)
     stamp = created.strftime("%Y-%m-%d_%H-%M-%S") if created else session.session_id
     preset = f"-{session.meta.quality}" if session.meta.quality else ""
-    return f"take-{stamp}{preset}.{extension}"
+    applied = f"-{export}" if export else ""
+    return f"take-{stamp}{preset}{applied}.{extension}"
 
 
 @router.delete("/api/sessions")

@@ -578,13 +578,14 @@ surfaces:
     reach:
       - "Download audio on the recorder card, in the take menu or on the take sheet"
     holds:
-      - "a close button, what the two choices are"
-      - "As recorded and As WAV"
+      - "a close button, what the choices are and what each export preset applies"
+      - "As recorded, As WAV, Voice clean-up and Podcast"
     does:
       - "As recorded downloads the master byte for byte, named with the take's date and preset"
       - "As WAV downloads 16-bit PCM WAV at the master's rate and channels; a lossless Studio master is already WAV and comes unchanged"
-      - "either choice closes the sheet; a toast says it is preparing, or why it failed"
-    why: one sheet holds the format choice, so each place that offers a download needs one button.
+      - "Voice clean-up and Podcast download a processed WAV named for the preset, then a toast lists the chain applied; the master is not changed"
+      - "any choice closes the sheet; a toast says it is preparing, or why it failed"
+    why: one sheet holds the format and preset choice, so each place that offers a download needs one button.
   - id: history.take-detail
     area: history
     title: Take detail pane

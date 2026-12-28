@@ -121,7 +121,7 @@ Voice processing is echo cancellation, noise suppression and automatic gain. It 
 
 ### Downloading a take's audio
 
-**Download audio** is on the Record card once a take's audio is on the PC (before the transcript lands, and after a failed one), in a take's **⋮** menu and on its take sheet. **As recorded** is the untouched original (WebM, or MP4 from an iPhone, or lossless WAV for a Studio take), named with the take's date and preset. **As WAV** converts it with ffmpeg to 16-bit PCM at the same rate and channel count; a Studio master is already WAV and comes unchanged. The browser holds the whole file while it downloads, so a very long take needs that much memory or disk on the device. A take past the audio window has nothing to download.
+**Download audio** is on the Record card once a take's audio is on the PC (before the transcript lands, and after a failed one), in a take's **⋮** menu and on its take sheet. **As recorded** is the untouched original (WebM, or MP4 from an iPhone, or lossless WAV for a Studio take), named with the take's date and preset. **As WAV** converts it with ffmpeg to 16-bit PCM at the same rate and channel count; a Studio master is already WAV and comes unchanged. **Voice clean-up** (cuts rumble below 80 Hz, compresses gently, limits peaks) and **Podcast** (the same, then two-pass loudness to -16 LUFS) give a processed WAV at the master's rate and channels, with the preset in the file name; the stored original never changes. Both need ffmpeg. The browser holds the whole file while it downloads, so a very long take needs that much memory or disk on the device. A take past the audio window has nothing to download.
 
 ### Incognito mode
 

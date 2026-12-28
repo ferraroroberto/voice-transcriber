@@ -21,6 +21,7 @@ voice-transcriber/
 │   │   ├── recorder.py                # sounddevice capture
 │   │   ├── gain.py                    # quiet-env gain boost — post-silence-gate
 │   │   ├── silence.py                 # RMS dBFS gate
+│   │   ├── export_chain.py            # the download's clean-up and podcast filter chains
 │   │   ├── master_format.py           # names the master's container, codec, channels and rate from its bytes
 │   │   ├── wav_sizes.py               # writes a streamed WAV's real sizes once the take is in
 │   │   ├── ffmpeg_tool.py             # finds ffmpeg (PATH, vendor/, winget folders); the one install command; the installer's probe
@@ -100,7 +101,7 @@ voice-transcriber/
 │           │   ├── pcm-capture.js     # Studio's lossless capture: AudioWorklet PCM as a 24-bit WAV, in the recorder core's MediaRecorder seam
 │           │   ├── level.js           # VAD auto-stop
 │           │   ├── peak-meter.js      # High/Studio level meter and level check
-│           │   ├── download.js        # the download sheet: a take's audio as recorded or as WAV
+│           │   ├── download.js        # the download sheet: a take's audio as recorded, as WAV or through an export preset
 │           │   ├── peak-level.js      # its per-channel peaks (AudioWorklet), dBFS, peak hold, clip latch
 │           │   ├── vad.js             # pure VAD helpers (Silence length → trigger ms)
 │           │   ├── wakelock.js        # screen wake lock during recording
