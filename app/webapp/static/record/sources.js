@@ -175,10 +175,9 @@ function dressTrack(track, context, labels, streams, release) {
   let released = false;
   track.getSettings = () => ({ ...settings });
   track.channelLabels = [...labels];
-  // The mic notice prints this after "Mic:".
-  const mic = streams.mic?.getAudioTracks()[0];
+  // The mic notice prints this after "Mic:" on one short line.
   Object.defineProperty(track, 'label', {
-    value: mic ? `${mic.label || 'default input'} + computer audio` : 'none, computer audio only',
+    value: streams.mic ? 'on, with computer audio' : 'none, computer audio only',
   });
   track.stop = () => {
     stop();

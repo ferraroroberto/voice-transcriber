@@ -411,16 +411,23 @@ html, body {
 .computer-audio[hidden] { display: none; }
 /* The page starts below the bar, not under it. */
 body:has(.computer-audio:not([hidden])) { padding-top: calc(3 * var(--space-md)); }
+/* The wide layout's side rail is pinned to the top on its own. */
+body:has(.computer-audio:not([hidden])) > .tabs { margin-top: calc(3 * var(--space-md)); }
 #sourcesItem[hidden] { display: none; }
 
 .peak-meter { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
 .peak-meter[hidden] { display: none; }
-#peakRows { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-xs); }
-.peak-row {
+#peakRows {
+  align-self: stretch;
   display: grid;
   grid-template-columns: minmax(2.5em, max-content) minmax(0, 1fr) 5em auto;
+  gap: var(--space-xs) var(--space-sm);
+}
+.peak-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: var(--space-sm);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
