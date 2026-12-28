@@ -51,7 +51,7 @@ let title = '';
 
 function setBanner(text) {
   els.computerBanner.querySelector('.computer-audio-text').textContent = text;
-  document.title = `● ${text}`;
+  document.title = text;
 }
 
 function showBanner() {
