@@ -16,17 +16,20 @@ pytestmark = [pytest.mark.smoke, pytest.mark.desktop_only]
 
 
 def _audio(route: Route) -> None:
-    wanted = "wav" if "format=wav" in route.request.url else "webm"
-    route.fulfill(
-        body=b"audio", content_type=f"audio/{wanted}",
-        headers={"Content-Disposition": f'attachment; filename="take-e2e.{wanted}"'},
-    )
+    url = route.request.url
+    preset = "podcast" if "preset=podcast" in url else None
+    wanted = "wav" if preset or "format=wav" in url else "webm"
+    name = f"take-e2e-{preset}.{wanted}" if preset else f"take-e2e.{wanted}"
+    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    if preset:
+        headers["X-Export-Chain"] = "high-pass, loudness -16 LUFS"
+    route.fulfill(body=b"audio", content_type=f"audio/{wanted}", headers=headers)
 
 
-def _download(page: Page, choice: str) -> str:
+def _download(page: Page, choice: str, attribute: str = "format") -> str:
     expect(page.locator("#downloadSheet")).to_be_visible()
     with page.expect_download() as got:
-        page.click(f'#downloadSheet [data-format="{choice}"]')
+        page.click(f'#downloadSheet [data-{attribute}="{choice}"]')
     expect(page.locator("#downloadSheet")).to_be_hidden()
     return got.value.suggested_filename
 
@@ -73,6 +76,9 @@ def test_download_from_the_take_and_from_history(authed_page: Page, base_url: st
     page.get_by_role("menuitem", name="Open take").click()
     page.click("#takeSheetDownload")
     assert _download(page, "wav") == "take-e2e.wav"
+    page.click("#takeSheetDownload")
+    assert _download(page, "podcast", "preset") == "take-e2e-podcast.wav"
+    expect(page.get_by_text("Applied: high-pass, loudness -16 LUFS")).to_be_visible()
     page.click("#takeSheetDownload")
     expect(page.locator("#downloadSheet")).to_be_visible()
     surface(page, "history.download-sheet")

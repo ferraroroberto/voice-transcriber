@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import subprocess
 import wave
 
@@ -83,3 +84,39 @@ def test_wav_export_keeps_the_masters_rate_and_channels(webapp_client, tmp_path)
     with wave.open(io.BytesIO(res.content), "rb") as wf:
         assert (wf.getnchannels(), wf.getframerate()) == (2, 48000)
         assert wf.getnframes() >= 48000
+
+
+@pytest.mark.skipif(find_ffmpeg() is None, reason="needs ffmpeg to process")
+def test_export_presets_leave_the_master_and_podcast_hits_its_loudness(webapp_client, tmp_path):
+    client, _, _ = webapp_client
+    source = tmp_path / "quiet.webm"
+    # Quiet on purpose (about -38 LUFS), so reaching -16 is the chain's work.
+    subprocess.run(
+        [str(find_ffmpeg()), "-loglevel", "error", "-f", "lavfi", "-i",
+         "sine=frequency=440:duration=8:sample_rate=48000", "-af", "volume=-18dB",
+         "-c:a", "libopus", str(source)],
+        check=True, creationflags=NO_WINDOW, timeout=60,
+    )
+    sid = _take_with_audio(client, source.read_bytes())
+
+    for preset in ("cleanup", "podcast"):
+        res = client.get(f"/api/sessions/{sid}/audio?preset={preset}")
+        assert res.status_code == 200, res.text
+        assert res.headers["content-disposition"].endswith(f'-high-{preset}.wav"')
+        assert "high-pass" in res.headers["x-export-chain"]
+        exported = tmp_path / f"{preset}.wav"
+        exported.write_bytes(res.content)
+        with wave.open(str(exported), "rb") as wf:
+            assert (wf.getnchannels(), wf.getframerate()) == (1, 48000)
+
+    measured = subprocess.run(
+        [str(find_ffmpeg()), "-nostats", "-i", str(tmp_path / "podcast.wav"),
+         "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+        check=True, capture_output=True, text=True, creationflags=NO_WINDOW, timeout=60,
+    ).stderr
+    stats = json.loads(measured[measured.rfind("{"):measured.rfind("}") + 1])
+    assert float(stats["input_i"]) == pytest.approx(-16, abs=1)
+
+    plain = client.get(f"/api/sessions/{sid}/audio")
+    assert plain.content == source.read_bytes()
+    assert "x-export-chain" not in plain.headers

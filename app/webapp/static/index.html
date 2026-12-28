@@ -580,10 +580,13 @@
       </div>
       <div class="settings-sheet-body">
         <p class="sheet-note">As recorded is the untouched original. WAV opens in any audio editor and is much larger.</p>
+        <p class="sheet-note">Clean-up is a processed WAV: high-pass, gentle compression and a limiter. Podcast adds loudness at -16 LUFS. The original stays as it is.</p>
       </div>
       <div class="detail-actions">
         <button type="button" class="button-primary detail-save-btn" data-format="original" data-track="download.original">As recorded</button>
-        <button type="button" class="button-surface detail-save-btn" data-format="wav" data-track="download.wav">As WAV</button>
+        <button type="button" class="button-tint detail-save-btn" data-format="wav" data-track="download.wav">As WAV</button>
+        <button type="button" class="button-tint detail-save-btn" data-preset="cleanup" data-track="download.cleanup">Voice clean-up</button>
+        <button type="button" class="button-tint detail-save-btn" data-preset="podcast" data-track="download.podcast">Podcast</button>
       </div>
     </div>
   </dialog>

@@ -23,7 +23,14 @@ from pathlib import Path
 from typing import Optional
 
 from src import runtime_files
+from src.audio.export_chain import (
+    EXPORT_PRESETS,
+    cleanup_filter,
+    loudness_filter,
+    measure_filter,
+)
 from src.audio.ffmpeg_tool import FFMPEG_INSTALL_COMMAND, find_ffmpeg
+from src.audio.master_format import probe_master_format
 from src.no_window import NO_WINDOW
 
 logger = logging.getLogger(__name__)
@@ -154,9 +161,35 @@ def export_wav(src: Path, dst: Path) -> Path:
     return dst
 
 
+def export_processed_wav(src: Path, dst: Path, preset: str) -> Path:
+    """Write ``src`` through an export preset to a 16-bit PCM WAV at ``dst``.
+
+    The master's rate and channels are kept; ``src`` is only read.
+    """
+    wav_args = ["-c:a", "pcm_s16le", "-rf64", "auto"]
+    if not EXPORT_PRESETS[preset].two_pass_loudness:
+        _run_ffmpeg(src, dst, ["-vn", "-af", cleanup_filter(), *wav_args])
+        return dst
+
+    rate = (probe_master_format(src) or {}).get("sample_rate")
+    if not rate:
+        raise AudioTranscodeError("could not read the take's sample rate")
+    # loudnorm prints its measurement at info level; the null muxer writes nothing.
+    log = _run_ffmpeg(
+        src, "-", ["-vn", "-af", measure_filter(), "-f", "null"], log_level="info",
+    )
+    second = loudness_filter(log, int(rate))
+    if second is None:
+        raise AudioTranscodeError("this take is too short or too quiet to set its loudness")
+    _run_ffmpeg(src, dst, ["-vn", "-af", second, *wav_args])
+    return dst
+
+
 def _run_ffmpeg(
-    src: Path, dst: Path, output_args: list[str], ffmpeg_path: Optional[Path] = None,
-) -> None:
+    src: Path, dst: Path | str, output_args: list[str], ffmpeg_path: Optional[Path] = None,
+    log_level: str = "error",
+) -> str:
+    """Run ffmpeg from ``src`` to ``dst``; return what it wrote to stderr."""
     tool = ffmpeg_path or find_ffmpeg()
     if tool is None:
         raise AudioToolMissing(
@@ -164,13 +197,15 @@ def _run_ffmpeg(
             "or drop `ffmpeg.exe` into `vendor/ffmpeg/`."
         )
 
-    cmd = [str(tool), "-y", "-loglevel", "error", "-i", str(src), *output_args, str(dst)]
+    cmd = [str(tool), "-y", "-nostats", "-loglevel", log_level, "-i", str(src), *output_args, str(dst)]
     logger.debug(f"🎞️  ffmpeg {' '.join(cmd[1:])}")
     try:
         result = subprocess.run(
             cmd,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
             creationflags=NO_WINDOW,
             timeout=FFMPEG_TIMEOUT_S,
@@ -182,8 +217,9 @@ def _run_ffmpeg(
 
     if result.returncode != 0:
         raise AudioTranscodeError(
-            f"ffmpeg exited {result.returncode}: {result.stderr.strip()[:500]}"
+            f"ffmpeg exited {result.returncode}: {result.stderr.strip()[-500:]}"
         )
+    return result.stderr
 
 
 def wav_duration_seconds(path: Path) -> Optional[float]:

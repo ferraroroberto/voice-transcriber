@@ -1,5 +1,5 @@
-/* Download a take's audio: one sheet, as recorded or as WAV, opened from the
- * recorder card (the take just made), a History take's menu and its sheet.
+/* Download a take's audio: one sheet (as recorded, as WAV or through an
+ * export preset), opened from the recorder card (the take just made), a History take's menu and its sheet.
  *
  * The file is fetched with the bearer token and handed to the browser as a
  * blob, because a plain link could not send the header.
@@ -32,13 +32,13 @@ export function setTakeDownload(id) {
   els.takeDownload.hidden = !id;
 }
 
-async function download(format) {
+async function download({ format, preset }) {
   const id = sheetId;
   const origin = sheetOrigin;
   if (!id) return;
   showToastFor(origin, 'Preparing download…');
   try {
-    const r = await authFetch(`/api/sessions/${id}/audio?format=${format}`);
+    const r = await authFetch(`/api/sessions/${id}/audio?${new URLSearchParams(preset ? { preset } : { format })}`);
     if (!r.ok) throw new Error(await readErrorMessage(r));
     const named = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '');
     const url = URL.createObjectURL(await r.blob());
@@ -49,6 +49,8 @@ async function download(format) {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS);
+    const chain = r.headers.get('x-export-chain');
+    if (chain) showToastFor(origin, `Applied: ${chain}`);
   } catch (err) {
     console.warn('download failed:', err);
     showToastFor(origin, 'Download failed: ' + (err.message || err), 'error');
@@ -59,10 +61,10 @@ export function initDownloadSheet() {
   const dlg = els.downloadSheet;
   dlg.querySelector('.detail-close').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-  for (const btn of dlg.querySelectorAll('[data-format]')) {
+  for (const btn of dlg.querySelectorAll('[data-format], [data-preset]')) {
     btn.addEventListener('click', () => {
       dlg.close();
-      download(btn.dataset.format);
+      download(btn.dataset);
     });
   }
   els.takeDownload.addEventListener('click', () => {
