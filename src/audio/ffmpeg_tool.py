@@ -42,6 +42,17 @@ def find_ffmpeg(project_root: Optional[Path] = None) -> Optional[Path]:
     return _find_winget_ffmpeg()
 
 
+def find_ffprobe(project_root: Optional[Path] = None) -> Optional[Path]:
+    """The ffprobe beside the ffmpeg in use, else the one on ``PATH``, else ``None``."""
+    ffmpeg = find_ffmpeg(project_root)
+    if ffmpeg is not None:
+        sibling = ffmpeg.with_name(f"ffprobe{ffmpeg.suffix}")
+        if sibling.is_file():
+            return sibling
+    on_path = shutil.which("ffprobe")
+    return Path(on_path) if on_path else None
+
+
 def _find_winget_ffmpeg() -> Optional[Path]:
     """The ffmpeg a per-user winget install left behind.
 

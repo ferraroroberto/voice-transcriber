@@ -180,6 +180,7 @@ still covers the same logic via the parity port in
 | `tests\webapp\test_webapp_finish_stop.py` | Stop returns at once — `/finish` wakes the preview worker out of its sleep, waits for a pass already running, and a stopped pass over out-of-date audio skips whisper |
 | `tests\webapp\test_webapp_live_transcription.py` | The Settings Live transcription switch — saved as `partial_interval_seconds` (0 = off) and reported as `rolling_transcription_enabled`; off runs no partial worker loop and Stop transcribes the whole file; a mid-take flip leaves that take's worker alone |
 | `tests\webapp\test_webapp_pcm_wav_no_ffmpeg.py` | A closed or open-ended 16 kHz mono PCM WAV take (upload, or streamed chunks then finish) transcribes with ffmpeg absent; a webm take still returns 503 |
+| `tests\webapp\test_webapp_master_format.py` | The master is kept apart from the Whisper copy: a stereo 48 kHz take is byte-identical after transcription and retranscription while the copy is 16 kHz mono, `meta.json` names the master's format, and a different upload over it is refused |
 | `tests\unit\repo\test_orphan_css.py` | Every class a first-party `styles*.css` selector names is used by the static HTML/JS or the Python emitting markup (an orphaned rule fails) |
 | `tests\unit\webapp\test_no_bespoke_select.py` | Every `select` in the app's own pages is the vendored `select-native` or a `settings-group` row select, and no script builds one |
 | `tests\unit\webapp\test_static_app_js.py` | `polishModelLabel` parity + source pins across the static/ JS module graph |

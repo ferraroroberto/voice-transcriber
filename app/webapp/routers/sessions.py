@@ -1,7 +1,8 @@
 """Session API — recording lifecycle, transcription, polish, history.
 
-The ``/api/sessions*`` family plus the two text-only entry points
-(``/api/polish-text``, ``/api/save-text``). The shared transcribe path
+The ``/api/sessions*`` take routes plus the two text-only entry points
+(``/api/polish-text``, ``/api/save-text``); listing and deleting takes is
+``session_history``. The shared transcribe path
 and the rolling-transcription worker helpers live at the bottom.
 """
 
@@ -9,11 +10,11 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import contextlib
 import logging
 import re
-from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, AsyncIterator, Dict, Optional
 
 # Third-party imports
 from fastapi import (
@@ -28,6 +29,7 @@ from fastapi import (
 from fastapi.responses import StreamingResponse
 
 from app.webapp.audio import (
+    DEFAULT_SAMPLE_RATE,
     AudioToolMissing,
     AudioTranscodeError,
     transcode_to_wav,
@@ -39,9 +41,10 @@ from app.webapp.route_pools import AUDIO_FILES, SERVICE_CALLS, run_on
 from app.webapp.routers._helpers import current_webapp_config, maybe_json
 from src import TranscriptionClient, TranscriptionError, runtime_files
 from src.audio.gain import apply_gain_to_wav
+from src.audio.master_format import probe_master_format
 from src.audio.silence import is_silent_wav
 from src.history import activity_log
-from src.history.archive import SessionArchive, parse_created_at
+from src.history.archive import SessionArchive
 from src.safe_files.safe_body import limited_body, limited_upload
 from src.safe_files.safe_redact import redact
 from src.settings.app_config import resolve_iso
@@ -138,13 +141,21 @@ async def upload_and_transcribe(
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="empty upload")
 
+    # A master is written once. The same bytes again is a retry.
     raw_path = session.raw_path()
-    runtime_files.save_bytes(raw_path, raw_bytes)
-    session.meta.raw_bytes = len(raw_bytes)
-    session.meta.raw_format = file.content_type or "audio/webm;codecs=opus"
-    session.write_meta()
+    if not raw_path.exists() or raw_path.stat().st_size == 0:
+        runtime_files.save_bytes(raw_path, raw_bytes)
+        session.meta.raw_bytes = len(raw_bytes)
+        session.meta.raw_format = file.content_type or "audio/webm;codecs=opus"
+        session.write_meta()
+    elif raw_path.stat().st_size != len(raw_bytes) or raw_path.read_bytes() != raw_bytes:
+        raise HTTPException(
+            status_code=409,
+            detail="this session already holds a recording: create a new session for another one",
+        )
 
-    return await _transcribe_session_payload(request, session, language, translate=translate)
+    async with _recording_master_format(session):
+        return await _transcribe_session_payload(request, session, language, translate=translate)
 
 
 @router.post("/api/sessions/{session_id}/chunk")
@@ -270,11 +281,12 @@ async def finish_session(
     if worker is not None:
         await worker.quiesce()
     try:
-        result = _serve_covering_partial(request, session, worker, language, translate)
-        if result is None:
-            result = await _transcribe_session_payload(
-                request, session, language, translate=translate,
-            )
+        async with _recording_master_format(session):
+            result = _serve_covering_partial(request, session, worker, language, translate)
+            if result is None:
+                result = await _transcribe_session_payload(
+                    request, session, language, translate=translate,
+                )
         # Broadcast the final transcript to any open SSE stream.
         if worker is not None:
             await worker.finalise(result.get("transcript", "") or "")
@@ -348,7 +360,8 @@ async def retranscribe(
             status_code=404,
             detail="raw audio missing — nothing to re-transcribe",
         )
-    return await _transcribe_session_payload(request, session, language, translate=translate)
+    async with _recording_master_format(session):
+        return await _transcribe_session_payload(request, session, language, translate=translate)
 
 
 async def _polish_and_persist(
@@ -503,133 +516,21 @@ async def get_session_text(session_id: str, request: Request) -> Dict[str, Any]:
     }
 
 
-def _resolve_since(days: Optional[int], since: Optional[str]) -> Optional[datetime]:
-    """Compute the window cutoff (naive local) from ``days``/``since``.
-
-    Explicit ``since`` (ISO 8601) wins; otherwise ``days`` is taken as N
-    days back from now. Returns ``None`` when neither is given (no
-    window). Raises 400 on an unparseable ``since`` or non-positive
-    ``days``.
-    """
-    if since is not None:
-        cutoff = parse_created_at(since)
-        if cutoff is None:
-            raise HTTPException(
-                status_code=400, detail=f"unparseable 'since' value: {since!r}"
-            )
-        return cutoff
-    if days is not None:
-        if days < 1:
-            raise HTTPException(status_code=400, detail="'days' must be >= 1")
-        return datetime.now() - timedelta(days=days)
-    return None
-
-
-@router.get("/api/sessions")
-async def list_sessions(
-    request: Request,
-    limit: int = 10,
-    offset: int = 0,
-    days: Optional[int] = None,
-    since: Optional[str] = None,
-) -> Dict[str, Any]:
-    archive: SessionArchive = request.app.state.archive
-    if limit < 1:
-        limit = 10
-    if offset < 0:
-        offset = 0
-    window = _resolve_since(days, since)
-    # Fetch one extra row so we know whether a further page exists without
-    # an O(N) count — this probe is incognito-aware, so it's the
-    # authoritative "Load more" signal (``total`` below is a cheap
-    # folder count that may include incognito takes).
-    page_plus_one = archive.list_sessions(
-        limit=limit + 1, offset=offset, since=window
-    )
-    has_more = len(page_plus_one) > limit
-    sessions = page_plus_one[:limit]
-    total = archive.count_sessions()
-    return {
-        "sessions": [_list_row(s) for s in sessions],
-        "total": total,
-        "has_more": has_more,
-        "offset": offset,
-        "limit": limit,
-    }
-
-
-@router.get("/api/sessions/transcripts")
-async def list_session_transcripts(
-    request: Request,
-    days: Optional[int] = None,
-    since: Optional[str] = None,
-    limit: Optional[int] = None,
-) -> Dict[str, Any]:
-    """Bulk full-transcript export over a date window — the mining path.
-
-    Returns the full ``transcript`` text for every non-incognito session
-    in the window in one call, avoiding the N+1 ``/text`` fetches a
-    consumer would otherwise make. Backs the hub dictionary miner.
-    Empty transcripts are omitted. Newest-first.
-    """
-    archive: SessionArchive = request.app.state.archive
-    window = _resolve_since(days, since)
-    if limit is not None and limit < 1:
-        limit = None
-    sessions = archive.list_sessions(limit=limit, since=window)
-    transcripts: List[Dict[str, Any]] = []
-    for s in sessions:
-        text = s.read_transcript()
-        if text and text.strip():
-            transcripts.append(
-                {
-                    "session_id": s.session_id,
-                    "created_at": s.meta.created_at,
-                    "transcript": text,
-                }
-            )
-    return {"transcripts": transcripts, "count": len(transcripts)}
-
-
-@router.delete("/api/sessions")
-async def delete_all_sessions(request: Request) -> Dict[str, Any]:
-    archive: SessionArchive = request.app.state.archive
-    removed = archive.cleanup_all()
-    activity_log.record_event("sessions_cleared", payload={"removed": removed})
-    # Stop every active worker — sessions they were tied to are gone.
-    for sid in list(request.app.state.partial_workers.keys()):
-        await _shutdown_partial_worker(request.app, sid)
-    return {"removed": removed}
-
-
-@router.delete("/api/sessions/{session_id}")
-async def delete_one_session(
-    session_id: str, request: Request
-) -> Dict[str, Any]:
-    archive: SessionArchive = request.app.state.archive
-    if not archive.delete_session(session_id):
-        raise HTTPException(status_code=404, detail=f"unknown session {session_id}")
-    activity_log.record_event("session_deleted", session_id=session_id)
-    await _shutdown_partial_worker(request.app, session_id)
-    return {"removed": session_id}
-
-
-@router.delete("/api/sessions/older-than/{days}")
-async def delete_old_sessions(
-    days: int, request: Request
-) -> Dict[str, Any]:
-    if days < 1:
-        raise HTTPException(status_code=400, detail="days must be >= 1")
-    archive: SessionArchive = request.app.state.archive
-    removed = archive.cleanup_older_than(days)
-    if removed:
-        activity_log.record_event(
-            "sessions_cleared", payload={"removed": removed, "older_than_days": days},
-        )
-    return {"removed": removed}
-
-
 # --------------------------------------------------------------- helpers
+
+
+@contextlib.asynccontextmanager
+async def _recording_master_format(session) -> AsyncIterator[None]:
+    """Record the master's format on the take, probing beside the block's work
+    so a transcription does not wait for it. Recorded on a failed one too."""
+    probe = asyncio.ensure_future(
+        run_on(AUDIO_FILES, probe_master_format, session.raw_path())
+    )
+    try:
+        yield
+    finally:
+        session.meta.master_format = await probe
+        session.write_meta()
 
 
 async def _transcribe_session_payload(
@@ -645,7 +546,7 @@ async def _transcribe_session_payload(
 
     try:
         await run_on(
-            AUDIO_FILES, transcode_to_wav, raw_path, wav_path, app_cfg.sample_rate,
+            AUDIO_FILES, transcode_to_wav, raw_path, wav_path, DEFAULT_SAMPLE_RATE,
         )
     except AudioToolMissing as exc:
         activity_log.record_event(
@@ -774,38 +675,6 @@ def humanize_backend_id(raw: str) -> str:
     return " ".join(word.capitalize() for word in re.split(r"[-_]+", raw) if word)
 
 
-def _list_row(s) -> Dict[str, Any]:
-    """One History row. ``word_count`` counts the text Copy takes (the
-    polished version when there is one), read once with the previews."""
-    transcript = s.read_transcript()
-    polished = s.read_polished()
-    return {
-        "session_id": s.session_id,
-        "created_at": s.meta.created_at,
-        "language": s.meta.language,
-        "source": s.meta.source,
-        "transcript_chars": s.meta.transcript_chars,
-        "polish_model": s.meta.polish_model,
-        "polish_prompt_id": s.meta.polish_prompt_id,
-        "polish_succeeded": s.meta.polish_succeeded,
-        "raw_bytes": s.meta.raw_bytes,
-        "has_audio": s.has_audio(),
-        "duration_seconds": s.meta.duration_seconds,
-        "served_model": s.meta.served_model,
-        "served_host": s.meta.served_host,
-        "transcript_preview": _preview(transcript, 200),
-        "polished_preview": _preview(polished, 200),
-        "word_count": len((polished or transcript or "").split()),
-    }
-
-
-def _preview(text: Optional[str], n: int) -> Optional[str]:
-    if not text:
-        return None
-    text = text.strip().replace("\n", " ")
-    return text if len(text) <= n else text[: n - 1] + "…"
-
-
 def _resolve_prompt(
     prompt_id: Optional[str],
     cfg: WebappConfig,
@@ -872,7 +741,7 @@ def _ensure_partial_worker(app: FastAPI, session) -> PartialWorker:
 
     async def _transcode(src: Path, dst: Path) -> None:
         await run_on(
-            AUDIO_FILES, transcode_to_wav, src, dst, app_cfg.sample_rate,
+            AUDIO_FILES, transcode_to_wav, src, dst, DEFAULT_SAMPLE_RATE,
         )
 
     effective_interval = interval if interval > 0 else 2.0

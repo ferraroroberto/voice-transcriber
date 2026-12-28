@@ -21,6 +21,7 @@ voice-transcriber/
 │   │   ├── recorder.py                # sounddevice capture
 │   │   ├── gain.py                    # quiet-env gain boost — post-silence-gate
 │   │   ├── silence.py                 # RMS dBFS gate
+│   │   ├── master_format.py           # names the master's container, codec, channels and rate from its bytes
 │   │   ├── ffmpeg_tool.py             # finds ffmpeg (PATH, vendor/, winget folders); the one install command; the installer's probe
 │   │   ├── recording_pipeline.py      # silence-gate -> gain-boost -> transcribe
 │   │   └── mic_glyph.py               # runtime state-tinted tray renderer
@@ -79,7 +80,7 @@ voice-transcriber/
 │       ├── audio.py               # ffmpeg webm->wav transcode (PCM WAV copied as-is); locating it is src/audio/ffmpeg_tool.py
 │       ├── partial_worker.py      # rolling ~2s partial transcription
 │       ├── event_loop.py          # selector event-loop shim (Windows :8443 wedge fix)
-│       ├── routers/               # sessions · auth · config · misc · activity · analytics · data_structure
+│       ├── routers/               # sessions · session_history · auth · config · misc · activity · analytics · data_structure
 │       │   └── _helpers.py        # shared router helpers
 │       └── static/
 │           ├── index.html         # tabbed SPA (Record · History; Settings opens from the header gear), big-button mobile-first

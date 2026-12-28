@@ -127,6 +127,13 @@ sheet before it runs. Sessions live in
 transcript.txt, polished.txt, meta.json, polish_request.json,
 polish_response.json. Whole `archive/` is gitignored.
 
+`raw.webm` is the take's master and is written once: chunks append, and an
+upload of different audio over it is refused. Everything that changes samples
+(downmix, resample to 16 kHz, gain) acts on the derived `audio.wav`, so a
+higher-quality capture is never degraded by transcribing it.
+`src/audio/master_format.py` reads the master's real format into `meta.json`,
+beside the transcription rather than before it.
+
 ### Crash recovery
 Every chunk lands on disk during recording. If the iPhone dies mid-take,
 the partial `raw.webm` is still on the PC. A take's detail sheet exposes

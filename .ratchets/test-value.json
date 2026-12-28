@@ -90,6 +90,7 @@
     "tests/webapp/test_webapp_finish_partial.py": 0,
     "tests/webapp/test_webapp_finish_stop.py": 0,
     "tests/webapp/test_webapp_live_transcription.py": 0,
+    "tests/webapp/test_webapp_master_format.py": 7,
     "tests/webapp/test_webapp_pcm_wav_no_ffmpeg.py": 0,
     "tests/webapp/test_webapp_restart.py": 0,
     "tests/webapp/test_webapp_smoke.py": 16,
