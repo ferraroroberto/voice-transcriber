@@ -36,6 +36,7 @@ The pre-ship gate also runs the ratchets below: vendored scripts, rules in `.fle
 - `[personal_data_ratchet]`: `docs/ratchets/safety/personal-data-ratchet.md`.
 - `[glossary_ratchet]`: `docs/ratchets/writing/glossary-ratchet.md`.
 - `[security_ratchet]`: `docs/ratchets/safety/security-ratchet.md`. semgrep, pip-audit and gitleaks are isolated tools on `PATH`.
+- `[test_value_ratchet]`: `docs/ratchets/testing/test-value-ratchet.md`. Runs after the unit tests, `new-test-value` only; a new test module adds its `.ratchets/test-value.json` entry in the same change with `--update-baseline --allow-additions`.
 Before declaring any webapp-touching change done, run the pre-ship gate:
 `C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -File scripts/verify-before-ship.ps1`
 (never bare `pwsh` — a 0-byte WindowsApps reparse stub that fails non-interactively).

@@ -217,6 +217,11 @@ structure_ratchet_doc = { src = "docs/ratchets/code/structure-ratchet.md", sha =
 usage_track_ratchet_doc = { src = "docs/ratchets/web/usage-track-ratchet.md", sha = "8720322", dest = "docs/ratchets/web/usage-track-ratchet.md" }
 ux_surface_ratchet_doc = { src = "docs/ratchets/web/ux-surface-ratchet.md", sha = "8720322", dest = "docs/ratchets/web/ux-surface-ratchet.md" }
 windows_only_ratchet_doc = { src = "docs/ratchets/testing/windows-only-ratchet.md", sha = "8720322", dest = "docs/ratchets/testing/windows-only-ratchet.md" }
+unit_ledger = { src = "scripts/ledger/unit_ledger.py", sha = "9b95f5a385ae192c21d71865b676cdf631513cc6", dest = "scripts/ledger/unit_ledger.py" }
+spawn_probe = { src = "scripts/ledger/spawn_probe/sitecustomize.py", sha = "9b95f5a385ae192c21d71865b676cdf631513cc6", dest = "scripts/ledger/spawn_probe/sitecustomize.py" }
+unit_ledger_pytest = { src = "scripts/ledger/unit_ledger_pytest.py", sha = "9b95f5a385ae192c21d71865b676cdf631513cc6", dest = "scripts/ledger/unit_ledger_pytest.py" }
+weekly_burst = { src = "scripts/ledger/weekly_burst.py", sha = "9b95f5a385ae192c21d71865b676cdf631513cc6", dest = "scripts/ledger/weekly_burst.py" }
+test_value_ratchet_doc = { src = "docs/ratchets/testing/test-value-ratchet.md", sha = "9b95f5a385ae192c21d71865b676cdf631513cc6", dest = "docs/ratchets/testing/test-value-ratchet.md" }
 
 [static_ratchet]
 enabled  = true
@@ -479,6 +484,24 @@ probes   = [
     "src/whisper_server/manager.py",
     "scripts/run_named_tunnel.py",
 ]
+
+# [test_value_ratchet] / [test_value_burst] -- fleet_ratchets.test_value_ratchet reads the run
+# ledger the gate's unit stage writes and fails a new test module that shows no value. It runs
+# after the tests, never before. The browser suite stays out of the ledger: it is diff-routed, so
+# a run without it would drop its baseline entries. The ledger, coverage map and burst results sit
+# in runtime_data_dir("voice-transcriber")/test-value, never in the tree. The gate runs
+# `new-test-value` alone: spawn and flake counts measure cost and noise, not correctness, and the
+# weekly job lists open flakes. A new test module records its baseline entry in the same change
+# (tests/unit/ratchets/test_test_value_adoption.py fails until it does). scripts/ledger/
+# weekly_burst.py runs the fresh-clone suite and builds the coverage map once a week.
+# Procedure + limits: docs/ratchets/testing/test-value-ratchet.md.
+[test_value_ratchet]
+enabled     = true
+unit_runner = ["-m", "pytest", "-q", "-p", "scripts.ledger.unit_ledger_pytest"]
+
+[test_value_burst]
+enabled = true
+gate    = ["-m", "pytest", "-q", "-p", "scripts.ledger.unit_ledger_pytest", "--ignore=tests/e2e"]
 
 # [ci.nightly] -- the Mac Mini nightly's settings for this repo (project-scaffolding
 # docs/mac-runner.md, "The [ci.nightly] table"). `samples` seeds the gitignored

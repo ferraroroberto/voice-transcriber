@@ -36,7 +36,9 @@
 # includes a missing term list, fails too), the port host ratchet (no script or code
 # file's count of port, host or hub-address literals above .ratchets/port-host.json;
 # exit 3 fails too), the clean tree ratchet (a disposable webapp start writes no path
-# into the work tree beyond .ratchets/clean-tree.json; exit 3 fails too), the non-e2e pytest suite, then
+# into the work tree beyond .ratchets/clean-tree.json; exit 3 fails too), the non-e2e pytest suite
+# (recorded in the run ledger), the test value ratchet (no new test module without shown value,
+# the `new-test-value` rule alone, beyond .ratchets/test-value.json; exit 3 fails too), then
 # the Playwright e2e suite (Chromium + WebKit/iPhone projections) on two workers,
 # each against its own disposable webapp on a free port. The e2e stage is routed by the diff
 # (scripts/e2e_route.py over the .fleet.toml [e2e] rules): nothing for a
@@ -280,9 +282,21 @@ try {
     & $python -m fleet_ratchets.runtime_write_ratchet --snapshot $runtimeSnapshot
     if ($LASTEXITCODE -ne 0) { Fail "runtime write probe could not take its snapshot (exit $LASTEXITCODE)." }
 
+    # The unit run is recorded in the run ledger, which the test value ratchet reads right after.
+    # The ledger is this machine's history, shared by every worktree, so it sits outside the tree.
     Write-Host "==> pytest (non-e2e)..." -ForegroundColor Cyan
-    & $python -m pytest -q --ignore=tests/e2e
+    $tvState = & $python -c "from src.runtime_data import runtime_data_dir; print(runtime_data_dir('voice-transcriber') / 'test-value')"
+    if ($LASTEXITCODE -ne 0 -or -not $tvState) { Fail "the test value state folder could not be resolved." }
+    $tvLedger = Join-Path $tvState "gate-unit-ledger.jsonl"
+    $tvRun = [guid]::NewGuid().ToString("N")
+    & $python scripts/ledger/unit_ledger.py run --ledger $tvLedger --label gate --run-id $tvRun -- $python -m pytest -q -p scripts.ledger.unit_ledger_pytest --ignore=tests/e2e
     if ($LASTEXITCODE -ne 0) { Fail "non-e2e pytest suite failed." }
+
+    Write-Host "==> test value ratchet (a new test module shows its value)..." -ForegroundColor Cyan
+    & $python -m fleet_ratchets.test_value_ratchet --rules new-test-value --ledger $tvLedger --run-id $tvRun --coverage-map (Join-Path $tvState "test-value-coverage-map.json") --probe-dir scripts/ledger/spawn_probe
+    $testValueExit = $LASTEXITCODE
+    if ($testValueExit -eq 3) { Fail "test value ratchet NOT CONFIRMED (no ledger run, coverage map or merge base to judge by)." }
+    if ($testValueExit -ne 0) { Fail "test value ratchet failed (a new test module shows no value, or a bad table or baseline)." }
 
     # Diff-proportionate e2e: scripts/e2e_route.py wraps classify_e2e.py and
     # owns the fail-safe -- a router error, no verdict or an unknown tier is `full`,

@@ -158,6 +158,8 @@ voice-transcriber/
 │   │   ├── request_budget_ratchet_gate.py # the gate's wrapper around it: exit 3 (a file could not be read or parsed) fails
 │   │   ├── windows_only_ratchet_gate.py # the gate's wrapper around it: exit 3 (a test module could not be read or parsed) fails
 │   │   ├── probe_fake_ratchet_gate.py # the gate's wrapper around it: exit 3 (git or a file could not be read) fails
+│   ├── ledger/                    # the unit run ledger: vendored wrapper, pytest reporter, spawn probe and weekly test value burst
+│   │   └── run-weekly-burst.bat       # the weekly scheduled job's entry point
 │   ├── e2e_route.py               # the gate's wrapper around classify_e2e.py: any unreadable verdict runs the full e2e suite
 │   └── verify-before-ship.ps1     # pre-ship gate: byte-compile, static, docs, structure, conventions, comment, instruction, doc references, dead code, UX surface, request budget, windows-only, probe fake and clean tree ratchets, pytest, diff-routed disposable-instance e2e
 ├── archive/                       # gitignored runtime data — sessions
