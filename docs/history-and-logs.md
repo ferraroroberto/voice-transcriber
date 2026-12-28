@@ -9,6 +9,9 @@ both swept on app start and set in `webapp_config.json`:
 
 - **Audio** (`raw.webm` or `raw.wav`, their `raw2` pair, `audio.wav`) is deleted once a take is older
   than `history_retention_days` (default 30; Settings › Keep audio for).
+  The rolling transcription's scratch copies (`partial.wav`, `partial_raw.*`)
+  are removed after each pass; app start also removes any that a killed
+  process left behind, in kept takes too.
 - **Text** (`transcript.txt`, `polished.txt`, `meta.json`) stays until
   `transcript_retention_days` (default 365), then the whole folder is
   deleted. The text window is never shorter than the audio window, and an

@@ -177,6 +177,7 @@ async def _lifespan(app: FastAPI):
         )
         if removed:
             logger.info(f"🧹 Pruned {removed} old sessions on boot")
+        archive.drop_partial_audio()
     except Exception as exc:  # noqa: BLE001 — never block startup
         logger.warning(f"⚠️  Archive prune failed: {exc}")
 

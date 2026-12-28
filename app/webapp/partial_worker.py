@@ -22,6 +22,12 @@ from typing import Any, AsyncIterator, Awaitable, Callable, Dict, List, Optional
 
 from app.webapp.route_pools import AUDIO_FILES, run_on
 from src import runtime_files
+from src.history.archive import (
+    PARTIAL_AUDIO_FILENAMES,
+    PARTIAL_SNAPSHOT_FILENAMES,
+    PARTIAL_WAV_FILENAME,
+    unlink_audio,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -228,9 +234,15 @@ class PartialWorker:
         if size == self.last_bytes_at_partial:
             return
 
+        try:
+            await self._pass_over_snapshot(raw_path, size)
+        finally:
+            unlink_audio(self.session.folder, PARTIAL_AUDIO_FILENAMES)
+
+    async def _pass_over_snapshot(self, raw_path: Path, size: int) -> None:
         # Snapshot the current raw bytes to a sibling file so the
         # actively-appending raw.webm isn't read mid-write by ffmpeg.
-        snap_raw = self.session.folder / f"partial_raw{raw_path.suffix}"
+        snap_raw = self.session.folder / PARTIAL_SNAPSHOT_FILENAMES[raw_path.suffix]
         try:
             # Off the loop: a lossless take is hundreds of MB, and chunks keep arriving.
             await run_on(AUDIO_FILES, runtime_files.copy_file, raw_path, snap_raw)
@@ -238,15 +250,12 @@ class PartialWorker:
             logger.warning(f"⚠️  could not snapshot raw audio: {exc}")
             return
 
-        snap_wav = self.session.folder / "partial.wav"
+        snap_wav = self.session.folder / PARTIAL_WAV_FILENAME
         try:
             await self.transcode(snap_raw, snap_wav)
         except Exception as exc:  # noqa: BLE001
             logger.debug(f"partial transcode skipped: {exc}")
             return
-        finally:
-            if snap_raw.suffix == ".wav":
-                snap_raw.unlink(missing_ok=True)
 
         # Stopped with more audio than this snapshot holds: its text could not
         # be served, so don't make /finish wait for whisper to produce it.

@@ -287,6 +287,27 @@ class TestCleanup:
         assert not (old.folder / "audio.wav").exists()
         assert archive.get(old.session_id).has_audio() is False
 
+    def test_partial_audio_does_not_outlive_the_audio_window(self, archive):
+        old = self._aged_take(archive, 100)
+        for name in ("partial.wav", "partial_raw.webm", "partial_raw.wav"):
+            (old.folder / name).write_bytes(b"audio")
+        stamp = time.time() - 100 * 86400
+        os.utime(old.folder, (stamp, stamp))
+        archive.cleanup_older_than(days=30, text_days=365)
+        left = [p.name for p in old.folder.iterdir() if p.suffix in (".wav", ".webm")]
+        assert left == []
+
+    def test_leftover_partials_go_and_the_take_keeps_its_audio(self, archive):
+        take = self._aged_take(archive, 5)
+        (take.folder / "partial.wav").write_bytes(b"audio")
+        stamp = take.folder.stat().st_mtime - 5 * 86400
+        os.utime(take.folder, (stamp, stamp))
+        assert archive.drop_partial_audio() == 1
+        assert not (take.folder / "partial.wav").exists()
+        assert (take.folder / RAW_AUDIO_FILENAME).exists()
+        # The retention clock is the folder's mtime; cleaning must not restart it.
+        assert take.folder.stat().st_mtime == pytest.approx(stamp, abs=1)
+
     def test_session_past_text_window_is_deleted(self, archive):
         ancient = self._aged_take(archive, 400)
         assert archive.cleanup_older_than(days=30, text_days=365) == 1
