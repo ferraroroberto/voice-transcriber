@@ -95,6 +95,7 @@ def test_two_mics_record_two_tracks_with_their_start_times(authed_page: Page, ba
 
     start_recording(page)
     expect(page.locator(".peak-name")).to_have_text(["Mic 1", "Mic 2"])
+    expect(page.locator("#recordCapture")).to_have_text(re.compile("^Mic 1 track: Lossless"))
     expect(page.locator("#secondMic")).to_be_disabled()
     page.wait_for_timeout(1500)
     page.click("#recordBtn")

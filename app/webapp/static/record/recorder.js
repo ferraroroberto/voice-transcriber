@@ -156,7 +156,7 @@ async function startRecording({ forceAppend = false } = {}) {
   lockQuality(true);
   showCapture('');
   // Built inside the tap for the same iOS reason as the level source.
-  if (take.quality === 'studio') take.pcm = openPcmCapture();
+  if (take.quality === 'studio') take.pcm = openPcmCapture(take);
   if (take.sources === 'mics') take.second = openSecondTrack(take);
   take.rec = createRecorder({
     constraints: micConstraints(take.quality),
@@ -236,14 +236,16 @@ export function onLevelCheck() {
 
 // Studio's lossless capture, or null when this browser cannot do it: the take is
 // then compressed, and says so.
-function openPcmCapture() {
+function openPcmCapture(take) {
   if (!canCapturePcm()) {
     showToast('This browser cannot record lossless: Studio is compressed', 'error');
     return null;
   }
   return createPcmCapture({
     onFormat: ({ sampleRate, channels }) => showCapture(
-      `Lossless · ${sampleRate / 1000} kHz · ${channels} channel${channels === 1 ? '' : 's'}`),
+      // On a two-mic take this is one track's format, not the two mics side by side.
+      `${take.second ? 'Mic 1 track: ' : ''}Lossless · ${sampleRate / 1000} kHz · `
+      + `${channels} channel${channels === 1 ? '' : 's'}`),
     onError: () => {
       showToast('Lossless capture failed — nothing is being recorded', 'error');
       stopRecording('capture failed');
