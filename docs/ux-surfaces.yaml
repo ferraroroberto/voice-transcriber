@@ -433,7 +433,7 @@ surfaces:
     holds:
       - "History title, one live context line, the theme toggle, the Settings gear"
     states:
-      - "'15 takes, audio kept 30 days'"
+      - "'15 takes, kept 30 days'"
       - "'N selected' while Select mode is on"
       - "Couldn't load history, when the list call fails"
     links:

@@ -187,7 +187,7 @@ export function renderHistoryHeadLine() {
   if (typeof n !== 'number') return;
   const days = state.config && state.config.history_retention_days;
   const takes = `${n} take${n === 1 ? '' : 's'}`;
-  setHeadLine(els.historyHeadLine, days ? `${takes} · audio kept ${days} days` : takes);
+  setHeadLine(els.historyHeadLine, days ? `${takes} · kept ${days} days` : takes);
 }
 
 // ------------------------------------------------------------ rendering

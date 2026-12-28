@@ -99,7 +99,7 @@ the take in the middle, one overflow button on the right:
 Every tab's header carries one live line beside its title: Record shows
 the dictation language, or the one exception that applies (in order:
 *Transcription offline*, Incognito, the Translate route, *Polish
-unavailable*); History shows *N takes · audio kept D days*; Settings shows *All
+unavailable*); History shows *N takes · kept D days*; Settings shows *All
 services up* or names the first failing service.
 
 ### Persistent activity log
