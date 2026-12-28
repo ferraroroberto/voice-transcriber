@@ -15,6 +15,7 @@ import { icon } from '../_vendored/shell/icons/icons.js';
 import { createRowMenu } from '../_vendored/controls/row-menu/row-menu.js';
 import { els, state } from '../state.js';
 import { isTake } from '../record/take.js';
+import { openDownloadSheet, setTakeDownload } from '../record/download.js';
 import { authFetch } from '../api.js';
 import {
   capitalize, copyText, formatWhen, hideToast, renderTextCard, renderTranscript,
@@ -67,6 +68,12 @@ function takeMenuItems(getTake) {
     {
       label: 'Copy as Markdown', glyph: 'copy', dataset: { track: 'history.menu-copy-md' },
       onTap: () => copyTakeAsMarkdown(getTake().session_id),
+    },
+    {
+      // Past the audio window there is nothing left to download.
+      label: 'Download audio', glyph: 'download', dataset: { track: 'history.menu-download' },
+      hidden: () => getTake().has_audio === false,
+      onTap: () => openDownloadSheet(getTake().session_id),
     },
     {
       // Off until Settings turns it on: it needs task-os running on the PC.
@@ -516,6 +523,7 @@ async function copyTake(id, flag) {
 // session, Save reappears). Only while idle: mid-take the id is still the
 // live /chunk and /finish target. `id` null means every take was removed.
 function releaseDeletedSession(id) {
+  if (!id || state.downloadId === id) setTakeDownload(null);
   if (!isTake('idle') || !state.sessionId) return;
   if (id && state.sessionId !== id) return;
   state.sessionId = null;
@@ -678,6 +686,7 @@ async function openTakeSheet(s) {
   els.takeServedBy.textContent = servedByLabel(s);
   // Past the audio window only the text is left, so there is nothing to redo.
   els.takeRedo.hidden = s.has_audio === false;
+  els.takeSheetDownload.hidden = s.has_audio === false;
   if (wideLayout.matches) {
     state.historyOpenId = s.session_id;
     els.takeDetail.hidden = false;
@@ -718,6 +727,9 @@ export function initTakeSheet() {
       return;
     }
     copyText(sheetText, els.takeCopy);
+  });
+  els.takeSheetDownload.addEventListener('click', () => {
+    if (sheetTake) openDownloadSheet(sheetTake.session_id, els.takeSheetDownload);
   });
   els.takeRedo.addEventListener('click', () => {
     const id = sheetTake && sheetTake.session_id;

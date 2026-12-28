@@ -67,6 +67,9 @@ export const els = {
   paneSettings:     document.getElementById('paneSettings'),
   settingsToast:    document.getElementById('settingsToast'),
   takeRedo:         document.getElementById('takeRedo'),
+  takeSheetDownload: document.getElementById('takeSheetDownload'),
+  takeDownload:     document.getElementById('takeDownload'),
+  downloadSheet:    document.getElementById('downloadSheet'),
   takeLength:       document.getElementById('takeLength'),
   takeLanguage:     document.getElementById('takeLanguage'),
   takeSource:       document.getElementById('takeSource'),
@@ -100,6 +103,7 @@ export const els = {
 
 export const state = {
   sessionId:   null,
+  downloadId:  null,        // the take the recorder card's Download audio gets
   // Tracks the most recent incognito session so we can DELETE it
   // from the server when the user starts another recording or hits
   // Reset — keeps incognito sessions from piling up on disk even

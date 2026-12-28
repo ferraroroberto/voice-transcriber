@@ -34,6 +34,7 @@ import { canCapturePcm, createPcmCapture } from './pcm-capture.js';
 import {
   endMeter, handOver, meterTake, releaseMeter, toggleLevelCheck,
 } from './peak-meter.js';
+import { setTakeDownload } from './download.js';
 
 // The take's mic notice (input name, level strip, silent-mic warning) is the
 // vendored mic-notice; this module only owns when it starts and ends.
@@ -136,6 +137,7 @@ async function startRecording({ forceAppend = false } = {}) {
   beginTake({ forceAppend });
   finishNote = '';
   hideResumeButton();
+  setTakeDownload(null);
   // Built inside the tap: iOS resumes an AudioContext only within a gesture.
   primeLevelSource();
   els.recordStatus.textContent = 'Requesting mic…';
@@ -503,6 +505,8 @@ async function onTakeEnded(take, result) {
   try {
     if (!result.streamed) await sendAsOneUpload(take, result.blob);
     await flushUploads();
+    // The audio is whole on the PC, so it can be downloaded before the text is.
+    setTakeDownload(state.sessionId);
 
     const elapsedSec = Math.max(0, (Date.now() - state.startedAt) / 1000);
     els.recordStatus.textContent =

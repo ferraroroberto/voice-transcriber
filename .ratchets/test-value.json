@@ -84,6 +84,7 @@
     "tests/webapp/test_webapp_api_security.py": 0,
     "tests/webapp/test_webapp_api_sessions.py": 0,
     "tests/webapp/test_webapp_api_usage.py": 0,
+    "tests/webapp/test_webapp_audio_download.py": 4,
     "tests/webapp/test_webapp_compression.py": 0,
     "tests/webapp/test_webapp_config.py": 0,
     "tests/webapp/test_webapp_event_language.py": 0,

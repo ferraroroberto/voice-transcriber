@@ -216,9 +216,11 @@ surfaces:
       - "the level meter slot, for High and Studio"
       - "the Language select and the Append and Incognito switches"
       - "the Quality switch: Voice, High, Studio"
+      - "Download audio, once a take's audio is whole on the PC"
       - "after a Studio take starts, the captured rate and channel count, such as Lossless · 48 kHz · 2 channels"
     does:
       - "Record starts a take, Stop finishes it"
+      - "Download audio opens the download sheet for the take just made; it shows before the transcript lands, stays after a failed transcription, and goes on the next take, on Clear or when that take is deleted"
       - "Continue this text starts a new take that adds to the text on screen"
       - "Language sets the language the next take is transcribed in, and is the one language choice the app holds: the header line and every take read it"
       - "Append makes the next take add to the text instead of replacing it"
@@ -243,6 +245,8 @@ surfaces:
         via: High or Studio
       - to: record.text-card
         via: the transcript lands there
+      - to: history.download-sheet
+        via: Download audio
       - to: history.take-list
         via: a saved take appears in History
   - id: record.mic-notice
@@ -507,6 +511,7 @@ surfaces:
       - "Open take"
       - "Share, only where the browser has a share sheet"
       - "Copy as Markdown"
+      - "Download audio, only while the take's audio is still kept"
       - "Send to task-os, only once Settings turns it on"
       - "Refresh"
       - "Delete, last and in danger colour"
@@ -521,6 +526,8 @@ surfaces:
     links:
       - to: history.take-sheet
         via: Open take or Delete on a phone
+      - to: history.download-sheet
+        via: Download audio
       - to: history.take-detail
         via: Open take or Delete on a wide window
   - id: history.take-sheet
@@ -538,6 +545,7 @@ surfaces:
       - "the full text"
       - "Copy"
       - "Redo transcription"
+      - "Download audio"
       - "Length, Language (a select), Source, Quality, Served by"
       - "Delete take"
     does:
@@ -548,13 +556,33 @@ surfaces:
     states:
       - "the preview shows at once and the full text replaces it when it arrives"
       - "a toast inside the sheet, above Copy, says a plain-HTTP copy went through, or that it could not copy"
-      - "Redo is hidden once the audio is past its retention"
+      - "Redo and Download audio are hidden once the audio is past its retention"
       - "armed delete disarms after four seconds and when the sheet closes"
       - "facts a take predates say 'Not recorded'"
     why: the browser's own confirm is never used, so the second tap on the button is the confirmation.
     links:
+      - to: history.download-sheet
+        via: Download audio
       - to: gestures.dismiss
         via: Escape or a tap on the backdrop
+  - id: history.download-sheet
+    area: history
+    title: Download sheet
+    root: data-surface
+    walk:
+      state: has-takes
+      from: history.take-menu
+      trigger: '[data-track="history.menu-download"]'
+    reach:
+      - "Download audio on the recorder card, in the take menu or on the take sheet"
+    holds:
+      - "a close button, what the two choices are"
+      - "As recorded and As WAV"
+    does:
+      - "As recorded downloads the master byte for byte, named with the take's date and preset"
+      - "As WAV downloads 16-bit PCM WAV at the master's rate and channels; a lossless Studio master is already WAV and comes unchanged"
+      - "either choice closes the sheet; a toast says it is preparing, or why it failed"
+    why: one sheet holds the format choice, so each place that offers a download needs one button.
   - id: history.take-detail
     area: history
     title: Take detail pane
@@ -565,7 +593,7 @@ surfaces:
     reach:
       - "a wide window: the pane beside the list, always showing a take (the picked one, else the newest)"
     holds:
-      - "the same card as the take sheet: title, close, text, Copy, Redo transcription, the facts, Delete take"
+      - "the same card as the take sheet: title, close, text, Copy, Redo transcription, Download audio, the facts, Delete take"
     does:
       - "the close button hides the pane until a take is opened again"
     states:

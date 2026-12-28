@@ -1,0 +1,85 @@
+"""GET /api/sessions/{id}/audio: the master byte for byte, or a WAV of it, behind the token."""
+
+from __future__ import annotations
+
+import io
+import subprocess
+import wave
+
+import pytest
+from fastapi.testclient import TestClient
+
+from src.audio.ffmpeg_tool import find_ffmpeg
+from src.no_window import NO_WINDOW
+
+# An iPhone's mp4 lands in raw.webm, so the download is named from the bytes.
+MP4_BYTES = b"\x00\x00\x00\x18ftypmp42" + bytes(range(256)) * 8
+
+
+def _take_with_audio(client: TestClient, chunk: bytes, quality: str = "high") -> str:
+    sid = client.post("/api/sessions", json={"quality": quality}).json()["session_id"]
+    assert client.post(f"/api/sessions/{sid}/chunk", content=chunk).status_code == 200
+    return sid
+
+
+def test_original_is_the_exact_master_before_and_after_finish(webapp_client):
+    client, app, overrides = webapp_client
+    sid = _take_with_audio(client, MP4_BYTES)
+
+    before = client.get(f"/api/sessions/{sid}/audio")
+    assert before.status_code == 200
+    assert before.content == MP4_BYTES
+    assert before.headers["content-type"] == "audio/mp4"
+    name = before.headers["content-disposition"]
+    assert 'filename="take-' in name and name.endswith('-high.m4a"'), name
+
+    # A finish that fails (no ffmpeg can read this) leaves the master as it was.
+    client.post(f"/api/sessions/{sid}/finish", json={})
+    assert client.get(f"/api/sessions/{sid}/audio").content == MP4_BYTES
+
+
+def test_no_audio_is_not_found(webapp_client):
+    client, _, _ = webapp_client
+    sid = client.post("/api/sessions", json={}).json()["session_id"]
+    assert client.get(f"/api/sessions/{sid}/audio").status_code == 404
+    assert client.get("/api/sessions/nope/audio").status_code == 404
+
+
+def test_a_remote_caller_without_the_token_is_refused(webapp_client):
+    client, app, _ = webapp_client
+    sid = _take_with_audio(client, MP4_BYTES)
+    app.state.webapp_config.auth_token = "secret-token"
+
+    async def remote(scope, receive, send):
+        if scope.get("type") == "http":
+            scope["client"] = ("10.0.0.42", 12345)
+        await app(scope, receive, send)
+
+    caller = TestClient(remote)
+    assert caller.get(f"/api/sessions/{sid}/audio").status_code == 401
+    assert caller.get(f"/api/sessions/{sid}/audio?token=secret-token").status_code == 401
+    allowed = caller.get(
+        f"/api/sessions/{sid}/audio", headers={"Authorization": "Bearer secret-token"},
+    )
+    assert allowed.content == MP4_BYTES
+
+
+@pytest.mark.skipif(find_ffmpeg() is None, reason="needs ffmpeg to convert")
+def test_wav_export_keeps_the_masters_rate_and_channels(webapp_client, tmp_path):
+    client, _, _ = webapp_client
+    source = tmp_path / "tone.webm"
+    subprocess.run(
+        [str(find_ffmpeg()), "-loglevel", "error", "-f", "lavfi", "-i",
+         "sine=duration=1:sample_rate=48000", "-ac", "2", "-c:a", "libopus", str(source)],
+        check=True, creationflags=NO_WINDOW, timeout=60,
+    )
+    sid = _take_with_audio(client, source.read_bytes())
+
+    res = client.get(f"/api/sessions/{sid}/audio?format=wav")
+
+    assert res.status_code == 200, res.text
+    assert res.headers["content-type"] == "audio/wav"
+    assert res.headers["content-disposition"].endswith('-high.wav"')
+    with wave.open(io.BytesIO(res.content), "rb") as wf:
+        assert (wf.getnchannels(), wf.getframerate()) == (2, 48000)
+        assert wf.getnframes() >= 48000
