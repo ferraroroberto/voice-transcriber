@@ -214,12 +214,15 @@ surfaces:
       - "the status line"
       - "the mic notice slot"
       - "the Language select and the Append and Incognito switches"
+      - "the Quality switch: Voice, High, Studio"
     does:
       - "Record starts a take, Stop finishes it"
       - "Continue this text starts a new take that adds to the text on screen"
       - "Language sets the language the next take is transcribed in, and is the one language choice the app holds: the header line and every take read it"
       - "Append makes the next take add to the text instead of replacing it"
       - "Incognito keeps the next take out of History"
+      - "Quality sets how the next take is recorded; it starts on the Settings default and is locked while a take runs"
+      - "a toast says so when High or Studio was asked for and the browser kept voice processing on"
     states:
       - "idle: 'Tap to start'"
       - "starting: 'Requesting mic'"
@@ -510,7 +513,7 @@ surfaces:
       - "the full text"
       - "Copy"
       - "Redo transcription"
-      - "Length, Language (a select), Source, Served by"
+      - "Length, Language (a select), Source, Quality, Served by"
       - "Delete take"
     does:
       - "Copy copies the full text, on plain HTTP too"
@@ -600,11 +603,13 @@ surfaces:
       state: initial
       from: settings.page
     holds:
+      - "Quality, the default preset: Voice, High, Studio"
       - "Boost quiet audio, a switch"
       - "Boost amount, a number in dB"
       - "Stop after silence, a switch"
       - "Silence length, a number in seconds"
     does:
+      - "Quality saves the preset a take starts from"
       - "Boost makes a quiet recording louder before it is transcribed"
       - "Stop after silence ends the take after the silence length, with a short notice first"
   - id: settings.polish

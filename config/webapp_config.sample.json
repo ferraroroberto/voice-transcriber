@@ -22,6 +22,7 @@
   "transcript_retention_days": 365,
   "force_builtin_mic_default": false,
   "preferred_mic_id": null,
+  "recording_quality": "voice",
   "auth_token": "",
   "auth_password": "",
   "_comment_notifier": "Guessing alert: 'telegram' sends one message to the coding-alerts chat after 3 wrong passwords in a row from one client (needs telegram_bot_token and telegram_alert_chat_id); 'none' (default) sends nothing. Keep real values only in the gitignored webapp_config.json.",

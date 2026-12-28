@@ -27,6 +27,9 @@ import { attachMicNotice } from '../_vendored/controls/mic-notice/mic-notice.js'
 import { openPartialStream, closePartialStream } from './partials.js';
 import { acquireWakeLock, releaseWakeLock } from './wakelock.js';
 import { beginTake, endTake, isTake, transition } from './take.js';
+import {
+  audioConstraintsFor, pressedQuality, recorderEnvFor, trackSettings, voiceProcessing,
+} from './quality.js';
 
 // The take's mic notice (input name, level strip, silent-mic warning) is the
 // vendored mic-notice; this module only owns when it starts and ends.
@@ -132,10 +135,16 @@ async function startRecording({ forceAppend = false } = {}) {
   // Built inside the tap: iOS resumes an AudioContext only within a gesture.
   primeLevelSource();
   els.recordStatus.textContent = 'Requesting mic…';
-  const take = { rec: null, session: null, incognito: isOn(els.incognitoToggle), micLost: false };
+  // The preset is fixed at the tap, so the switch is locked until the take settles.
+  const take = {
+    rec: null, session: null, incognito: isOn(els.incognitoToggle), micLost: false,
+    quality: pressedQuality(els.recordQuality), voiceProcessing: 'unknown',
+  };
   activeTake = take;
+  lockQuality(true);
   take.rec = createRecorder({
-    constraints: { audio: buildAudioConstraints() },
+    constraints: { audio: audioConstraintsFor(take.quality, buildAudioConstraints()) },
+    env: recorderEnvFor(take.quality),
     openSession: signal => openTakeSession(take, signal),
     onRecording: info => onTakeRecording(take, info),
     onEnd: result => onTakeEnded(take, result),
@@ -149,6 +158,7 @@ async function startRecording({ forceAppend = false } = {}) {
 function failStart(err, stage) {
   console.error(`[recorder] starting the take failed (${stage}):`, err);
   activeTake = null;
+  lockQuality(false);
   clearTakeLevel();
   els.recordStatus.textContent = '';
   showToast(stage === 'mic' ? 'Mic permission denied' : 'Could not start recording', 'error');
@@ -161,6 +171,7 @@ function failStart(err, stage) {
 function onTakeRecording(take, { stream, mime }) {
   try {
     state.mimeType = mime;
+    noteCapture(take, stream);
     transition('recording', 'mic live');
     els.recordLabel.innerHTML = LABEL_STOP;
     els.recordTimer.hidden = false;
@@ -191,11 +202,27 @@ function onTakeRecording(take, { stream, mime }) {
   }
 }
 
+function lockQuality(locked) {
+  for (const seg of els.recordQuality.querySelectorAll('.segmented-item')) seg.disabled = locked;
+}
+
+// What the granted mic really does, stored with the take. A browser may ignore
+// the preset's request, which the user has to hear about before recording on.
+function noteCapture(take, stream) {
+  const settings = trackSettings(stream);
+  take.voiceProcessing = voiceProcessing(settings);
+  console.info(`[recorder] quality ${take.quality}: voice processing ${take.voiceProcessing},`
+    + ` channels ${settings.channelCount ?? 'unknown'}`);
+  if (take.quality !== 'voice' && take.voiceProcessing === 'on') {
+    showToast('This browser kept voice processing on', 'error');
+  }
+}
+
 // Open the take's server session. Chunks recorded before it answers are held
 // by the recorder and flushed to the sink returned here, in order. A session
 // that never opens leaves the take on the single upload (sendAsOneUpload).
 function openTakeSession(take, signal) {
-  take.session = openServerSession(take.incognito);
+  take.session = openServerSession(take);
   return take.session.then(id => {
     if (signal.aborted) return null;
     state.sessionId = id;
@@ -206,7 +233,8 @@ function openTakeSession(take, signal) {
 
 // Clean up a lingering incognito session from the previous take, then create
 // this take's. Throws a StartError when the request fails.
-async function openServerSession(incognito) {
+async function openServerSession(take) {
+  const { incognito } = take;
   await cleanupIncognitoSession();
   try {
     const res = await authFetch('/api/sessions', {
@@ -216,6 +244,8 @@ async function openServerSession(incognito) {
         language: els.languageSelect.value,
         incognito,
         source: 'webapp',
+        quality: take.quality,
+        voice_processing: take.voiceProcessing,
       }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -235,7 +265,7 @@ async function sendAsOneUpload(take, blob) {
   if (!blob) throw new StartError('Nothing was recorded');
   let id = null;
   try { id = await take.session; } catch (_) { /* tried once while recording */ }
-  if (!id) id = await openServerSession(take.incognito);
+  if (!id) id = await openServerSession(take);
   state.sessionId = id;
   enqueueChunkUpload(blob);
 }
@@ -491,6 +521,7 @@ async function onTakeEnded(take, result) {
     refreshHistory();
   } finally {
     els.recordBtn.disabled = false;
+    lockQuality(false);
     els.recordLabel.innerHTML = LABEL_RECORD;
     els.recordTimer.hidden = true;
     els.recordBtn.setAttribute('aria-pressed', 'false');

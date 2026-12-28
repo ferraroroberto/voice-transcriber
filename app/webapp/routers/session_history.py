@@ -152,6 +152,8 @@ def _list_row(s) -> Dict[str, Any]:
         "created_at": s.meta.created_at,
         "language": s.meta.language,
         "source": s.meta.source,
+        "quality": s.meta.quality,
+        "voice_processing": s.meta.voice_processing,
         "transcript_chars": s.meta.transcript_chars,
         "polish_model": s.meta.polish_model,
         "polish_prompt_id": s.meta.polish_prompt_id,

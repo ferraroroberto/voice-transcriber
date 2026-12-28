@@ -18,6 +18,7 @@ const h = vi.hoisted(() => {
     options: [], attrs: {},
     setAttribute(k, v) { this.attrs[k] = v; },
     appendChild() {}, addEventListener() {},
+    querySelector: () => null, querySelectorAll: () => [],
   });
   const els = new Proxy({}, {
     get(target, key) {

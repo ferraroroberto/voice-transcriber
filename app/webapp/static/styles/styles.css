@@ -388,6 +388,7 @@ html, body {
    select-native, on its own line since beside the switches it would wrap
    them unevenly. */
 .mode-language { flex-basis: 100%; justify-content: center; }
+.mode-quality { flex-basis: 100%; justify-content: center; }
 .mode-language .select-native { max-width: 11rem; text-overflow: ellipsis; }
 
 /* ---------- cards ---------- */

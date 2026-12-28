@@ -373,3 +373,17 @@ class TestPolishSession:
         same = app.state.archive.get(s.session_id)
         assert same.meta.polish_succeeded is False
         assert same.meta.error == "upstream down"
+
+
+def test_quality_preset_is_stored_with_the_take_and_listed(webapp_client) -> None:
+    client, _app, _mocks = webapp_client
+    asked = {"quality": "high", "voice_processing": "off"}
+    high = client.post("/api/sessions", json=asked).json()["session_id"]
+    junk = client.post("/api/sessions", json={"quality": "ultra"}).json()["session_id"]
+
+    rows = {r["session_id"]: r for r in client.get("/api/sessions").json()["sessions"]}
+    assert (rows[high]["quality"], rows[high]["voice_processing"]) == ("high", "off")
+    assert (rows[junk]["quality"], rows[junk]["voice_processing"]) == (None, None)
+
+    refused = client.post("/api/config", json={"recording_quality": "ultra"})
+    assert refused.status_code == 400, refused.text
