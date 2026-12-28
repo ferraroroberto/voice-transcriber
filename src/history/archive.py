@@ -102,8 +102,12 @@ RAW_AUDIO_FILENAME = "raw.webm"
 WAV_AUDIO_FILENAME = "audio.wav"
 # A Studio take's lossless master, named for what it holds.
 LOSSLESS_AUDIO_FILENAME = "raw.wav"
-# The rolling transcription's copy of one; removed after each pass.
-LOSSLESS_SNAPSHOT_FILENAME = "partial_raw.wav"
+# The rolling transcription's scratch copies of a take: a snapshot of the master
+# (in its container) and that snapshot's WAV. Removed after each pass; one is
+# left only when the process dies mid-pass.
+PARTIAL_WAV_FILENAME = "partial.wav"
+PARTIAL_SNAPSHOT_FILENAMES = {".webm": "partial_raw.webm", ".wav": "partial_raw.wav"}
+PARTIAL_AUDIO_FILENAMES = (PARTIAL_WAV_FILENAME, *PARTIAL_SNAPSHOT_FILENAMES.values())
 # The second device's master on a two-mic take, on its own clock.
 SECOND_RAW_AUDIO_FILENAME = "raw2.webm"
 SECOND_LOSSLESS_AUDIO_FILENAME = "raw2.wav"
@@ -113,13 +117,28 @@ _TRACK_FILENAMES = {
     2: (SECOND_RAW_AUDIO_FILENAME, SECOND_LOSSLESS_AUDIO_FILENAME),
 }
 AUDIO_FILENAMES = (
-    RAW_AUDIO_FILENAME, LOSSLESS_AUDIO_FILENAME, LOSSLESS_SNAPSHOT_FILENAME,
+    RAW_AUDIO_FILENAME, LOSSLESS_AUDIO_FILENAME,
     SECOND_RAW_AUDIO_FILENAME, SECOND_LOSSLESS_AUDIO_FILENAME, WAV_AUDIO_FILENAME,
+    *PARTIAL_AUDIO_FILENAMES,
 )
 TRANSCRIPT_FILENAME = "transcript.txt"
 POLISHED_FILENAME = "polished.txt"
 POLISH_REQUEST_FILENAME = "polish_request.json"
 POLISH_RESPONSE_FILENAME = "polish_response.json"
+
+
+def unlink_audio(folder: Path, names: tuple) -> bool:
+    """Delete the named files from a session folder; True iff any was removed."""
+    dropped = False
+    for name in names:
+        try:
+            (folder / name).unlink()
+            dropped = True
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            logger.warning(f"⚠️  Could not drop {name} in {folder.name}: {exc}")
+    return dropped
 
 
 @dataclass
@@ -507,6 +526,20 @@ class SessionArchive:
         self._prune_empty_date_folders()
         return removed, skipped
 
+    def drop_partial_audio(self) -> int:
+        """Remove scratch copies left in any take; return the takes cleaned.
+
+        For app start only, while no pass is running. Kept takes are included:
+        a scratch copy is not the take's audio.
+        """
+        cleaned = sum(
+            self._strip_audio(folder, PARTIAL_AUDIO_FILENAMES)
+            for folder in list(self._iter_session_folders())
+        )
+        if cleaned:
+            logger.info(f"🧹 Removed leftover partial audio from {cleaned} sessions")
+        return cleaned
+
     def cleanup_all(self) -> int:
         """Wipe every session. Returns the count removed."""
         removed = 0
@@ -552,7 +585,7 @@ class SessionArchive:
                 for day in self._iter_dirs(month, sorted_=sorted_):
                     yield from self._iter_dirs(day, sorted_=sorted_)
 
-    def _strip_audio(self, folder: Path) -> bool:
+    def _strip_audio(self, folder: Path, names: tuple = AUDIO_FILENAMES) -> bool:
         """Delete a session's audio files; True iff any was removed.
 
         Removing a file bumps the folder's mtime, which is the clock both
@@ -563,15 +596,7 @@ class SessionArchive:
             before = folder.stat()
         except OSError:
             return False
-        dropped = False
-        for name in AUDIO_FILENAMES:
-            try:
-                (folder / name).unlink()
-                dropped = True
-            except FileNotFoundError:
-                continue
-            except OSError as exc:
-                logger.warning(f"⚠️  Could not drop {name} in {folder.name}: {exc}")
+        dropped = unlink_audio(folder, names)
         if dropped:
             os.utime(folder, ns=(before.st_atime_ns, before.st_mtime_ns))
         return dropped

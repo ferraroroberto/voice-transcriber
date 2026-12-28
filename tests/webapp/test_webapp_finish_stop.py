@@ -98,6 +98,17 @@ def test_stopped_pass_over_stale_audio_skips_whisper(tmp_path):
     assert calls == []
 
 
+def test_a_finished_pass_leaves_no_partial_audio(tmp_path):
+    async def _transcribe(_wav: Path) -> str:
+        return "preview"
+
+    async def _run() -> None:
+        await _worker(tmp_path, 0.01, _transcribe)._run_pass()
+
+    asyncio.run(_run())
+    assert sorted(p.name for p in tmp_path.glob("partial*")) == []
+
+
 def test_finish_does_not_block_on_the_worker_sleep(webapp_client, monkeypatch):
     _client, app, overrides = webapp_client
     monkeypatch.setattr(sessions_router, "transcode_to_wav",
