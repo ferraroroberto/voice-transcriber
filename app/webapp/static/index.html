@@ -323,6 +323,7 @@
           </div>
           <span id="recordTimer" class="record-timer" hidden>00:00</span>
           <div id="recordStatus" class="record-status">Tap to start</div>
+          <button id="takeDownload" type="button" class="button-surface text-verb" hidden data-track="record.download"><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg> Download audio</button>
           <div id="micNotice" data-surface="record.mic-notice" hidden></div>
           <div id="peakMeter" class="peak-meter" data-surface="record.level-meter" hidden>
             <div id="peakRows"></div>
@@ -556,6 +557,7 @@
       <div class="take-toast-anchor"><div id="takeToast" class="sheet-toast" data-sheet-toast hidden></div></div>
       <button id="takeCopy" type="button" class="button-surface detail-save-btn take-sheet-copy" data-track="take.copy"><svg class="icon" aria-hidden="true"><use href="#i-clipboard" /></svg> Copy</button>
       <button id="takeRedo" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.redo"><svg class="icon" aria-hidden="true"><use href="#i-rotate-cw" /></svg> Redo transcription</button>
+      <button id="takeSheetDownload" type="button" class="button-surface detail-save-btn take-sheet-download" data-track="take.download"><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg> Download audio</button>
       <div class="take-sheet-facts">
         <div class="row"><span>Length</span><span id="takeLength" class="take-sheet-value"></span></div>
         <div class="row"><span>Language</span><select id="takeLanguage" class="select-native take-sheet-select" aria-label="Language to redo in" data-track="take.language"></select></div>
@@ -564,6 +566,24 @@
         <div class="row"><span>Served by</span><span id="takeServedBy" class="take-sheet-value"></span></div>
       </div>
       <button id="takeDelete" type="button" class="button-tint danger detail-save-btn" data-track="take.delete"><svg class="icon" aria-hidden="true"><use href="#i-trash-2" /></svg> <span class="take-delete-label">Delete take</span></button>
+    </div>
+  </dialog>
+
+  <!-- A take's audio, as recorded or converted: opened from the recorder
+       card, a History take's menu and its sheet. -->
+  <dialog id="downloadSheet" class="detail-dialog settings-sheet" data-surface="history.download-sheet" aria-labelledby="downloadSheetTitle" data-track-view="download">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="downloadSheetTitle" tabindex="-1" autofocus>Download audio</h2>
+        <button type="button" class="icon-button detail-close" aria-label="Close" data-track="download.close"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
+      </div>
+      <div class="settings-sheet-body">
+        <p class="sheet-note">As recorded is the untouched original. WAV opens in any audio editor and is much larger.</p>
+      </div>
+      <div class="detail-actions">
+        <button type="button" class="button-primary detail-save-btn" data-format="original" data-track="download.original">As recorded</button>
+        <button type="button" class="button-surface detail-save-btn" data-format="wav" data-track="download.wav">As WAV</button>
+      </div>
     </div>
   </dialog>
 

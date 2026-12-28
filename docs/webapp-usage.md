@@ -119,6 +119,10 @@ Three presets, the default saved in **Settings › Sound** and a **Quality** swi
 
 Voice processing is echo cancellation, noise suppression and automatic gain. It helps dictation and hurts a recording: levels pump and the sound smears. High asks for two channels and records them when the mic has them. Studio captures PCM at the mic's own sample rate (usually 48 kHz) and keeps every channel the browser delivers; only the copy made for transcription is 16 kHz mono. Record shows what the take really captured, such as *Lossless · 48 kHz · 2 channels*, and the take sheet says it again. It is about 1 GB per hour in stereo (half that in mono), so a 30-minute take is about 520 MB; a WAV past 4 GB keeps open-ended sizes in its header, which not every editor reads. A browser without AudioWorklet records Studio compressed (256 / 510 kbps) and says so. A History row names High and Studio, and the take sheet's **Quality** fact also says when the browser kept voice processing on, or did not report it. A browser may honour a bitrate only partly.
 
+### Downloading a take's audio
+
+**Download audio** is on the Record card once a take's audio is on the PC (before the transcript lands, and after a failed one), in a take's **⋮** menu and on its take sheet. **As recorded** is the untouched original (WebM, or MP4 from an iPhone, or lossless WAV for a Studio take), named with the take's date and preset. **As WAV** converts it with ffmpeg to 16-bit PCM at the same rate and channel count; a Studio master is already WAV and comes unchanged. The browser holds the whole file while it downloads, so a very long take needs that much memory or disk on the device. A take past the audio window has nothing to download.
+
 ### Incognito mode
 
 An **Incognito** switch under the record button. While it is on (blue),

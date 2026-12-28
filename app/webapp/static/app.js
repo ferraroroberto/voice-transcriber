@@ -53,6 +53,7 @@ import {
   refreshHistory,
 } from './history/history.js';
 import { onPolish, onReset, onSaveTranscript } from './record/polish.js';
+import { initDownloadSheet } from './record/download.js';
 import { initBuildWatch } from './_vendored/shell/build-watch/build-watch.js';
 
 captureTokenFromURL();
@@ -212,6 +213,7 @@ function bindEvents() {
   initSelectMode();
   initTakeSheet();
   initDeleteAll();
+  initDownloadSheet();
   initPromptSheet();
   bindFfmpegNotice();
 

@@ -1,19 +1,43 @@
-"""History API — list, export and delete the takes on disk."""
+"""History API — list, export, download and delete the takes on disk."""
 
 from __future__ import annotations
 
 # Standard library imports
+import logging
+import shutil
+import tempfile
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional
+from pathlib import Path
+from typing import Any, Dict, List, Literal, Optional
 
 # Third-party imports
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse
 
-from app.webapp.routers.sessions import _shutdown_partial_worker
+from app.webapp.audio import AudioToolMissing, AudioTranscodeError, export_wav
+from app.webapp.route_pools import AUDIO_FILES, run_on
+from app.webapp.routers.sessions import _close_lossless_master, _shutdown_partial_worker
+from src.audio.master_format import sniff_container
 from src.history import activity_log
-from src.history.archive import SessionArchive, parse_created_at
+from src.history.archive import Session, SessionArchive, parse_created_at
+from src.safe_files.safe_redact import redact
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+# The download's extension and content type, by the container the master's own
+# bytes name (its file name does not: an iPhone's mp4 lands in ``raw.webm``).
+_DOWNLOAD_TYPES = {
+    "webm": ("webm", "audio/webm"),
+    "matroska": ("mka", "audio/x-matroska"),
+    "mp4": ("m4a", "audio/mp4"),
+    "ogg": ("ogg", "audio/ogg"),
+    "wav": ("wav", "audio/wav"),
+    "flac": ("flac", "audio/flac"),
+}
+_UNKNOWN_TYPE = ("bin", "application/octet-stream")
+_SNIFF_BYTES = 64
 
 
 def _resolve_since(days: Optional[int], since: Optional[str]) -> Optional[datetime]:
@@ -102,6 +126,62 @@ async def list_session_transcripts(
                 }
             )
     return {"transcripts": transcripts, "count": len(transcripts)}
+
+
+class _ExportResponse(FileResponse):
+    """A converted copy, removed with its temp folder once sent or abandoned."""
+
+    async def __call__(self, scope, receive, send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            shutil.rmtree(Path(self.path).parent, ignore_errors=True)
+
+
+@router.get("/api/sessions/{session_id}/audio")
+async def download_audio(
+    session_id: str,
+    request: Request,
+    format: Literal["original", "wav"] = "original",
+) -> FileResponse:
+    """The take's master as recorded, or with ``format=wav`` a WAV of it."""
+    session = request.app.state.archive.get(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail=f"unknown session {session_id}")
+    master = session.raw_path()
+    if not master.exists() or master.stat().st_size == 0:
+        raise HTTPException(status_code=404, detail="this take has no audio")
+    with open(master, "rb") as fh:
+        container = sniff_container(fh.read(_SNIFF_BYTES))
+
+    if format == "original" or container == "wav":
+        if format == "wav":
+            # A take that never reached /finish still has its sizes open.
+            await _close_lossless_master(session)
+        extension, media_type = _DOWNLOAD_TYPES.get(container or "", _UNKNOWN_TYPE)
+        return FileResponse(
+            master, media_type=media_type, filename=_download_name(session, extension),
+        )
+
+    folder = Path(tempfile.mkdtemp(prefix="voice-transcriber-export-"))
+    try:
+        converted = await run_on(AUDIO_FILES, export_wav, master, folder / "export.wav")
+    except (AudioToolMissing, AudioTranscodeError) as exc:
+        shutil.rmtree(folder, ignore_errors=True)
+        logger.warning(f"⚠️  WAV export of {session_id} failed: {exc}")
+        status = 503 if isinstance(exc, AudioToolMissing) else 500
+        raise HTTPException(status_code=status, detail=redact(exc))
+    return _ExportResponse(
+        converted, media_type="audio/wav", filename=_download_name(session, "wav"),
+    )
+
+
+def _download_name(session: Session, extension: str) -> str:
+    """``take-<date>_<time>[-<preset>].<extension>``."""
+    created = parse_created_at(session.meta.created_at)
+    stamp = created.strftime("%Y-%m-%d_%H-%M-%S") if created else session.session_id
+    preset = f"-{session.meta.quality}" if session.meta.quality else ""
+    return f"take-{stamp}{preset}.{extension}"
 
 
 @router.delete("/api/sessions")

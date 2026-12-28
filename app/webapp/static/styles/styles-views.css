@@ -224,15 +224,18 @@
   z-index: 3;
 }
 .take-sheet-copy .icon,
-.take-sheet-redo .icon { width: var(--icon-inline); height: var(--icon-inline); }
+.take-sheet-redo .icon,
+.take-sheet-download .icon { width: var(--icon-inline); height: var(--icon-inline); }
 /* Delete take below is a 48px tint; a shorter Copy or Redo would leave the
    destructive control the largest one in the sheet, and the two stacked
    buttons read as one pair only at the same height. */
 .take-sheet-copy,
-.take-sheet-redo { height: 48px; min-height: 48px; }
+.take-sheet-redo,
+.take-sheet-download { height: 48px; min-height: 48px; }
 /* A surface button's tap target grows 4px on each side, so the button
    stacked under Copy needs an 8px gap. */
-.take-sheet-redo { margin-top: var(--space-sm); }
+.take-sheet-redo,
+.take-sheet-download { margin-top: var(--space-sm); }
 /* The app's bare .row carries an 8px vertical margin, which would sit between
    a row's content and the next separator and push the text off centre. The
    facts block owns the space around its rows instead, so each row's content
@@ -248,6 +251,10 @@
   text-align: right;
   overflow-wrap: anywhere;
 }
+
+/* The download sheet's two choices stack, one tap each. */
+#downloadSheet .detail-save-btn { height: 48px; min-height: 48px; }
+#downloadSheet .detail-save-btn + .detail-save-btn { margin-top: var(--space-sm); }
 
 /* Language is the one fact that can be changed (Redo uses it): the vendored
    select-native, right-aligned like its sibling values. */

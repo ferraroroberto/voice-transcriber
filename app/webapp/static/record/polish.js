@@ -6,6 +6,7 @@
 
 import { els, state } from '../state.js';
 import { endTake, isTake } from './take.js';
+import { setTakeDownload } from './download.js';
 import { authFetch, readErrorMessage } from '../api.js';
 import {
   renderPolished, renderTextCard, renderTranscript, showToast, truncate, tryAutoCopy,
@@ -82,6 +83,7 @@ export function onReset() {
   cleanupIncognitoSession();
   closePartialStream();
   hideResumeButton();
+  setTakeDownload(null);
   endTake();
   state.sessionId = null;
   renderTranscript('');

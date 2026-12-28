@@ -39,7 +39,7 @@ def probe_master_format(path: Path) -> Optional[Dict[str, Any]]:
         logger.warning(f"⚠️  Could not read the master {path}: {exc}")
         return None
     fmt: Dict[str, Any] = {
-        "container": _sniff_container(head), "codec": None, "channels": None, "sample_rate": None,
+        "container": sniff_container(head), "codec": None, "channels": None, "sample_rate": None,
     }
     if fmt["container"] == "wav":
         fmt.update(_wav_stream(head))
@@ -48,7 +48,8 @@ def probe_master_format(path: Path) -> Optional[Dict[str, Any]]:
     return fmt
 
 
-def _sniff_container(head: bytes) -> Optional[str]:
+def sniff_container(head: bytes) -> Optional[str]:
+    """The container a file's first bytes name, or ``None``."""
     if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
         return "wav"
     if head[:4] == b"\x1a\x45\xdf\xa3":  # EBML: WebM names itself in the DocType

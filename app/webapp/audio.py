@@ -141,6 +141,22 @@ def transcode_to_wav(
         _copy_pcm_wav(src, dst, pcm[0], pcm[1], sample_rate)
         return dst
 
+    _run_ffmpeg(
+        src, dst, ["-ac", "1", "-ar", str(sample_rate), "-c:a", "pcm_s16le"], ffmpeg_path,
+    )
+    return dst
+
+
+def export_wav(src: Path, dst: Path) -> Path:
+    """Decode ``src`` to 16-bit PCM WAV at ``dst``, keeping its rate and channels."""
+    # ``-rf64 auto`` keeps a take past 4 GiB readable.
+    _run_ffmpeg(src, dst, ["-vn", "-c:a", "pcm_s16le", "-rf64", "auto"])
+    return dst
+
+
+def _run_ffmpeg(
+    src: Path, dst: Path, output_args: list[str], ffmpeg_path: Optional[Path] = None,
+) -> None:
     tool = ffmpeg_path or find_ffmpeg()
     if tool is None:
         raise AudioToolMissing(
@@ -148,16 +164,7 @@ def transcode_to_wav(
             "or drop `ffmpeg.exe` into `vendor/ffmpeg/`."
         )
 
-    cmd = [
-        str(tool),
-        "-y",
-        "-loglevel", "error",
-        "-i", str(src),
-        "-ac", "1",
-        "-ar", str(sample_rate),
-        "-c:a", "pcm_s16le",
-        str(dst),
-    ]
+    cmd = [str(tool), "-y", "-loglevel", "error", "-i", str(src), *output_args, str(dst)]
     logger.debug(f"🎞️  ffmpeg {' '.join(cmd[1:])}")
     try:
         result = subprocess.run(
@@ -177,7 +184,6 @@ def transcode_to_wav(
         raise AudioTranscodeError(
             f"ffmpeg exited {result.returncode}: {result.stderr.strip()[:500]}"
         )
-    return dst
 
 
 def wav_duration_seconds(path: Path) -> Optional[float]:

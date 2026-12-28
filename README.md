@@ -66,7 +66,7 @@ One line per feature; each links to its reference doc.
 | [Install, update and migrate](docs/install.md) | `setup.bat` on a fresh PC, the update commands, `-Replace`, `-InPlace` and `-MigrateFrom` (which ignored configs, state and certificates are carried over), uninstall |
 | [Configuration](docs/configuration.md) | `config/config.json`, the optional companion files (vocabulary, snippets, speaker blocklist, disfluencies), `config/whisper_server.yaml` (`local` vs `external` mode), which model is serving, GPU / CPU build choice, first-run checklist |
 | [Repository layout](docs/layout.md) | The `src/` (logic) + `app/` (UI surfaces) tree, file by file, the declared `webapp-tray` shape and its exceptions |
-| [Mobile web app](docs/webapp-usage.md) | Where to launch from, local HTTPS cert, iPhone Home Screen install, daily use, Append / Incognito / Tk controls, silence skip, gain boost, text size, rolling transcription, auto-stop, switching apps, the status line |
+| [Mobile web app](docs/webapp-usage.md) | Where to launch from, local HTTPS cert, iPhone Home Screen install, daily use, Append / Incognito / Tk controls, downloading a take's audio, silence skip, gain boost, text size, rolling transcription, auto-stop, switching apps, the status line |
 | [Translation and polish](docs/polish-and-translation.md) | 🌐 Translate toggle and the second whisper-server, polish models, the polish style library |
 | [History, cleanup and logs](docs/history-and-logs.md) | History tab, retention, the persistent activity log, the usage log |
 | [Data structure viewer](docs/history-and-logs.md#data-structure) | Settings > Data structure: the tables and links of the app's two databases, as a list, a diagram or Mermaid text |
