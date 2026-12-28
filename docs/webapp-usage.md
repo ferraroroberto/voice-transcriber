@@ -254,6 +254,8 @@ floor is, in case the threshold ever needs tuning.
 
 ### Switching apps while recording
 
+This is about a take of the mic alone; [a take of the computer's audio](#recording-the-computers-audio) keeps running.
+
 Mobile browsers can't keep a web page recording in the background.
 iOS suspends the page and revokes the mic the moment you switch apps
 or lock the screen, and there is no web API to capture audio in the
