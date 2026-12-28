@@ -157,9 +157,13 @@ class PcmRecorder extends EventTarget {
     }
     await context.resume();
     this.source = context.createMediaStreamSource(this.stream);
-    // `max` and `discrete` keep every channel the source has, unmixed.
+    // `max` and `discrete` keep every channel the source has, unmixed. A mixed
+    // track (sources.js) names its channels: its source node reads as two until
+    // the first audio arrives, so the count is taken from the labels.
+    const labels = this.stream.getAudioTracks()[0].channelLabels;
     this.node = new AudioWorkletNode(context, 'pcm-tap', {
-      channelCountMode: 'max',
+      ...(labels ? { channelCount: labels.length, channelCountMode: 'explicit' }
+        : { channelCountMode: 'max' }),
       channelInterpretation: 'discrete',
       processorOptions: { chunkFrames: Math.round(context.sampleRate * chunkMs / 1000) },
     });

@@ -9,6 +9,7 @@
     "tests/test_process_supervisor.py": 8,
     "tests/test_recorder.py": 0,
     "tests/test_silence.py": 0,
+    "tests/unit/audio/test_channel_drift.py": 0,
     "tests/unit/audio/test_disfluency.py": 0,
     "tests/unit/audio/test_recording_pipeline.py": 0,
     "tests/unit/audio/test_snippets.py": 0,

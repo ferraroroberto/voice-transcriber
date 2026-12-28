@@ -102,6 +102,7 @@ still covers the same logic via the parity port in
 | `tests\unit\core\test_app_config.py` | 100-language Whisper map, ISO normalisation, validation |
 | `tests\test_silence.py` | RMS dBFS gate (int16, float, 8-bit, stereo WAV) |
 | `tests\test_gain.py` | Quiet-environment gain boost — amplitude math, int16 clipping, in-place WAV boost, fail-open on unsupported sample width |
+| `tests\unit\audio\test_channel_drift.py` | The drift tool reads a known six-samples-a-minute drift off a synthetic two-channel take, and gives no reading for unmatched channels |
 | `tests\unit\audio\test_recording_pipeline.py` | `finalize_transcript` — the strip -> append-merge -> clipboard-copy tail shared by the tray and the tk window |
 | `tests\unit\core\test_archive.py` | Dated session folders, hydrate, cleanup |
 | `tests\unit\core\test_activity_log.py` | Persistent SQLite events log — record, read, count, prune-older-than |
@@ -202,6 +203,7 @@ still covers the same logic via the parity port in
 | `tests\e2e\recorder\test_quality_presets.py` | Recording quality presets on the real Chromium capture: Voice asks for the plain mic and keeps processing on, High gets all three voice-processing settings off at the requested bitrate, the switch locks during a take, and History names the preset and when processing stayed on (`desktop_only`) |
 | `tests\e2e\recorder\test_download_audio.py` | Download audio shows on Record while the transcript is still pending and goes on Clear; the sheet downloads either format or a preset from there, the take menu and the take sheet (`desktop_only`) |
 | `tests\e2e\recorder\test_level_meter.py` | The level meter on the real AudioWorklet with a synthetic stereo source: two meters, a full-scale channel latches Clip until tapped, a take records the level check's stream without a second `getUserMedia`, and the mic is released on leaving the tab (`desktop_only`) |
+| `tests\e2e\recorder\test_computer_audio.py` | Mic and computer audio (synthetic tones) land in separate channels, computer-only is one channel, a refused share says so, and a hidden page keeps recording (`desktop_only`) |
 | `tests\e2e\recorder\test_studio_capture.py` | Studio on the real AudioWorklet with a synthetic stereo source: the upload is a 48 kHz two-channel 24-bit WAV with the channels unmixed, and Record names the captured rate (`desktop_only`) |
 | `tests\e2e\recorder\test_record_instant.py` | Recording starts before the server session exists: with `POST /api/sessions` held unanswered the take is recording and no chunk has left the browser; once released the held chunks arrive first, the take finishes, and the core logs one streamed `[dictation] timing` line (`desktop_only`) |
 

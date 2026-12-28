@@ -579,6 +579,9 @@ function qualityLabel(s) {
   if (format?.codec?.startsWith('pcm') && format.sample_rate && format.channels) {
     name += ` · lossless ${format.sample_rate / 1000} kHz, ${format.channels} ch`;
   }
+  if (s.channels?.length) {
+    name += ` · ${s.channels.map((c, i) => `ch${i + 1} ${c}`).join(', ')}`;
+  }
   if (s.quality === 'voice' || s.voice_processing === 'off') return name;
   return s.voice_processing === 'on'
     ? `${name} · voice processing stayed on`
@@ -696,6 +699,7 @@ async function openTakeSheet(s) {
   // Past the audio window only the text is left, so there is nothing to redo.
   els.takeRedo.hidden = s.has_audio === false;
   els.takeSheetDownload.hidden = s.has_audio === false;
+  els.takeByChannel.hidden = s.has_audio === false || (s.channels?.length || 0) < 2;
   showKept(s.kept === true);
   if (wideLayout.matches) {
     state.historyOpenId = s.session_id;
@@ -774,6 +778,13 @@ export function initTakeSheet() {
     closeTakeSheet();
     if (id) retranscribe(id, changed ? lang : '');
   });
+  els.takeByChannel.addEventListener('click', () => {
+    const id = sheetTake && sheetTake.session_id;
+    const lang = els.takeLanguage.value;
+    const changed = lang !== els.takeLanguage.dataset.initial;
+    closeTakeSheet();
+    if (id) retranscribe(id, changed ? lang : '', true);
+  });
   // Two taps on the same row delete: the first arms it ("Tap again to
   // delete"), the second confirms. It disarms after a few seconds and
   // whenever the sheet closes. Replaces the native confirm() (fleet modal
@@ -790,7 +801,7 @@ export function initTakeSheet() {
   });
 }
 
-async function retranscribe(id, language = '') {
+async function retranscribe(id, language = '', byChannel = false) {
   // Redo repoints state.sessionId at the old take; mid-recording that would
   // redirect the live take's remaining /chunk and /finish calls to it.
   if (!isTake('idle')) {
@@ -799,8 +810,11 @@ async function retranscribe(id, language = '') {
   }
   showToast('Re-transcribing…');
   try {
+    const query = new URLSearchParams();
+    if (language) query.set('language', language);
+    if (byChannel) query.set('by_channel', 'true');
     const r = await authFetch(
-      `/api/sessions/${id}/retranscribe` + (language ? `?language=${encodeURIComponent(language)}` : ''),
+      `/api/sessions/${id}/retranscribe${query.size ? `?${query}` : ''}`,
       { method: 'POST' },
     );
     if (!r.ok) throw new Error(await r.text());

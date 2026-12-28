@@ -154,6 +154,15 @@ def transcode_to_wav(
     return dst
 
 
+def channel_to_wav(src: Path, dst: Path, channel: int, sample_rate: int = DEFAULT_SAMPLE_RATE) -> Path:
+    """Write one channel of ``src`` (0 is the first) to ``dst``, ready for whisper."""
+    _run_ffmpeg(
+        src, dst,
+        ["-vn", "-af", f"pan=mono|c0=c{channel}", "-ar", str(sample_rate), "-c:a", "pcm_s16le"],
+    )
+    return dst
+
+
 def export_wav(src: Path, dst: Path) -> Path:
     """Decode ``src`` to 16-bit PCM WAV at ``dst``, keeping its rate and channels."""
     # ``-rf64 auto`` keeps a take past 4 GiB readable.

@@ -70,9 +70,9 @@ class TestAppJsSourcePins:
         assert "function finalizeForBackground" in app_js
         # The visibilitychange handler must call it when a recording is
         # in flight, and pagehide must make the same best-effort call.
-        assert app_js.count("finalizeForBackground()") >= 2, (
-            "finalizeForBackground must be called from both the "
-            "visibilitychange and pagehide handlers"
+        assert "finalizeForBackground();" in app_js, "the visibilitychange handler calls it"
+        assert "finalizeForBackground({ leaving: true })" in app_js, (
+            "pagehide says the page is leaving, which ends a computer-audio take too"
         )
         # The /finish request carries keepalive so it can outlive an iOS
         # page freeze when the take is finalised due to backgrounding.

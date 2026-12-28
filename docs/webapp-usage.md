@@ -119,6 +119,14 @@ Three presets, the default saved in **Settings › Sound** and a **Quality** swi
 
 Voice processing is echo cancellation, noise suppression and automatic gain. It helps dictation and hurts a recording: levels pump and the sound smears. High asks for two channels and records them when the mic has them. Studio captures PCM at the mic's own sample rate (usually 48 kHz) and keeps every channel the browser delivers; only the copy made for transcription is 16 kHz mono. Record shows what the take really captured, such as *Lossless · 48 kHz · 2 channels*, and the take sheet says it again. It is about 1 GB per hour in stereo (half that in mono), so a 30-minute take is about 520 MB; a WAV past 4 GB keeps open-ended sizes in its header, which not every editor reads. A browser without AudioWorklet records Studio compressed (256 / 510 kbps) and says so. A History row names High and Studio, and the take sheet's **Quality** fact also says when the browser kept voice processing on, or did not report it. A browser may honour a bitrate only partly.
 
+### Recording the computer's audio
+
+With High or Studio, in Chrome or Edge on a computer, a **Sources** switch on the Record card picks **Mic**, **Computer** or **Both**; it starts on Mic on every load. Voice, phones and other browsers have the mic only. Computer and Both open the browser's share prompt on every take: pick the screen or a tab and tick **Also share audio**. Nothing of the picture is recorded. Each source is mixed to mono and keeps its own channel in one file (ch1 mic, ch2 computer), lossless on Studio and Opus on High; the take sheet names the channels and the level meter has a bar for each. **Transcribe each channel** on the take sheet writes one block of text per source.
+
+While the computer's audio is captured a red bar stays over the page and the tab title says so. Recording other people needs their consent. Wear headphones, or the mic picks up the computer's audio too. Such a take keeps running when you switch to the call, and **Stop after silence** does not apply to it. It ends on Stop, when the share or the mic ends, or when the page is closed.
+
+Drift between the two devices' clocks is left to the browser's audio graph. It has not been measured over a long take. To measure it, record **Both** for an hour with the computer playing through speakers the mic can hear, download the take and run `.venv\Scripts\python.exe scripts\tools\channel_drift.py take.wav`.
+
 ### Downloading a take's audio
 
 **Download audio** is on the Record card once a take's audio is on the PC (before the transcript lands, and after a failed one), in a take's **⋮** menu and on its take sheet. **As recorded** is the untouched original (WebM, or MP4 from an iPhone, or lossless WAV for a Studio take), named with the take's date and preset. **As WAV** converts it with ffmpeg to 16-bit PCM at the same rate and channel count; a Studio master is already WAV and comes unchanged. **Voice clean-up** (cuts rumble below 80 Hz, compresses gently, limits peaks) and **Podcast** (the same, then two-pass loudness to -16 LUFS) give a processed WAV at the master's rate and channels, with the preset in the file name; the stored original never changes. Both need ffmpeg. The browser holds the whole file while it downloads, so a very long take needs that much memory or disk on the device. A take past the audio window has nothing to download.
@@ -245,6 +253,8 @@ extra dependencies, no ONNX. A live `VAD peak=N (silence trips
 floor is, in case the threshold ever needs tuning.
 
 ### Switching apps while recording
+
+This is about a take of the mic alone; [a take of the computer's audio](#recording-the-computers-audio) keeps running.
 
 Mobile browsers can't keep a web page recording in the background.
 iOS suspends the page and revokes the mic the moment you switch apps

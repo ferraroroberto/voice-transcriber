@@ -26,7 +26,7 @@ The set is closed. Adding a state means adding it to `TAKE_STATES` and to the tr
 | `idle` | `starting` | Record or Continue is tapped |
 | `starting` | `recording` | the mic is granted and the recorder runs; the server session is not waited for |
 | `starting` | `idle` | the mic is denied or the recorder cannot be built |
-| `recording` | `finishing` | a tap on Stop, silence, the app being backgrounded, the recorder stopping or erroring, or the mic ending |
+| `recording` | `finishing` | a tap on Stop, silence, the app being backgrounded (not for a take of the computer's audio), the recorder stopping or erroring, or an input ending (the mic, or the computer audio share) |
 | `finishing` | `idle` | the take has settled, with a transcript or a failure message |
 
 Every other move is refused: `transition(next, reason)` logs a console error and changes nothing, and returns `false`. A legal move leaves an info line (`[take] recording -> finishing (mic-lost)`), so a take that went wrong can be read from the console.
@@ -36,7 +36,7 @@ Every other move is refused: `transition(next, reason)` logs a console error and
 `endCapture()` in `app/webapp/static/record/recorder.js` owns what a take owes on its way out of `recording`: the timer, the silence detector, the peak meter's audio graph, the mic notice, the wake lock, the live-partials stream and the mic-ended listener. It is safe to call twice and runs from `beginFinish()`, which every exit goes through:
 
 - a tap on Stop, and the silence auto-stop
-- `finalizeForBackground()` (page hidden or discarded)
+- `finalizeForBackground()` (page hidden or discarded; a take of the computer's audio only when discarded)
 - the recorder's own `stop` event and the `ended` event of the mic's track
 - a throw after the mic went live, which finishes the take and keeps what was recorded
 

@@ -218,6 +218,7 @@ surfaces:
       - "the Quality switch: Voice, High, Studio"
       - "Download audio, once a take's audio is whole on the PC"
       - "after a Studio take starts, the captured rate and channel count, such as Lossless · 48 kHz · 2 channels"
+      - "the Sources switch: Mic, Computer, Both, for High and Studio in Chrome or Edge on a computer"
     does:
       - "Record starts a take, Stop finishes it"
       - "Download audio opens the download sheet for the take just made; it shows before the transcript lands, stays after a failed transcription, and goes on the next take, on Clear or when that take is deleted"
@@ -227,6 +228,8 @@ surfaces:
       - "Incognito keeps the next take out of History"
       - "Quality sets how the next take is recorded; it starts on the Settings default and is locked while a take runs"
       - "a toast says so when High or Studio was asked for and the browser kept voice processing on"
+      - "Sources picks what the next take records, each source on its own channel; Computer and Both open the browser's share prompt; locked while a take runs"
+      - "a take with computer audio keeps running while the page is hidden, and ignores Stop after silence"
     states:
       - "idle: 'Tap to start'"
       - "starting: 'Requesting mic'"
@@ -249,6 +252,21 @@ surfaces:
         via: Download audio
       - to: history.take-list
         via: a saved take appears in History
+  - id: record.computer-audio
+    area: record
+    title: Computer audio indicator
+    root: data-surface
+    walk:
+      state: recording
+    reach:
+      - "shown over every pane while a take or a level check captures the computer's audio"
+    holds:
+      - "a red bar pinned to the top, saying what is happening; the tab title says it too"
+    states:
+      - "level check: 'Listening to computer audio, not recording yet'"
+      - "take: 'Recording computer audio'"
+      - "hidden once the capture is released"
+    why: recording other people needs their consent, so capturing them is never silent.
   - id: record.mic-notice
     area: record
     title: Mic notice
@@ -273,7 +291,7 @@ surfaces:
       - "shown in the recorder card while Quality is High or Studio"
     holds:
       - "Check level, which meters the mic before a take"
-      - "one row per channel: name (L and R for stereo), dBFS bar with a peak-hold mark, held peak in dB, Clip latch"
+      - "one row per channel: name (L and R for stereo, Mic and Computer with computer audio), dBFS bar with a peak-hold mark, held peak in dB, Clip latch"
     does:
       - "Check level opens the mic and meters it; Stop check releases it, and so do Settings, another tab, a preset change and hiding the page"
       - "a take started during a check records the same stream, with no second mic request"
@@ -545,6 +563,7 @@ surfaces:
       - "the full text"
       - "Copy"
       - "Redo transcription"
+      - "Transcribe each channel, for a take with two sources"
       - "Download audio"
       - "Keep this take"
       - "Length, Language (a select), Source, Quality, Served by"
@@ -553,6 +572,7 @@ surfaces:
       - "Copy copies the full text, on plain HTTP too"
       - "Redo transcription sends the saved audio through again and puts the result in the Text card"
       - "the Language select starts on the take's language; redoing with another one transcribes in it and the take, its History chip and the sheet keep the new language"
+      - "Transcribe each channel puts one headed block per source in the Text card"
       - "Delete take arms on the first tap ('Tap again to delete') and deletes on the second"
       - "Keep this take marks the take as kept, audio included, out of every retention clean-up; tapping it again releases the take and a lock shows on a kept take's row"
     states:

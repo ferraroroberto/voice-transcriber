@@ -43,6 +43,7 @@ import {
 import { closePartialStream } from './record/partials.js';
 import { initPeakMeter, stopLevelCheck } from './record/peak-meter.js';
 import { showQuality } from './record/quality.js';
+import { showSources } from './record/sources.js';
 import { acquireWakeLock } from './record/wakelock.js';
 import { isTake } from './record/take.js';
 import {
@@ -270,6 +271,10 @@ function bindSwitches() {
     });
   }
   bindSettings();
+  els.recordSources.addEventListener('click', (e) => {
+    const seg = e.target.closest('.segmented-item');
+    if (seg) showSources(seg.dataset.sources);
+  });
 
   // The recorder's mode switches (append / incognito) are the same vendored
   // switch; a flip refreshes the record header line.
@@ -328,7 +333,7 @@ function bindPageLifecycle() {
     // pagehide can mean the page is being discarded outright — make a
     // best-effort finalise so the take is saved, not just left as
     // streamed chunks for History → Redo to recover.
-    if (isTake('recording')) finalizeForBackground();
+    if (isTake('recording')) finalizeForBackground({ leaving: true });
     stopLevelCheck();
     closePartialStream();
   });

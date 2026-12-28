@@ -281,6 +281,8 @@
     </button>
   </nav>
 
+  <div id="computerAudio" class="computer-audio" data-surface="record.computer-audio" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-volume-2" /></svg><span class="computer-audio-text"></span></div>
+
   <main class="app">
     <section id="paneRecord" data-surface="record.pane" class="pane" role="tabpanel" aria-labelledby="tabRecord" aria-label="Record">
       <div class="card home-head" data-surface="record.header">
@@ -340,6 +342,13 @@
                 <button type="button" class="segmented-item" aria-pressed="true" data-quality="voice" data-track="record.quality-voice">Voice</button>
                 <button type="button" class="segmented-item" aria-pressed="false" data-quality="high" data-track="record.quality-high">High</button>
                 <button type="button" class="segmented-item" aria-pressed="false" data-quality="studio" data-track="record.quality-studio">Studio</button>
+              </div>
+            </div>
+            <div class="mode-item mode-quality" id="sourcesItem" title="What the next take records, each on its own channel" hidden><svg class="icon" aria-hidden="true"><use href="#i-volume-2" /></svg><span>Sources</span>
+              <div class="segmented" id="recordSources" role="group" aria-label="Recording sources">
+                <button type="button" class="segmented-item" aria-pressed="true" data-sources="mic" data-track="record.sources-mic">Mic</button>
+                <button type="button" class="segmented-item" aria-pressed="false" data-sources="computer" data-track="record.sources-computer">Computer</button>
+                <button type="button" class="segmented-item" aria-pressed="false" data-sources="both" data-track="record.sources-both">Both</button>
               </div>
             </div>
             <div class="mode-item mode-capture" id="recordCapture" hidden></div>
@@ -557,6 +566,7 @@
       <div class="take-toast-anchor"><div id="takeToast" class="sheet-toast" data-sheet-toast hidden></div></div>
       <button id="takeCopy" type="button" class="button-surface detail-save-btn take-sheet-copy" data-track="take.copy"><svg class="icon" aria-hidden="true"><use href="#i-clipboard" /></svg> Copy</button>
       <button id="takeRedo" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.redo"><svg class="icon" aria-hidden="true"><use href="#i-rotate-cw" /></svg> Redo transcription</button>
+      <button id="takeByChannel" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.by-channel" hidden><svg class="icon" aria-hidden="true"><use href="#i-audio-lines" /></svg> Transcribe each channel</button>
       <button id="takeSheetDownload" type="button" class="button-surface detail-save-btn take-sheet-download" data-track="take.download"><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg> Download audio</button>
       <button id="takeKeep" type="button" class="button-surface detail-save-btn take-sheet-keep" aria-pressed="false" title="Keep this take, audio included, out of the retention clean-up" data-track="take.keep"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg> <span class="take-keep-label">Keep this take</span></button>
       <div class="take-sheet-facts">
