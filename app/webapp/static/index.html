@@ -630,12 +630,12 @@
           <div class="trim-point">
             <label for="trimStartBox">In</label>
             <input type="range" id="trimStart" class="trim-range" min="0" step="0.1" aria-label="In point" data-track="trim.trim-in">
-            <input type="number" id="trimStartBox" class="trim-box" min="0" step="0.1" inputmode="decimal" data-track="trim.trim-in-seconds">
+            <input type="text" id="trimStartBox" class="trim-box" inputmode="decimal" autocomplete="off" data-track="trim.trim-in-seconds">
           </div>
           <div class="trim-point">
             <label for="trimEndBox">Out</label>
             <input type="range" id="trimEnd" class="trim-range" min="0" step="0.1" aria-label="Out point" data-track="trim.trim-out">
-            <input type="number" id="trimEndBox" class="trim-box" min="0" step="0.1" inputmode="decimal" data-track="trim.trim-out-seconds">
+            <input type="text" id="trimEndBox" class="trim-box" inputmode="decimal" autocomplete="off" data-track="trim.trim-out-seconds">
           </div>
         </div>
         <div class="trim-switch"><span>Cut silence</span><button id="cutSilence" type="button" class="toggle" role="switch" aria-checked="false" aria-label="Cut silence" data-track="trim.cut-silence"><span class="knob"></span><span class="toggle-label">OFF</span></button></div>

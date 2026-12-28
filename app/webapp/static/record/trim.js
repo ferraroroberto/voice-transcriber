@@ -31,6 +31,11 @@ function seconds(value) {
   return value.toFixed(1);
 }
 
+// A typed number of seconds, with a point or a comma; NaN when it is neither.
+function typed(box) {
+  return Number(box.value.replace(',', '.'));
+}
+
 function draw() {
   const canvas = $('trimWave');
   const width = canvas.clientWidth;
@@ -67,9 +72,16 @@ function setPoints(nextStart, nextEnd) {
     $(id).value = String(value);
     $(`${id}Box`).value = seconds(value);
   }
-  $('trimSummary').textContent =
-    `Keeping ${seconds(end - start)} s of ${seconds(duration)} s`;
+  showKept();
   draw();
+}
+
+// The kept length is what the points hold; silence cutting shortens it further.
+function showKept() {
+  if (!duration) return;
+  const more = isOn($('cutSilence')) ? ', before silence is cut' : '';
+  $('trimSummary').textContent =
+    `Keeping ${seconds(end - start)} s of ${seconds(duration)} s${more}`;
 }
 
 function reset() {
@@ -92,9 +104,7 @@ async function load() {
     if (!(data.duration_seconds > STEP_S)) throw new Error('this take is too short to trim');
     duration = data.duration_seconds;
     peaks = data.peaks;
-    for (const id of ['trimStart', 'trimEnd', 'trimStartBox', 'trimEndBox']) {
-      $(id).max = String(duration);
-    }
+    for (const id of ['trimStart', 'trimEnd']) $(id).max = String(duration);
     $('trimPoints').hidden = false;
     setPoints(0, duration);
   } catch (err) {
@@ -160,12 +170,13 @@ export function initTrim() {
   sheet.addEventListener('close', showApplied);
   $('trimStart').addEventListener('input', (e) => setPoints(Math.min(Number(e.target.value), end - STEP_S), end));
   $('trimEnd').addEventListener('input', (e) => setPoints(start, Math.max(Number(e.target.value), start + STEP_S)));
-  $('trimStartBox').addEventListener('change', (e) => setPoints(Number(e.target.value) || 0, end));
-  $('trimEndBox').addEventListener('change', (e) => setPoints(start, Number(e.target.value) || duration));
+  $('trimStartBox').addEventListener('change', (e) => setPoints(typed(e.target) || 0, end));
+  $('trimEndBox').addEventListener('change', (e) => setPoints(start, typed(e.target) || duration));
   $('cutSilence').addEventListener('click', () => {
     const on = !isOn($('cutSilence'));
     setSwitch($('cutSilence'), on);
     $('silenceOptions').hidden = !on;
+    showKept();
   });
   for (const id of ['silenceLevel', 'silenceMin']) {
     $(id).addEventListener('click', (e) => {

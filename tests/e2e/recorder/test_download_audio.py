@@ -92,7 +92,8 @@ def test_download_from_the_take_and_from_history(authed_page: Page, base_url: st
     page.fill("#trimEndBox", "8")
     page.press("#trimEndBox", "Tab")
     page.click("#cutSilence")
-    expect(page.locator("#trimSummary")).to_have_text("Keeping 5.5 s of 10.0 s")
+    expect(page.locator("#trimSummary")).to_have_text(
+        "Keeping 5.5 s of 10.0 s, before silence is cut")
     page.click("#trimSheet [data-sheet-done]")
     expect(page.locator("#trimApplied")).to_have_text(
         "WAV and processed copies: keep 2.5 to 8.0 s, cut silence.")
