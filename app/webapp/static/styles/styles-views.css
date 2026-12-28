@@ -266,12 +266,6 @@
 /* Text size: the segmented control is the row's one trailing item, on the
    card's inner edge like every other. */
 .settings-row > .segmented { flex: none; margin-left: auto; }
-/* The quality preset row: its hint is a sentence, so the control takes its own
-   line under it and the hint wraps instead of being cut. */
-.quality-row { flex-wrap: wrap; }
-.quality-row .settings-row-text { flex: 1 1 0; min-width: 0; }
-.quality-row .settings-row-hint { white-space: normal; }
-.quality-row > .segmented { flex: 1 1 100%; }
 /* A row that holds one tier button (Delete all takes…) instead of a label
    and value: the button takes the row's full width. */
 .setting-action > .button-tint { flex: 1; }

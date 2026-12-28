@@ -609,7 +609,7 @@ surfaces:
       - "Stop after silence, a switch"
       - "Silence length, a number in seconds"
     does:
-      - "Quality saves the preset a take starts from"
+      - "Quality saves the preset a take starts from; picking Studio says it is not lossless yet"
       - "Boost makes a quiet recording louder before it is transcribed"
       - "Stop after silence ends the take after the silence length, with a short notice first"
   - id: settings.polish

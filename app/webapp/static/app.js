@@ -253,7 +253,9 @@ function bindSwitches() {
   for (const control of [els.recordQuality, els.settingsQuality]) {
     control.addEventListener('click', (e) => {
       const seg = e.target.closest('.segmented-item');
-      if (seg) showQuality(control, seg.dataset.quality);
+      if (!seg) return;
+      showQuality(control, seg.dataset.quality);
+      if (seg.dataset.quality === 'studio') showToast('Studio is not lossless yet: it records compressed audio');
     });
   }
   bindSettings();
