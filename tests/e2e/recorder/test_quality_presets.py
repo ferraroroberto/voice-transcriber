@@ -72,3 +72,19 @@ def test_voice_is_untouched_and_high_records_unprocessed(authed_page: Page, base
     assert used_high["bitrate"] == wanted, used_high
     assert used_voice["bitrate"] != wanted, used_voice
     surface(page, "record.recorder")
+
+    # History names the preset, and says when it did not get what it asked for.
+    row = {
+        "session_id": "e2e-high", "created_at": "2026-05-21T10:00:00", "quality": "high",
+        "voice_processing": "on", "transcript_preview": "spoken words", "word_count": 2,
+    }
+    page.route(
+        "**/api/sessions?**",
+        lambda route: route.fulfill(json={"sessions": [row], "total": 1, "offset": 0, "limit": 10}),
+    )
+    page.reload(wait_until="domcontentloaded")
+    page.click("#tabHistory")
+    expect(page.locator("#latestMeta")).to_contain_text("High")
+    page.click("#latestMore")
+    page.get_by_role("menuitem", name="Open take").click()
+    expect(page.locator("#takeQuality")).to_have_text("High · voice processing stayed on")
