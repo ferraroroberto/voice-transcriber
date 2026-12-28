@@ -126,100 +126,117 @@ function contextFor(primed, rate) {
   return new AudioContext(rate ? { sampleRate: rate } : undefined);
 }
 
-/* One take's capture. `prime()` runs inside the Record tap (iOS resumes an
- * AudioContext only there); `env` is what the recorder core builds with;
- * `onFormat({sampleRate, channels})` reports what is being written, and
+class PcmRecorder extends EventTarget {
+  // `claim(rate)` hands over the context to run in.
+  constructor(stream, { claim, onFormat, onError }) {
+    super();
+    this.stream = stream;
+    this.onFormat = onFormat;
+    this.onError = onError;
+    this.mimeType = 'audio/wav';
+    this.state = 'inactive';
+    const settings = stream.getAudioTracks()[0].getSettings?.() || {};
+    this.context = claim(settings.sampleRate);
+  }
+
+  start(chunkMs) {
+    this.state = 'recording';
+    this.ready = this.open(chunkMs).catch((err) => {
+      console.error('[recorder] lossless capture failed to start:', err);
+      this.onError?.(err);
+    });
+  }
+
+  async open(chunkMs) {
+    const context = this.context;
+    const url = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: 'text/javascript' }));
+    try {
+      await context.audioWorklet.addModule(url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+    await context.resume();
+    this.source = context.createMediaStreamSource(this.stream);
+    // `max` and `discrete` keep every channel the source has, unmixed.
+    this.node = new AudioWorkletNode(context, 'pcm-tap', {
+      channelCountMode: 'max',
+      channelInterpretation: 'discrete',
+      processorOptions: { chunkFrames: Math.round(context.sampleRate * chunkMs / 1000) },
+    });
+    this.node.port.onmessage = (e) => this.take(e.data);
+    this.source.connect(this.node);
+    // The node writes no output; the connection keeps it being pulled.
+    this.node.connect(context.destination);
+  }
+
+  take(planes) {
+    if (!planes) {
+      this.flushed?.();
+      return;
+    }
+    const parts = [encodePcm24(planes)];
+    if (!this.channels) {
+      this.channels = planes.length;
+      parts.unshift(wavHeader(this.context.sampleRate, this.channels));
+      this.onFormat?.({ sampleRate: this.context.sampleRate, channels: this.channels });
+    }
+    const event = new Event('dataavailable');
+    event.data = new Blob(parts, { type: this.mimeType });
+    this.dispatchEvent(event);
+  }
+
+  stop() {
+    if (this.state === 'inactive') return;
+    this.state = 'inactive';
+    this.finish();
+  }
+
+  async finish() {
+    await this.ready;
+    if (this.node) {
+      let timer;
+      await new Promise((resolve) => {
+        this.flushed = resolve;
+        timer = setTimeout(resolve, FLUSH_TIMEOUT_MS);
+        this.node.port.postMessage('flush');
+      });
+      clearTimeout(timer);
+      this.node.port.onmessage = null;
+      this.source.disconnect();
+      this.node.disconnect();
+    }
+    this.context.close().catch(() => {});
+    this.dispatchEvent(new Event('stop'));
+  }
+}
+
+/* One take's capture. `prime` is done at creation, inside the Record tap (iOS
+ * resumes an AudioContext only there); `env` is what the recorder core builds
+ * with; `onFormat({sampleRate, channels})` reports what is being written, and
  * `onError(err)` that nothing can be.
  */
 export function createPcmCapture({ onFormat, onError } = {}) {
   let primed = canCapturePcm() ? new AudioContext() : null;
   let written = 0;
-
-  class PcmRecorder extends EventTarget {
-    constructor(stream) {
-      super();
-      this.stream = stream;
-      this.mimeType = 'audio/wav';
-      this.state = 'inactive';
-      const settings = stream.getAudioTracks()[0].getSettings?.() || {};
-      this.context = contextFor(primed, settings.sampleRate);
+  const hooks = {
+    claim: (rate) => {
+      const context = contextFor(primed, rate);
       primed = null;
-    }
-
-    start(chunkMs) {
-      this.state = 'recording';
-      this.ready = this.open(chunkMs).catch((err) => {
-        console.error('[recorder] lossless capture failed to start:', err);
-        onError?.(err);
-      });
-    }
-
-    async open(chunkMs) {
-      const context = this.context;
-      const url = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: 'text/javascript' }));
-      try {
-        await context.audioWorklet.addModule(url);
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-      await context.resume();
-      this.source = context.createMediaStreamSource(this.stream);
-      // `max` and `discrete` keep every channel the source has, unmixed.
-      this.node = new AudioWorkletNode(context, 'pcm-tap', {
-        channelCountMode: 'max',
-        channelInterpretation: 'discrete',
-        processorOptions: { chunkFrames: Math.round(context.sampleRate * chunkMs / 1000) },
-      });
-      this.node.port.onmessage = (e) => this.take(e.data);
-      this.source.connect(this.node);
-      // The node writes no output; the connection keeps it being pulled.
-      this.node.connect(context.destination);
-    }
-
-    take(planes) {
-      if (!planes) {
-        this.flushed?.();
-        return;
-      }
-      const parts = [encodePcm24(planes)];
-      if (!this.channels) {
-        this.channels = planes.length;
-        written = planes.length;
-        parts.unshift(wavHeader(this.context.sampleRate, this.channels));
-        onFormat?.({ sampleRate: this.context.sampleRate, channels: this.channels });
-      }
-      const event = new Event('dataavailable');
-      event.data = new Blob(parts, { type: this.mimeType });
-      this.dispatchEvent(event);
-    }
-
-    stop() {
-      if (this.state === 'inactive') return;
-      this.state = 'inactive';
-      this.finish();
-    }
-
-    async finish() {
-      await this.ready;
-      if (this.node) {
-        let timer;
-        await new Promise((resolve) => {
-          this.flushed = resolve;
-          timer = setTimeout(resolve, FLUSH_TIMEOUT_MS);
-          this.node.port.postMessage('flush');
-        });
-        clearTimeout(timer);
-        this.node.port.onmessage = null;
-        this.source.disconnect();
-        this.node.disconnect();
-      }
-      this.context.close().catch(() => {});
-      this.dispatchEvent(new Event('stop'));
-    }
-  }
+      return context;
+    },
+    onFormat: (format) => {
+      written = format.channels;
+      onFormat?.(format);
+    },
+    onError,
+  };
 
   return {
-    env: { MediaRecorder: PcmRecorder },
+    env: {
+      MediaRecorder: class extends PcmRecorder {
+        constructor(stream) { super(stream, hooks); }
+      },
+    },
     pieces: (blob) => splitTake(blob, written),
     // For a take that never built its recorder (mic refused).
     close: () => { primed?.close().catch(() => {}); primed = null; },
