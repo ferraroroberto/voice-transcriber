@@ -1,4 +1,6 @@
-/* What a take records: the mic, the computer's audio, or both.
+/* What a take records: the mic, the computer's audio, both, or two mics.
+ *
+ * Two mics are two tracks, not channels of one (second-mic.js).
  *
  * Mic alone is the plain getUserMedia stream and never comes through here. With
  * the computer's audio in it, every source is mixed down to one channel of one
@@ -15,7 +17,9 @@
 import { els } from '../state.js';
 import { pressedQuality, trackSettings } from './quality.js';
 
-export const CHANNEL_NAMES = Object.freeze({ mic: 'Mic', computer: 'Computer' });
+export const CHANNEL_NAMES = Object.freeze({
+  mic: 'Mic', computer: 'Computer', mic1: 'Mic 1', mic2: 'Mic 2',
+});
 
 const CHANNELS = Object.freeze({
   mic: ['mic'], computer: ['computer'], both: ['mic', 'computer'],
@@ -27,7 +31,7 @@ export function canCaptureComputer() {
     && globalThis.AudioContext);
 }
 
-/* 'mic', 'computer' or 'both': what the next take or level check records. */
+/* 'mic', 'computer', 'both' or 'mics': what the next take or level check records. */
 export function selectedSources() {
   if (!canCaptureComputer() || pressedQuality(els.recordQuality) === 'voice') return 'mic';
   return els.recordSources.querySelector('[aria-pressed="true"]')?.dataset.sources || 'mic';
@@ -73,7 +77,7 @@ export function markRecording(stream) {
   if (channelsOf(stream)?.includes('computer')) setBanner('Recording computer audio');
 }
 
-class SourceError extends Error {
+export class SourceError extends Error {
   constructor(message, options) {
     super(message, options);
     this.userMessage = message;
@@ -103,7 +107,7 @@ async function askComputer() {
   return display;
 }
 
-async function askMic(constraints) {
+export async function askMic(constraints) {
   try {
     return await navigator.mediaDevices.getUserMedia(constraints);
   } catch (err) {

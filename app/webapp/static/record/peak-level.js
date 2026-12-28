@@ -87,15 +87,30 @@ export function createPeakTap(onPeaks) {
     // `max` and `discrete` keep every channel the source has, unmixed; a mixed
     // track (sources.js) names how many it has.
     const labels = mic.getAudioTracks()[0].channelLabels;
+    const count = mic.partner ? 2 : labels?.length;
     const node = new AudioWorkletNode(context, 'peak-tap', {
-      ...(labels ? { channelCount: labels.length, channelCountMode: 'explicit' }
+      ...(count ? { channelCount: count, channelCountMode: 'explicit' }
         : { channelCountMode: 'max' }),
       channelInterpretation: 'discrete',
     });
     node.port.onmessage = (e) => { if (!closed) onPeaks(e.data); };
-    context.createMediaStreamSource(mic).connect(node);
+    if (mic.partner) joinPair(mic).connect(node);
+    else context.createMediaStreamSource(mic).connect(node);
     // The node writes no output; the connection keeps it being pulled.
     node.connect(context.destination);
+  }
+
+  // Two devices side by side, each folded to one channel, for the bars only.
+  function joinPair(mic) {
+    const merger = context.createChannelMerger(2);
+    [mic, mic.partner].forEach((each, index) => {
+      const mono = context.createGain();
+      mono.channelCount = 1;
+      mono.channelCountMode = 'explicit';
+      context.createMediaStreamSource(each).connect(mono);
+      mono.connect(merger, 0, index);
+    });
+    return merger;
   }
 
   return {

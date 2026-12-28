@@ -102,7 +102,7 @@ still covers the same logic via the parity port in
 | `tests\unit\core\test_app_config.py` | 100-language Whisper map, ISO normalisation, validation |
 | `tests\test_silence.py` | RMS dBFS gate (int16, float, 8-bit, stereo WAV) |
 | `tests\test_gain.py` | Quiet-environment gain boost — amplitude math, int16 clipping, in-place WAV boost, fail-open on unsupported sample width |
-| `tests\unit\audio\test_channel_drift.py` | The drift tool reads a known six-samples-a-minute drift off a synthetic two-channel take, and gives no reading for unmatched channels |
+| `tests\unit\audio\test_channel_drift.py` | The drift tool reads a known six-samples-a-minute drift off a synthetic two-channel take, and gives no reading for unmatched channels; the two-device clock tool reads a known rate error |
 | `tests\unit\audio\test_recording_pipeline.py` | `finalize_transcript` — the strip -> append-merge -> clipboard-copy tail shared by the tray and the tk window |
 | `tests\unit\core\test_archive.py` | Dated session folders, hydrate, cleanup |
 | `tests\unit\core\test_activity_log.py` | Persistent SQLite events log — record, read, count, prune-older-than |
@@ -183,6 +183,7 @@ still covers the same logic via the parity port in
 | `tests\webapp\test_webapp_pcm_wav_no_ffmpeg.py` | A closed or open-ended 16 kHz mono PCM WAV take (upload, or streamed chunks then finish) transcribes with ffmpeg absent; a webm take still returns 503 |
 | `tests\webapp\test_webapp_master_format.py` | The master is kept apart from the Whisper copy: a stereo 48 kHz take is byte-identical after transcription and retranscription while the copy is 16 kHz mono, `meta.json` names the master's format, and a different upload over it is refused |
 | `tests\webapp\test_webapp_lossless_master.py` | A streamed Studio take is stored as `raw.wav`, 48 kHz stereo 24-bit, with its sizes closed at `/finish` and its samples unchanged; the Whisper copy is 16 kHz mono |
+| `tests\webapp\test_webapp_two_tracks.py` | A two-mic take keeps each track, pads the later one on a WAV download, transcribes each, and reports a missing start as not aligned |
 | `tests\webapp\test_webapp_audio_download.py` | `GET /api/sessions/{id}/audio` returns the master byte for byte, typed and named from its bytes, and a WAV at the same rate and channels; an export preset names itself, leaves the master alone and Podcast measures -16 LUFS; a remote caller needs the token, never one in the query |
 | `tests\unit\repo\test_orphan_css.py` | Every class a first-party `styles*.css` selector names is used by the static HTML/JS or the Python emitting markup (an orphaned rule fails) |
 | `tests\unit\webapp\test_no_bespoke_select.py` | Every `select` in the app's own pages is the vendored `select-native` or a `settings-group` row select, and no script builds one |
@@ -204,6 +205,7 @@ still covers the same logic via the parity port in
 | `tests\e2e\recorder\test_download_audio.py` | Download audio shows on Record while the transcript is still pending and goes on Clear; the sheet downloads either format or a preset from there, the take menu and the take sheet (`desktop_only`) |
 | `tests\e2e\recorder\test_level_meter.py` | The level meter on the real AudioWorklet with a synthetic stereo source: two meters, a full-scale channel latches Clip until tapped, a take records the level check's stream without a second `getUserMedia`, and the mic is released on leaving the tab (`desktop_only`) |
 | `tests\e2e\recorder\test_computer_audio.py` | Mic and computer audio (synthetic tones) land in separate channels, computer-only is one channel, a refused share says so, and a hidden page keeps recording (`desktop_only`) |
+| `tests\e2e\recorder\test_two_mics.py` | Two synthetic devices record as two tracks each holding only its own tone, with start times; a second mic that will not open records nothing (`desktop_only`) |
 | `tests\e2e\recorder\test_studio_capture.py` | Studio on the real AudioWorklet with a synthetic stereo source: the upload is a 48 kHz two-channel 24-bit WAV with the channels unmixed, and Record names the captured rate (`desktop_only`) |
 | `tests\e2e\recorder\test_record_instant.py` | Recording starts before the server session exists: with `POST /api/sessions` held unanswered the take is recording and no chunk has left the browser; once released the held chunks arrive first, the take finishes, and the core logs one streamed `[dictation] timing` line (`desktop_only`) |
 

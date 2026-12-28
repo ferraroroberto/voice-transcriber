@@ -98,7 +98,8 @@
     "tests/webapp/test_webapp_restart.py": 0,
     "tests/webapp/test_webapp_smoke.py": 16,
     "tests/webapp/test_webapp_status_responsiveness.py": 0,
-    "tests/webapp/test_webapp_take_duration.py": 0
+    "tests/webapp/test_webapp_take_duration.py": 0,
+    "tests/webapp/test_webapp_two_tracks.py": 4
   },
   "flake_count": 0,
   "flake_max_age_days": 14,

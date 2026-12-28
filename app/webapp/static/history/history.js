@@ -73,7 +73,7 @@ function takeMenuItems(getTake) {
       // Past the audio window there is nothing left to download.
       label: 'Download audio', glyph: 'download', dataset: { track: 'history.menu-download' },
       hidden: () => getTake().has_audio === false,
-      onTap: () => openDownloadSheet(getTake().session_id),
+      onTap: () => openDownloadSheet(getTake().session_id, null, getTake().tracks),
     },
     {
       // Off until Settings turns it on: it needs task-os running on the PC.
@@ -579,6 +579,7 @@ function qualityLabel(s) {
   if (format?.codec?.startsWith('pcm') && format.sample_rate && format.channels) {
     name += ` · lossless ${format.sample_rate / 1000} kHz, ${format.channels} ch`;
   }
+  if (s.tracks > 1) name += ` · ${s.tracks} mic tracks`;
   if (s.channels?.length) {
     name += ` · ${s.channels.map((c, i) => `ch${i + 1} ${c}`).join(', ')}`;
   }
@@ -699,7 +700,10 @@ async function openTakeSheet(s) {
   // Past the audio window only the text is left, so there is nothing to redo.
   els.takeRedo.hidden = s.has_audio === false;
   els.takeSheetDownload.hidden = s.has_audio === false;
-  els.takeByChannel.hidden = s.has_audio === false || (s.channels?.length || 0) < 2;
+  els.takeByChannel.hidden = s.has_audio === false
+    || ((s.channels?.length || 0) < 2 && !(s.tracks > 1));
+  els.takeByChannel.querySelector('.take-by-channel-label').textContent =
+    s.tracks > 1 ? 'Transcribe each track' : 'Transcribe each channel';
   showKept(s.kept === true);
   if (wideLayout.matches) {
     state.historyOpenId = s.session_id;
@@ -748,7 +752,7 @@ export function initTakeSheet() {
     copyText(sheetText, els.takeCopy);
   });
   els.takeSheetDownload.addEventListener('click', () => {
-    if (sheetTake) openDownloadSheet(sheetTake.session_id, els.takeSheetDownload);
+    if (sheetTake) openDownloadSheet(sheetTake.session_id, els.takeSheetDownload, sheetTake.tracks);
   });
   els.takeKeep.addEventListener('click', async () => {
     const take = sheetTake;

@@ -11,6 +11,8 @@ Layout:
                                         (raw.wav for a lossless Studio take)
               audio.wav               derived 16 kHz mono copy, fed to whisper
               transcript.txt          whisper output
+              raw2.webm               the second mic's master on a two-device take
+                                        (raw2.wav for a lossless one)
               polished.txt            LLM-hub output (only if polished)
               polish_request.json     prompt payload (only if polished)
               polish_response.json    raw hub response (only if polished)
@@ -102,9 +104,17 @@ WAV_AUDIO_FILENAME = "audio.wav"
 LOSSLESS_AUDIO_FILENAME = "raw.wav"
 # The rolling transcription's copy of one; removed after each pass.
 LOSSLESS_SNAPSHOT_FILENAME = "partial_raw.wav"
+# The second device's master on a two-mic take, on its own clock.
+SECOND_RAW_AUDIO_FILENAME = "raw2.webm"
+SECOND_LOSSLESS_AUDIO_FILENAME = "raw2.wav"
+# (compressed, lossless) by track number.
+_TRACK_FILENAMES = {
+    1: (RAW_AUDIO_FILENAME, LOSSLESS_AUDIO_FILENAME),
+    2: (SECOND_RAW_AUDIO_FILENAME, SECOND_LOSSLESS_AUDIO_FILENAME),
+}
 AUDIO_FILENAMES = (
     RAW_AUDIO_FILENAME, LOSSLESS_AUDIO_FILENAME, LOSSLESS_SNAPSHOT_FILENAME,
-    WAV_AUDIO_FILENAME,
+    SECOND_RAW_AUDIO_FILENAME, SECOND_LOSSLESS_AUDIO_FILENAME, WAV_AUDIO_FILENAME,
 )
 TRANSCRIPT_FILENAME = "transcript.txt"
 POLISHED_FILENAME = "polished.txt"
@@ -144,6 +154,9 @@ class SessionMeta:
     # What each channel of the master holds ("mic", "computer"), in order. None
     # for a take of the mic alone.
     channels: Optional[list] = None
+    # One entry per device of a two-mic take: when its recorder started, in
+    # epoch milliseconds, None until reported. None for a single-track take.
+    track_starts_ms: Optional[list] = None
     # Out of every retention sweep while True, audio and text alike.
     kept: bool = False
     extra: dict = field(default_factory=dict)
@@ -174,25 +187,28 @@ class Session:
 
     # ---------------------------------------------------------------- writers
 
-    def append_raw_chunk(self, chunk: bytes) -> int:
+    def append_raw_chunk(self, chunk: bytes, track: int = 1) -> int:
         """Append a streamed audio chunk; return the new on-disk size.
 
         Each chunk is appended as soon as it arrives so a connection drop
         mid-recording never loses data.
         """
-        path = self.raw_path()
+        path = self.raw_path(track)
         if (
             self.meta.quality == "studio"
             and not path.exists()
             and chunk[:4] == b"RIFF" and chunk[8:12] == b"WAVE"
         ):
-            path = self.folder / LOSSLESS_AUDIO_FILENAME
-            self.meta.raw_format = "audio/wav"
-            self.write_meta()
+            path = self.folder / _TRACK_FILENAMES[track][1]
+            if track == 1:
+                self.meta.raw_format = "audio/wav"
+                self.write_meta()
         with runtime_files.open_for_write(path, "ab") as fh:
             fh.write(chunk)
         size = path.stat().st_size
-        self.meta.raw_bytes = size
+        # ``raw_bytes`` is the first track's: the rolling transcript follows it.
+        if track == 1:
+            self.meta.raw_bytes = size
         return size
 
     def write_wav(self, wav_bytes: bytes) -> Path:
@@ -256,9 +272,31 @@ class Session:
         path = self.folder / POLISHED_FILENAME
         return path.read_text(encoding="utf-8") if path.exists() else None
 
-    def raw_path(self) -> Path:
-        lossless = self.folder / LOSSLESS_AUDIO_FILENAME
-        return lossless if lossless.exists() else self.folder / RAW_AUDIO_FILENAME
+    def raw_path(self, track: int = 1) -> Path:
+        compressed, lossless = (self.folder / name for name in _TRACK_FILENAMES[track])
+        return lossless if lossless.exists() else compressed
+
+    @property
+    def track_count(self) -> int:
+        return len(self.meta.track_starts_ms or [None])
+
+    def mark_track_start(self, track: int, started_ms: float) -> None:
+        """Keep the first start reported for a track of a two-mic take."""
+        starts = self.meta.track_starts_ms
+        if starts and starts[track - 1] is None:
+            starts[track - 1] = started_ms
+            self.write_meta()
+
+    def track_lead_ms(self, track: int) -> Optional[int]:
+        """Silence that lines ``track`` up with the earlier one.
+
+        None when a start was never recorded: the tracks cannot be aligned,
+        which is not the same as needing no padding.
+        """
+        starts = self.meta.track_starts_ms
+        if not starts or any(start is None for start in starts):
+            return None
+        return round(starts[track - 1] - min(starts))
 
     def wav_path(self) -> Path:
         return self.folder / WAV_AUDIO_FILENAME
@@ -287,6 +325,7 @@ class SessionArchive:
         quality: Optional[str] = None,
         voice_processing: Optional[str] = None,
         channels: Optional[list] = None,
+        tracks: int = 1,
     ) -> Session:
         ts = now or datetime.now()
         session_id = ts.strftime("%H-%M-%S-") + uuid.uuid4().hex[:8]
@@ -309,6 +348,7 @@ class SessionArchive:
             quality=quality,
             voice_processing=voice_processing,
             channels=channels,
+            track_starts_ms=[None] * tracks if tracks > 1 else None,
         )
         session = Session(session_id=session_id, folder=folder, meta=meta)
         session.write_meta()

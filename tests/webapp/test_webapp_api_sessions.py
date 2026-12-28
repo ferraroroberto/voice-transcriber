@@ -8,7 +8,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
-from app.webapp.routers.sessions import humanize_backend_id
+from app.webapp.routers.by_source import humanize_backend_id
 
 # Local imports
 from src.transcript.polish import PolishError, PolishResult

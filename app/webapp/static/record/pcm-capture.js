@@ -28,6 +28,7 @@ registerProcessor('pcm-tap', class extends AudioWorkletProcessor {
     this.frames = options.processorOptions.chunkFrames;
     this.planes = null;
     this.fill = 0;
+    this.started = false;
     this.port.onmessage = () => { this.send(); this.port.postMessage(null); this.done = true; };
   }
   send() {
@@ -40,6 +41,8 @@ registerProcessor('pcm-tap', class extends AudioWorkletProcessor {
     const input = inputs[0];
     if (this.done) return false;
     if (!input.length) return true;
+    // The first audio: when this recorder really started.
+    if (!this.started) { this.started = true; this.port.postMessage('started'); }
     // The first block fixes the channel count: the header can name only one.
     if (!this.planes) this.planes = input.map(() => new Float32Array(this.frames));
     const length = input[0].length;
@@ -174,6 +177,10 @@ class PcmRecorder extends EventTarget {
   }
 
   take(planes) {
+    if (planes === 'started') {
+      this.dispatchEvent(new Event('start'));
+      return;
+    }
     if (!planes) {
       this.flushed?.();
       return;

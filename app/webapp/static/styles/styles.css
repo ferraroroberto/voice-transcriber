@@ -414,6 +414,12 @@ body:has(.computer-audio:not([hidden])) { padding-top: calc(3 * var(--space-md))
 /* The wide layout's side rail is pinned to the top on its own. */
 body:has(.computer-audio:not([hidden])) > .tabs { margin-top: calc(3 * var(--space-md)); }
 #sourcesItem[hidden] { display: none; }
+#twoMicsSegment[hidden] { display: none; }
+/* The second mic's picker and what two devices are good for, under Sources. */
+.two-mics { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.two-mics[hidden] { display: none; }
+.two-mics .select-native { max-width: 14rem; text-overflow: ellipsis; }
+#downloadTracks .segmented { margin-bottom: var(--space-sm); }
 
 .peak-meter { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
 .peak-meter[hidden] { display: none; }

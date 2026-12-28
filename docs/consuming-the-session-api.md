@@ -111,6 +111,7 @@ Request body (JSON, all optional):
   [Incognito](#incognito)).
 - `quality` (`voice`, `high`, `studio`) and `voice_processing` (`off`, `on`, `unknown`) — optional: how the audio was captured, as the web recorder reports it. Stored with the session and listed by `GET /api/sessions`; any other value is stored as not recorded.
 - `channels` — optional: what each channel of the audio holds, `["computer"]` or `["mic", "computer"]`. Stored and listed; with two, `POST /api/sessions/{id}/retranscribe?by_channel=true` returns one block of text per channel.
+- `tracks` — optional: `2` for a take of two devices, each with its own track (see `/chunk`). `GET /api/sessions` lists `tracks`; `retranscribe?by_channel=true` then returns one block per track, and `/finish` transcribes track 1.
 - `source` — a short label identifying who created the session, so the
   take is **attributable** in History rather than indistinguishable from
   a take dictated in the voice-transcriber UI. Pass your app's name
@@ -141,6 +142,8 @@ Append one streamed audio chunk to the session's raw file on disk. The
 body is the **raw chunk bytes** — no multipart wrapping. Send the
 `Content-Type` header matching your recorder's MIME (`audio/webm` or
 `audio/mp4` — see [MIME / format](#mime--format)).
+
+On a two-track session, `?track=1|2` says which device the chunk is from and `?started_ms=<epoch milliseconds>` when that recorder started (the first value per track is kept). Send one chunk at a time. Track 2 lands in `raw2.webm` (or `raw2.wav`).
 
 The recommended cadence is **one chunk per second** (this is what the
 browser client uses: `MediaRecorder.start(1000)`), which keeps latency
@@ -247,7 +250,7 @@ missing, `500` on transcode failure, `502` on a whisper error.
 
 ### `GET /api/sessions/{id}/audio` — download the recording
 
-The master byte for byte, with its content type and a `take-<date>_<time>-<preset>.<ext>` file name in `Content-Disposition`; the type is read from the bytes. `?format=wav` returns 16-bit PCM WAV at the master's rate and channel count (a WAV master comes as it is). `?preset=cleanup` (high-pass, gentle compression, limiter) or `?preset=podcast` (the same plus two-pass loudness to -16 LUFS) returns a processed 16-bit WAV at the master's rate and channels, named `…-<preset>.wav`, with the chain in the `X-Export-Chain` header; the master is not changed, and a take too short or quiet to set its loudness answers `500`. Errors: `404` unknown session or no audio left, `503` WAV asked for without ffmpeg.
+The master byte for byte, with its content type and a `take-<date>_<time>-<preset>.<ext>` file name in `Content-Disposition`; the type is read from the bytes. `?format=wav` returns 16-bit PCM WAV at the master's rate and channel count (a WAV master comes as it is). `?preset=cleanup` (high-pass, gentle compression, limiter) or `?preset=podcast` (the same plus two-pass loudness to -16 LUFS) returns a processed 16-bit WAV at the master's rate and channels, named `…-<preset>.wav`, with the chain in the `X-Export-Chain` header; the master is not changed, and a take too short or quiet to set its loudness answers `500`. On a two-track take `?track=2` picks the second device; converted copies are padded so the tracks start together and `X-Track-Alignment` says how, or that a start was never recorded. Errors: `404` unknown session or no audio left, `503` WAV asked for without ffmpeg.
 
 ### `POST /api/sessions/{id}/upload` — single-shot
 
