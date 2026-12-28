@@ -4,7 +4,9 @@ delete / older-than. Polish on existing sessions covered in this file too."""
 from __future__ import annotations
 
 # Standard library imports
-from datetime import datetime
+import os
+import time
+from datetime import datetime, timedelta
 
 from app.webapp.routers.sessions import humanize_backend_id
 
@@ -300,6 +302,42 @@ class TestDeleteSessions:
         ok = client.delete("/api/sessions/older-than/30")
         assert ok.status_code == 200
         assert ok.json()["removed"] == 0
+
+
+class TestKeepSession:
+    def _old(self, app, age_days: int):
+        s = app.state.archive.new_session(now=datetime.now() - timedelta(days=age_days))
+        s.write_transcript("words")
+        s.write_meta()
+        stamp = time.time() - age_days * 86400
+        os.utime(s.folder, (stamp, stamp))
+        return s
+
+    def test_keep_marks_the_row_and_survives_delete_older_than(self, webapp_client):
+        client, app, _ = webapp_client
+        kept = self._old(app, 60)
+        plain = self._old(app, 60)
+        resp = client.put(f"/api/sessions/{kept.session_id}/kept", json={"kept": True})
+        assert resp.status_code == 200
+        assert resp.json()["kept"] is True
+        rows = {r["session_id"]: r for r in client.get("/api/sessions").json()["sessions"]}
+        assert rows[kept.session_id]["kept"] is True
+        assert rows[plain.session_id]["kept"] is False
+
+        swept = client.delete("/api/sessions/older-than/30").json()
+        assert swept == {"removed": 1, "skipped_kept": 1}
+        assert kept.folder.exists() and not plain.folder.exists()
+
+    def test_unkeep_clears_the_flag(self, webapp_client):
+        client, app, _ = webapp_client
+        s = self._old(app, 1)
+        client.put(f"/api/sessions/{s.session_id}/kept", json={"kept": True})
+        client.put(f"/api/sessions/{s.session_id}/kept", json={"kept": False})
+        assert client.get("/api/sessions").json()["sessions"][0]["kept"] is False
+
+    def test_unknown_session_is_404(self, webapp_client):
+        client, _, _ = webapp_client
+        assert client.put("/api/sessions/nope/kept", json={"kept": True}).status_code == 404
 
 
 class TestPolishSession:

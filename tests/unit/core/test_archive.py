@@ -320,6 +320,37 @@ class TestCleanup:
         assert archive.cleanup_older_than(days=30, text_days=365) == 1
         assert not s.folder.exists()
 
+    def test_kept_session_survives_a_sweep_that_removes_an_unkept_one(self, archive):
+        kept = self._aged_take(archive, 400)
+        plain = self._aged_take(archive, 400)
+        archive.set_kept(kept.session_id, True)
+        assert archive.sweep_older_than(days=30, text_days=365) == (1, 1)
+        assert not plain.folder.exists()
+        assert (kept.folder / RAW_AUDIO_FILENAME).exists()
+        assert (kept.folder / TRANSCRIPT_FILENAME).exists()
+        assert archive.get(kept.session_id).meta.kept is True
+
+    def test_kept_session_keeps_its_audio_past_the_audio_window(self, archive):
+        old = self._aged_take(archive, 100)
+        archive.set_kept(old.session_id, True)
+        archive.cleanup_older_than(days=30, text_days=365)
+        assert archive.get(old.session_id).has_audio() is True
+
+    def test_unkeeping_returns_the_session_to_normal_retention(self, archive):
+        old = self._aged_take(archive, 400)
+        archive.set_kept(old.session_id, True)
+        archive.set_kept(old.session_id, False)
+        assert archive.sweep_older_than(days=30, text_days=365) == (1, 0)
+        assert not old.folder.exists()
+
+    def test_set_kept_on_unknown_session_returns_none(self, archive):
+        assert archive.set_kept("nope", True) is None
+
+    def test_a_kept_recent_session_is_not_counted_as_skipped(self, archive):
+        fresh = self._aged_take(archive, 2)
+        archive.set_kept(fresh.session_id, True)
+        assert archive.sweep_older_than(days=30) == (0, 0)
+
     def test_text_window_shorter_than_audio_window_is_ignored(self, archive):
         old = self._aged_take(archive, 40)
         assert archive.cleanup_older_than(days=30, text_days=10) == 1

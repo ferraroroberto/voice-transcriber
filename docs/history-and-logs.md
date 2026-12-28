@@ -15,6 +15,12 @@ both swept on app start and set in `webapp_config.json`:
   [incognito](webapp-usage.md#incognito-mode) take is deleted at the audio
   window.
 
+A **kept** take (the take sheet's *Keep this take*, `PUT
+/api/sessions/{id}/kept` with `{"kept": true}`) is skipped by both windows and
+by `DELETE /api/sessions/older-than/{days}`, which reports how many it left
+alone as `skipped_kept`. A lock marks it in History; releasing it returns the
+take to normal retention. Delete take and Delete all still remove it.
+
 A take past the audio window stays in History as text only: Copy and the
 facts work, *Redo transcription* is hidden, and `POST
 /api/sessions/{id}/retranscribe` answers `404`.

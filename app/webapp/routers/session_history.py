@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Literal, Optional
 # Third-party imports
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 from app.webapp.audio import AudioToolMissing, AudioTranscodeError, export_wav
 from app.webapp.route_pools import AUDIO_FILES, run_on
@@ -214,12 +215,27 @@ async def delete_old_sessions(
     if days < 1:
         raise HTTPException(status_code=400, detail="days must be >= 1")
     archive: SessionArchive = request.app.state.archive
-    removed = archive.cleanup_older_than(days)
+    removed, skipped_kept = archive.sweep_older_than(days)
     if removed:
         activity_log.record_event(
             "sessions_cleared", payload={"removed": removed, "older_than_days": days},
         )
-    return {"removed": removed}
+    return {"removed": removed, "skipped_kept": skipped_kept}
+
+
+class _KeepBody(BaseModel):
+    kept: bool
+
+
+@router.put("/api/sessions/{session_id}/kept")
+async def set_session_kept(
+    session_id: str, body: _KeepBody, request: Request
+) -> Dict[str, Any]:
+    """Keep a take out of every retention sweep, or put it back in."""
+    archive: SessionArchive = request.app.state.archive
+    if archive.set_kept(session_id, body.kept) is None:
+        raise HTTPException(status_code=404, detail=f"unknown session {session_id}")
+    return {"session_id": session_id, "kept": body.kept}
 
 
 def _list_row(s) -> Dict[str, Any]:
@@ -241,6 +257,7 @@ def _list_row(s) -> Dict[str, Any]:
         "polish_succeeded": s.meta.polish_succeeded,
         "raw_bytes": s.meta.raw_bytes,
         "has_audio": s.has_audio(),
+        "kept": s.meta.kept,
         "duration_seconds": s.meta.duration_seconds,
         "served_model": s.meta.served_model,
         "served_host": s.meta.served_host,

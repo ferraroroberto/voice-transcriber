@@ -315,6 +315,15 @@ function takeMeta(s) {
   // Voice is the usual preset, so a row names only the others.
   if (s.quality && s.quality !== 'voice') parts.push(capitalize(s.quality));
   const nodes = [];
+  if (s.kept) {
+    const lock = document.createElement('span');
+    lock.className = 'kept-mark';
+    lock.title = 'Kept: never cleaned up';
+    lock.setAttribute('role', 'img');
+    lock.setAttribute('aria-label', 'Kept');
+    lock.innerHTML = icon('lock');
+    nodes.push(lock);
+  }
   const text = document.createElement('span');
   text.className = 'meta-text';
   text.textContent = parts.join(' · ');
@@ -687,6 +696,7 @@ async function openTakeSheet(s) {
   // Past the audio window only the text is left, so there is nothing to redo.
   els.takeRedo.hidden = s.has_audio === false;
   els.takeSheetDownload.hidden = s.has_audio === false;
+  showKept(s.kept === true);
   if (wideLayout.matches) {
     state.historyOpenId = s.session_id;
     els.takeDetail.hidden = false;
@@ -703,6 +713,11 @@ async function openTakeSheet(s) {
   } catch (err) {
     console.warn('take text failed:', err);
   }
+}
+
+function showKept(kept) {
+  els.takeKeep.setAttribute('aria-pressed', String(kept));
+  els.takeKeep.querySelector('.take-keep-label').textContent = kept ? 'Kept, tap to release' : 'Keep this take';
 }
 
 export function initTakeSheet() {
@@ -730,6 +745,26 @@ export function initTakeSheet() {
   });
   els.takeSheetDownload.addEventListener('click', () => {
     if (sheetTake) openDownloadSheet(sheetTake.session_id, els.takeSheetDownload);
+  });
+  els.takeKeep.addEventListener('click', async () => {
+    const take = sheetTake;
+    if (!take) return;
+    const kept = els.takeKeep.getAttribute('aria-pressed') !== 'true';
+    try {
+      const r = await authFetch(`/api/sessions/${encodeURIComponent(take.session_id)}/kept`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kept }),
+      });
+      if (!r.ok) throw new Error(String(r.status));
+    } catch (err) {
+      console.warn('keep failed:', err);
+      showToastFor(els.takeKeep, "Couldn't change that", 'error');
+      return;
+    }
+    take.kept = kept;
+    if (sheetTake === take) showKept(kept);
+    renderHistory();
   });
   els.takeRedo.addEventListener('click', () => {
     const id = sheetTake && sheetTake.session_id;
