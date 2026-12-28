@@ -84,9 +84,12 @@ export function createPeakTap(onPeaks) {
       URL.revokeObjectURL(url);
     }
     if (closed) return;
-    // `max` and `discrete` keep every channel the source has, unmixed.
+    // `max` and `discrete` keep every channel the source has, unmixed; a mixed
+    // track (sources.js) names how many it has.
+    const labels = mic.getAudioTracks()[0].channelLabels;
     const node = new AudioWorkletNode(context, 'peak-tap', {
-      channelCountMode: 'max',
+      ...(labels ? { channelCount: labels.length, channelCountMode: 'explicit' }
+        : { channelCountMode: 'max' }),
       channelInterpretation: 'discrete',
     });
     node.port.onmessage = (e) => { if (!closed) onPeaks(e.data); };

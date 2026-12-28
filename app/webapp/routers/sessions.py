@@ -13,6 +13,7 @@ import asyncio
 import contextlib
 import logging
 import re
+import tempfile
 from pathlib import Path
 from typing import Any, AsyncIterator, Dict, Optional
 
@@ -32,6 +33,7 @@ from app.webapp.audio import (
     DEFAULT_SAMPLE_RATE,
     AudioToolMissing,
     AudioTranscodeError,
+    channel_to_wav,
     transcode_to_wav,
     wav_duration_seconds,
 )
@@ -99,6 +101,14 @@ def _one_of(value: Any, allowed: tuple[str, ...]) -> Optional[str]:
     return value if value in allowed else None
 
 
+_CHANNEL_LAYOUTS = (["computer"], ["mic", "computer"])
+
+
+def _channel_layout(value: Any) -> Optional[list]:
+    """``value`` when it is a layout the recorder makes; else not recorded."""
+    return value if value in _CHANNEL_LAYOUTS else None
+
+
 @router.post("/api/sessions")
 async def create_session(request: Request) -> Dict[str, Any]:
     body = await maybe_json(request)
@@ -117,6 +127,7 @@ async def create_session(request: Request) -> Dict[str, Any]:
         source=source,
         quality=_one_of(body.get("quality"), RECORDING_QUALITIES),
         voice_processing=_one_of(body.get("voice_processing"), VOICE_PROCESSING_STATES),
+        channels=_channel_layout(body.get("channels")),
     )
     if not incognito:
         activity_log.record_event(
@@ -363,8 +374,13 @@ async def retranscribe(
     request: Request,
     language: Optional[str] = None,
     translate: bool = False,
+    by_channel: bool = False,
 ) -> Dict[str, Any]:
-    """Re-run whisper on an existing raw audio file (crash-recovery flow)."""
+    """Re-run whisper on an existing raw audio file (crash-recovery flow).
+
+    ``by_channel`` transcribes each channel of a multi-source take on its own,
+    one block of text per source.
+    """
     session = request.app.state.archive.get(session_id)
     if session is None:
         raise HTTPException(status_code=404, detail=f"unknown session {session_id}")
@@ -373,9 +389,13 @@ async def retranscribe(
             status_code=404,
             detail="raw audio missing — nothing to re-transcribe",
         )
+    if by_channel and len(session.meta.channels or []) < 2:
+        raise HTTPException(status_code=400, detail="this take holds one source")
     # A take that never reached /finish still has its sizes open.
     await _close_lossless_master(session)
     async with _recording_master_format(session):
+        if by_channel:
+            return await _transcribe_channels(request, session, language, translate)
         return await _transcribe_session_payload(request, session, language, translate=translate)
 
 
@@ -647,6 +667,65 @@ async def _transcribe_session_payload(
         payload={"language": iso},
     )
 
+    return {
+        "session_id": session.session_id,
+        "transcript": text,
+        "language": chosen_lang,
+        **served,
+    }
+
+
+async def _transcribe_channels(
+    request: Request,
+    session,
+    language: Optional[str],
+    translate: bool,
+) -> Dict[str, Any]:
+    """One transcript with a headed block for each channel of the master.
+
+    A silent channel is named as such and never reaches whisper.
+    """
+    cfg: WebappConfig = current_webapp_config(request.app)
+    client: TranscriptionClient = request.app.state.transcription_client
+    chosen_lang = language or session.meta.language or request.app.state.app_config.language
+    iso = resolve_iso(chosen_lang)
+    blocks = []
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            for index, source in enumerate(session.meta.channels):
+                wav = Path(tmp) / f"channel{index}.wav"
+                await run_on(AUDIO_FILES, channel_to_wav, session.raw_path(), wav, index)
+                silent, _ = await run_on(
+                    AUDIO_FILES, is_silent_wav, wav, cfg.silence_dbfs_threshold,
+                )
+                text = ""
+                if not silent:
+                    if cfg.gain_boost_enabled:
+                        await run_on(AUDIO_FILES, apply_gain_to_wav, wav, cfg.gain_boost_db)
+                    text = await run_on(SERVICE_CALLS, client.transcribe_file, wav, iso, translate)
+                blocks.append(f"{source.capitalize()}:\n{(text or '').strip() or '(silent)'}")
+    except AudioToolMissing as exc:
+        raise HTTPException(status_code=503, detail=redact(exc))
+    except (AudioTranscodeError, TranscriptionError) as exc:
+        session.meta.error = str(exc)
+        session.write_meta()
+        activity_log.record_event(
+            "transcribe_failed", session_id=session.session_id, outcome="error",
+            source=session.meta.source, error=str(exc),
+        )
+        raise HTTPException(status_code=502, detail=redact(exc))
+
+    text = "\n\n".join(blocks)
+    session.write_transcript(text)
+    session.meta.language = chosen_lang
+    served = _record_served(session, client)
+    session.write_meta()
+    activity_log.record_event(
+        "transcribed", session_id=session.session_id, source=session.meta.source,
+        duration_seconds=session.meta.duration_seconds,
+        word_count=len(text.split()),
+        payload={"language": iso, "by_channel": True},
+    )
     return {
         "session_id": session.session_id,
         "transcript": text,

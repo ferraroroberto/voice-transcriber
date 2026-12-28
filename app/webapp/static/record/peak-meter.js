@@ -14,6 +14,7 @@ import {
   FLOOR_DB, SILENT_CHANNEL, canMeterPeaks, createPeakTap, nextChannel,
 } from './peak-level.js';
 import { pressedQuality } from './quality.js';
+import { CHANNEL_NAMES, canCaptureComputer, channelsOf } from './sources.js';
 
 let tap = null;
 // The level check's mic request, from the tap until a take or a stop claims it.
@@ -21,18 +22,20 @@ let check = null;
 let taking = false;
 let channels = [];
 let rows = [];
+let rowsFor = '';
 
 function metered() {
   return canMeterPeaks() && pressedQuality(els.recordQuality) !== 'voice';
 }
 
-function channelName(index, count) {
+function channelName(index, count, labels) {
+  if (labels?.[index]) return CHANNEL_NAMES[labels[index]];
   if (count === 1) return 'Mic';
   if (count === 2) return index ? 'R' : 'L';
   return String(index + 1);
 }
 
-function buildRow(index, count) {
+function buildRow(index, count, labels) {
   const row = document.createElement('div');
   row.className = 'peak-row';
   row.innerHTML = '<span class="peak-name"></span>'
@@ -40,7 +43,7 @@ function buildRow(index, count) {
     + '<span class="peak-fill"></span><span class="peak-hold"></span></span>'
     + '<span class="peak-value"></span>'
     + '<button type="button" class="button-surface peak-clip" data-track="record.clip-reset">Clip</button>';
-  const name = channelName(index, count);
+  const name = channelName(index, count, labels);
   row.querySelector('.peak-name').textContent = name;
   row.querySelector('.peak-bar').setAttribute('aria-label', `Peak level, ${name}`);
   const clip = row.querySelector('.peak-clip');
@@ -61,8 +64,11 @@ function buildRow(index, count) {
 // A latched channel keeps its row even when the next input has fewer channels.
 function layout(count) {
   const needed = Math.max(count, channels.map((c) => c.clipped).lastIndexOf(true) + 1);
-  if (rows.length === needed) return;
-  rows = Array.from({ length: needed }, (_, i) => buildRow(i, needed));
+  const labels = channelsOf(tap?.stream);
+  const key = String(labels);
+  if (rows.length === needed && key === rowsFor) return;
+  rowsFor = key;
+  rows = Array.from({ length: needed }, (_, i) => buildRow(i, needed, labels));
   channels = rows.map((_, i) => channels[i] || SILENT_CHANNEL);
   els.peakRows.replaceChildren(...rows.map((r) => r.row));
   rows.forEach((_, i) => paint(i));
@@ -94,6 +100,7 @@ function onPeaks(peaks) {
 }
 
 function sync() {
+  els.sourcesItem.hidden = !(canCaptureComputer() && pressedQuality(els.recordQuality) !== 'voice');
   els.peakMeter.hidden = !metered();
   els.levelCheck.hidden = taking;
   els.levelCheck.setAttribute('aria-pressed', String(Boolean(check)));
@@ -137,9 +144,9 @@ export async function toggleLevelCheck(openMic) {
     tap.connect(stream);
   } catch (err) {
     if (check !== pending) return;
-    console.warn('[level] the level check could not open the mic:', err);
+    console.warn('[level] the level check could not open its input:', err);
     stopLevelCheck();
-    showToast('Mic permission denied', 'error');
+    showToast(err.userMessage || 'Mic permission denied', 'error');
   }
 }
 
@@ -178,5 +185,7 @@ export function initPeakMeter() {
     stopLevelCheck();
     sync();
   }).observe(els.recordQuality, { subtree: true, attributeFilter: ['aria-pressed'] });
+  // A check holds the inputs it opened, so another choice ends it.
+  els.recordSources.addEventListener('click', stopLevelCheck);
   sync();
 }

@@ -99,6 +99,7 @@ voice-transcriber/
 │           │   ├── recorder.js        # the app's side of a take: session, chunk upload, finish; drives the take lifecycle on the vendored recorder core
 │           │   ├── quality.js         # recording quality presets: mic constraints, bitrate, what the browser did
 │           │   ├── pcm-capture.js     # Studio's lossless capture: AudioWorklet PCM as a 24-bit WAV, in the recorder core's MediaRecorder seam
+│           │   ├── sources.js         # computer audio, alone or beside the mic: one channel each, and its on-screen indicator
 │           │   ├── level.js           # VAD auto-stop
 │           │   ├── peak-meter.js      # High/Studio level meter and level check
 │           │   ├── download.js        # the download sheet: a take's audio as recorded, as WAV or through an export preset

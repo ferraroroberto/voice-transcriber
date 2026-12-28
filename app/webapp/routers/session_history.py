@@ -267,6 +267,7 @@ def _list_row(s) -> Dict[str, Any]:
         "source": s.meta.source,
         "quality": s.meta.quality,
         "voice_processing": s.meta.voice_processing,
+        "channels": s.meta.channels,
         "master_format": s.meta.master_format,
         "transcript_chars": s.meta.transcript_chars,
         "polish_model": s.meta.polish_model,

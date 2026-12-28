@@ -141,6 +141,9 @@ class SessionMeta:
     # processing. None on older takes and on API callers that send neither.
     quality: Optional[str] = None
     voice_processing: Optional[str] = None
+    # What each channel of the master holds ("mic", "computer"), in order. None
+    # for a take of the mic alone.
+    channels: Optional[list] = None
     # Out of every retention sweep while True, audio and text alike.
     kept: bool = False
     extra: dict = field(default_factory=dict)
@@ -283,6 +286,7 @@ class SessionArchive:
         source: Optional[str] = None,
         quality: Optional[str] = None,
         voice_processing: Optional[str] = None,
+        channels: Optional[list] = None,
     ) -> Session:
         ts = now or datetime.now()
         session_id = ts.strftime("%H-%M-%S-") + uuid.uuid4().hex[:8]
@@ -304,6 +308,7 @@ class SessionArchive:
             source=source,
             quality=quality,
             voice_processing=voice_processing,
+            channels=channels,
         )
         session = Session(session_id=session_id, folder=folder, meta=meta)
         session.write_meta()

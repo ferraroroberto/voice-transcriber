@@ -35,6 +35,7 @@ import {
   endMeter, handOver, meterTake, releaseMeter, toggleLevelCheck,
 } from './peak-meter.js';
 import { setTakeDownload } from './download.js';
+import { channelsOf, markRecording, openSources, selectedSources } from './sources.js';
 
 // The take's mic notice (input name, level strip, silent-mic warning) is the
 // vendored mic-notice; this module only owns when it starts and ends.
@@ -143,8 +144,9 @@ async function startRecording({ forceAppend = false } = {}) {
   els.recordStatus.textContent = 'Requesting mic…';
   // The preset is fixed at the tap, so the switch is locked until the take settles.
   const take = {
-    rec: null, session: null, incognito: isOn(els.incognitoToggle), micLost: false,
+    rec: null, session: null, incognito: isOn(els.incognitoToggle), lostReason: '',
     quality: pressedQuality(els.recordQuality), voiceProcessing: 'unknown', pcm: null,
+    sources: selectedSources(), channels: null,
   };
   activeTake = take;
   lockQuality(true);
@@ -167,16 +169,23 @@ function micConstraints(quality) {
 }
 
 // What the recorder core builds the take with. A level check already holds the
-// mic, so its stream is the take's: no second request.
+// inputs, so its stream is the take's: no second request.
 function takeEnv(take, checked) {
   const env = take.pcm ? take.pcm.env : recorderEnvFor(take.quality);
-  return checked ? { ...env, mediaDevices: { getUserMedia: () => checked } } : env;
+  if (checked) return { ...env, mediaDevices: { getUserMedia: () => checked } };
+  if (take.sources === 'mic') return env;
+  return { ...env, mediaDevices: { getUserMedia: c => openSources(take.sources, c) } };
 }
 
-// The meter's level check, on the mic a take would ask for now.
+// The meter's level check, on the inputs a take would ask for now.
 export function onLevelCheck() {
-  return toggleLevelCheck(() => navigator.mediaDevices.getUserMedia(
-    micConstraints(pressedQuality(els.recordQuality))));
+  return toggleLevelCheck(() => {
+    const sources = selectedSources();
+    const constraints = micConstraints(pressedQuality(els.recordQuality));
+    return sources === 'mic'
+      ? navigator.mediaDevices.getUserMedia(constraints)
+      : openSources(sources, constraints);
+  });
 }
 
 // Studio's lossless capture, or null when this browser cannot do it: the take is
@@ -212,7 +221,8 @@ function failStart(err, stage) {
   releaseMeter();
   clearTakeLevel();
   els.recordStatus.textContent = '';
-  showToast(stage === 'mic' ? 'Mic permission denied' : 'Could not start recording', 'error');
+  const refused = err?.userMessage || 'Mic permission denied';
+  showToast(stage === 'mic' ? refused : 'Could not start recording', 'error');
   transition('idle', 'start failed');
 }
 
@@ -240,7 +250,10 @@ function onTakeRecording(take, { stream, mime }) {
     renderTextCard();
 
     watchMicEnd(take, stream);
-    setupLevelMeter(stream, () => stopRecording('silence'));
+    markRecording(stream);
+    // A pause in a call is no reason to end its recording.
+    const hasComputer = take.channels?.includes('computer');
+    if (!hasComputer) setupLevelMeter(stream, () => stopRecording('silence'));
     watchTakeLevel(stream);
     meterTake(stream);
     acquireWakeLock();
@@ -255,7 +268,9 @@ function onTakeRecording(take, { stream, mime }) {
 }
 
 function lockQuality(locked) {
-  for (const seg of els.recordQuality.querySelectorAll('.segmented-item')) seg.disabled = locked;
+  for (const control of [els.recordQuality, els.recordSources]) {
+    for (const seg of control.querySelectorAll('.segmented-item')) seg.disabled = locked;
+  }
 }
 
 // What the granted mic really does, stored with the take. A browser may ignore
@@ -263,6 +278,7 @@ function lockQuality(locked) {
 function noteCapture(take, stream) {
   const settings = trackSettings(stream);
   take.voiceProcessing = voiceProcessing(settings);
+  take.channels = channelsOf(stream);
   console.info(`[recorder] quality ${take.quality}: voice processing ${take.voiceProcessing},`
     + ` channels ${settings.channelCount ?? 'unknown'}`);
   if (take.quality !== 'voice' && take.voiceProcessing === 'on') {
@@ -298,6 +314,7 @@ async function openServerSession(take) {
         source: 'webapp',
         quality: take.quality,
         voice_processing: take.voiceProcessing,
+        ...(take.channels && { channels: take.channels }),
       }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -328,11 +345,12 @@ async function sendAsOneUpload(take, blob) {
 let stopWatchingMic = null;
 
 function watchMicEnd(take, stream) {
-  const onEnded = () => {
-    take.micLost = true;
-    stopRecording('mic-lost');
-  };
   const tracks = stream.getAudioTracks();
+  const onEnded = () => {
+    const reason = tracks[0]?.lostSource === 'computer' ? 'computer-lost' : 'mic-lost';
+    take.lostReason = reason;
+    stopRecording(reason);
+  };
   tracks.forEach(t => t.addEventListener('ended', onEnded));
   stopWatchingMic = () => tracks.forEach(t => t.removeEventListener('ended', onEnded));
 }
@@ -357,6 +375,7 @@ function endCapture() {
 const SELF_STOP_NOTES = {
   'recorder-stopped': 'The recorder stopped',
   'mic-lost': 'The mic was disconnected',
+  'computer-lost': 'Computer audio sharing stopped',
 };
 
 // The reason the current take finished, when it was not a normal stop.
@@ -399,8 +418,11 @@ function stopRecording(reason = 'stop') {
 // now — the audio streamed so far is transcribed and saved instead of
 // silently lost. With Append on, the next take continues the same
 // transcript when the user returns.
-export function finalizeForBackground() {
+// A take of the computer's audio is the exception: it is desktop only, where the
+// page keeps recording behind the call it is recording.
+export function finalizeForBackground({ leaving = false } = {}) {
   if (!isTake('recording')) return;
+  if (!leaving && activeTake?.channels?.includes('computer')) return;
   state.backgroundFinalized = true;
   stopRecording('background');
 }
@@ -498,7 +520,7 @@ async function flushUploads() {
 async function onTakeEnded(take, result) {
   if (activeTake === take) activeTake = null;
   // A recorder that stopped by itself arrives here still `recording`.
-  if (isTake('recording')) beginFinish(take.micLost ? 'mic-lost' : 'recorder-stopped');
+  if (isTake('recording')) beginFinish(take.lostReason || 'recorder-stopped');
   // Captured before the finally clears the flag — drives whether the
   // Resume button is offered once this take settles.
   const wasBackgrounded = state.backgroundFinalized;
