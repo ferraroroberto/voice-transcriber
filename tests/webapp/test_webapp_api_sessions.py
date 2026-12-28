@@ -4,7 +4,9 @@ delete / older-than. Polish on existing sessions covered in this file too."""
 from __future__ import annotations
 
 # Standard library imports
-from datetime import datetime
+import os
+import time
+from datetime import datetime, timedelta
 
 from app.webapp.routers.sessions import humanize_backend_id
 
@@ -304,8 +306,6 @@ class TestDeleteSessions:
 
 class TestKeepSession:
     def _old(self, app, age_days: int):
-        import os, time
-        from datetime import datetime, timedelta
         s = app.state.archive.new_session(now=datetime.now() - timedelta(days=age_days))
         s.write_transcript("words")
         s.write_meta()
