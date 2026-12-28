@@ -324,6 +324,10 @@
           <span id="recordTimer" class="record-timer" hidden>00:00</span>
           <div id="recordStatus" class="record-status">Tap to start</div>
           <div id="micNotice" data-surface="record.mic-notice" hidden></div>
+          <div id="peakMeter" class="peak-meter" data-surface="record.level-meter" hidden>
+            <div id="peakRows"></div>
+            <button id="levelCheck" type="button" class="button-surface text-verb" aria-pressed="false" data-track="record.level-check">Check level</button>
+          </div>
           <div class="record-modes">
             <label class="mode-item mode-language" title="The language the next take is transcribed in"><svg class="icon" aria-hidden="true"><use href="#i-globe" /></svg><span>Language</span><select id="languageSelect" class="select-native" aria-label="Language" data-track="record.language"></select></label>
             <div class="mode-item" title="Append the next take to the current text instead of replacing it"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span>Append</span><button id="appendToggle" type="button" class="toggle" role="switch" aria-checked="false"

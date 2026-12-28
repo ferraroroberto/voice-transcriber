@@ -33,7 +33,7 @@ Every other move is refused: `transition(next, reason)` logs a console error and
 
 ## One teardown
 
-`endCapture()` in `app/webapp/static/record/recorder.js` owns what a take owes on its way out of `recording`: the timer, the level meter, the mic notice, the wake lock, the live-partials stream and the mic-ended listener. It is safe to call twice and runs from `beginFinish()`, which every exit goes through:
+`endCapture()` in `app/webapp/static/record/recorder.js` owns what a take owes on its way out of `recording`: the timer, the silence detector, the peak meter's audio graph, the mic notice, the wake lock, the live-partials stream and the mic-ended listener. It is safe to call twice and runs from `beginFinish()`, which every exit goes through:
 
 - a tap on Stop, and the silence auto-stop
 - `finalizeForBackground()` (page hidden or discarded)

@@ -391,6 +391,32 @@ html, body {
 .mode-quality { flex-basis: 100%; justify-content: center; }
 .mode-item.mode-capture { flex-basis: 100%; justify-content: center; font-size: 0.875rem; font-weight: 400; }
 .mode-item.mode-capture[hidden] { display: none; }
+
+/* The level meter (High and Studio): a row per channel, dBFS. */
+.peak-meter { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
+.peak-meter[hidden] { display: none; }
+#peakRows { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-xs); }
+.peak-row {
+  display: grid;
+  grid-template-columns: 2.5em minmax(0, 1fr) 5em auto;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.peak-bar {
+  position: relative;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--accent-soft);
+}
+.peak-fill { position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.peak-hold { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -2px; background: currentColor; }
+.peak-hold[hidden] { display: none; }
+.peak-value { text-align: right; }
+.peak-clip { min-height: 44px; min-width: 56px; }
+.peak-clip[aria-pressed="true"] { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--accent-fg); }
 .mode-language .select-native { max-width: 11rem; text-overflow: ellipsis; }
 
 /* ---------- cards ---------- */
