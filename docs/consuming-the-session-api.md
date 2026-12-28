@@ -214,6 +214,7 @@ Query params (both optional):
   (`:8091`, speak-X-get-English). Default `false`.
 
 Optional JSON body: `{ "duration_seconds": 12.4 }` (recorded in meta).
+Without it the server measures the take from its audio.
 
 Response:
 
