@@ -95,6 +95,7 @@ voice-transcriber/
 │           │   └── styles-views.css  # History, Settings and the wide layout; loaded after styles.css
 │           ├── record/
 │           │   ├── recorder.js        # the app's side of a take: session, chunk upload, finish; drives the take lifecycle on the vendored recorder core
+│           │   ├── quality.js         # recording quality presets: mic constraints, bitrate, what the browser did
 │           │   ├── level.js           # VAD auto-stop
 │           │   ├── vad.js             # pure VAD helpers (Silence length → trigger ms)
 │           │   ├── wakelock.js        # screen wake lock during recording

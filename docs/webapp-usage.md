@@ -103,6 +103,18 @@ switch in the webapp, **➕ Append mode** menu item in the tray,
 window. The tray menu and tk checkbox share one flag so toggling
 either keeps both in sync; the webapp toggle is independent.
 
+### Recording quality
+
+Three presets, the default saved in **Settings › Sound** and a **Quality** switch on the Record card for one take (locked while a take runs):
+
+| Preset | Browser voice processing | Bitrate (mono / stereo mic) |
+|---|---|---|
+| **Voice** (default, for dictation) | on | the browser's own |
+| **High** | off | 128 / 256 kbps |
+| **Studio** | off | 256 / 510 kbps |
+
+Voice processing is echo cancellation, noise suppression and automatic gain. It helps dictation and hurts a recording: levels pump and the sound smears. High and Studio ask for two channels and record them when the mic has them. Studio is not lossless yet: it records compressed audio. A History row names High and Studio, and the take sheet's **Quality** fact also says when the browser kept voice processing on, or did not report it. A browser may honour a bitrate only partly.
+
 ### Incognito mode
 
 An **Incognito** switch under the record button. While it is on (blue),

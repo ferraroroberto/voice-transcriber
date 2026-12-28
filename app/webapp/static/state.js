@@ -67,6 +67,7 @@ export const els = {
   takeLength:       document.getElementById('takeLength'),
   takeLanguage:     document.getElementById('takeLanguage'),
   takeSource:       document.getElementById('takeSource'),
+  takeQuality:      document.getElementById('takeQuality'),
   takeServedBy:     document.getElementById('takeServedBy'),
   takeDelete:       document.getElementById('takeDelete'),
 
@@ -78,6 +79,8 @@ export const els = {
   languageSelect:   document.getElementById('languageSelect'),
   translateToggle:  document.getElementById('translateToggle'),
   micSelect:        document.getElementById('micSelect'),
+  recordQuality:    document.getElementById('recordQuality'),
+  settingsQuality:  document.getElementById('settingsQuality'),
   forceBuiltinMic:  document.getElementById('forceBuiltinMic'),
   gainBoostToggle:  document.getElementById('gainBoostToggle'),
   gainBoostDb:      document.getElementById('gainBoostDb'),

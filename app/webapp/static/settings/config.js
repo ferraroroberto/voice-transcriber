@@ -11,6 +11,7 @@ import { authFetch, promptForPassword, readErrorMessage } from '../api.js';
 import { capitalize, copyText, isOn, renderTextCard, setHeadLine, showToast } from '../ui.js';
 import { renderHistoryHeadLine } from '../history/history.js';
 import { polishModelLabel } from './labels.js';
+import { pressedQuality, showQuality } from '../record/quality.js';
 
 export async function loadConfig() {
   // Single attempt first so we can detect 401 and prompt for the
@@ -45,6 +46,7 @@ export function applyConfigDefaults() {
     language_default: 'en',
     force_builtin_mic_default: false,
     preferred_mic_id: null,
+    recording_quality: 'voice',
     history_retention_days: 30,
     // Latency-collapse defaults must mirror the server's (see
     // src/webapp_config.py DEFAULT_*). Omitting rolling_transcription_enabled
@@ -112,6 +114,14 @@ const asNumber = (el, parse) => {
   return Number.isFinite(n) ? n : undefined;
 };
 const SETTINGS = [
+  // The saved preset is what a take starts from: it also sets Record's own
+  // switch, which changes one take without saving.
+  { key: 'recording_quality', el: () => els.settingsQuality, event: 'click',
+    show: (v) => {
+      showQuality(els.settingsQuality, v || 'voice');
+      showQuality(els.recordQuality, v || 'voice');
+    },
+    read: () => pressedQuality(els.settingsQuality) },
   { key: 'polish_model_default', el: () => els.polishModel, event: 'change',
     show: (v) => { els.polishModel.value = v || ''; }, read: () => els.polishModel.value },
   { key: 'polish_prompt_default', el: () => els.polishStyle, event: 'change',

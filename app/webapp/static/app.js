@@ -39,6 +39,7 @@ import {
   resumeRecording,
 } from './record/recorder.js';
 import { closePartialStream } from './record/partials.js';
+import { showQuality } from './record/quality.js';
 import { acquireWakeLock } from './record/wakelock.js';
 import { isTake } from './record/take.js';
 import {
@@ -248,6 +249,15 @@ function bindSwitches() {
   flipOnTap(els.forceBuiltinMic);
   // Persisted settings save as they change; registered after the
   // flips above so a switch saves its new state.
+  // The pressed segment is set first, so bindSettings saves the new choice.
+  for (const control of [els.recordQuality, els.settingsQuality]) {
+    control.addEventListener('click', (e) => {
+      const seg = e.target.closest('.segmented-item');
+      if (!seg) return;
+      showQuality(control, seg.dataset.quality);
+      if (seg.dataset.quality === 'studio') showToast('Studio is not lossless yet: it records compressed audio');
+    });
+  }
   bindSettings();
 
   // The recorder's mode switches (append / incognito) are the same vendored

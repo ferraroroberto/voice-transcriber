@@ -109,6 +109,7 @@ Request body (JSON, all optional):
 - `incognito` — when `true`, the session never appears in the History
   list. Pair with `DELETE` when you're done (see
   [Incognito](#incognito)).
+- `quality` (`voice`, `high`, `studio`) and `voice_processing` (`off`, `on`, `unknown`) — optional: how the audio was captured, as the web recorder reports it. Stored with the session and listed by `GET /api/sessions`; any other value is stored as not recorded.
 - `source` — a short label identifying who created the session, so the
   take is **attributable** in History rather than indistinguishable from
   a take dictated in the voice-transcriber UI. Pass your app's name

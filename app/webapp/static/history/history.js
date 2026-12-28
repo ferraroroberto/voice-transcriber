@@ -305,6 +305,8 @@ function takeMeta(s) {
   if (typeof s.duration_seconds === 'number') parts.push(formatClock(s.duration_seconds));
   const src = rowSourceLabel(s.source);
   if (src) parts.push(src);
+  // Voice is the usual preset, so a row names only the others.
+  if (s.quality && s.quality !== 'voice') parts.push(capitalize(s.quality));
   const nodes = [];
   const text = document.createElement('span');
   text.className = 'meta-text';
@@ -551,6 +553,16 @@ function sourceLabel(src) {
   return src === 'webapp' ? 'This app' : src;
 }
 
+// The sheet says the preset, and when High or Studio did not get what it asked for.
+function qualityLabel(s) {
+  if (!s.quality) return NOT_RECORDED;
+  const name = capitalize(s.quality);
+  if (s.quality === 'voice' || s.voice_processing === 'off') return name;
+  return s.voice_processing === 'on'
+    ? `${name} · voice processing stayed on`
+    : `${name} · processing not confirmed`;
+}
+
 function languageLabel(lang) {
   if (!lang) return NOT_RECORDED;
   const wanted = String(lang).toLowerCase();
@@ -657,6 +669,7 @@ async function openTakeSheet(s) {
   els.takeLength.textContent = lengthLabel(s, '');
   fillTakeLanguage(s.language);
   els.takeSource.textContent = sourceLabel(s.source);
+  els.takeQuality.textContent = qualityLabel(s);
   els.takeServedBy.textContent = servedByLabel(s);
   // Past the audio window only the text is left, so there is nothing to redo.
   els.takeRedo.hidden = s.has_audio === false;

@@ -128,6 +128,10 @@ class SessionMeta:
     # Container, codec, channels and sample rate read from the master's bytes
     # (``raw_format`` is only what the caller declared). None on older takes.
     master_format: Optional[dict] = None
+    # The web recorder's preset, and what the browser reported for its voice
+    # processing. None on older takes and on API callers that send neither.
+    quality: Optional[str] = None
+    voice_processing: Optional[str] = None
     extra: dict = field(default_factory=dict)
 
 
@@ -256,6 +260,8 @@ class SessionArchive:
         now: Optional[datetime] = None,
         incognito: bool = False,
         source: Optional[str] = None,
+        quality: Optional[str] = None,
+        voice_processing: Optional[str] = None,
     ) -> Session:
         ts = now or datetime.now()
         session_id = ts.strftime("%H-%M-%S-") + uuid.uuid4().hex[:8]
@@ -275,6 +281,8 @@ class SessionArchive:
             sample_rate=sample_rate,
             incognito=incognito,
             source=source,
+            quality=quality,
+            voice_processing=voice_processing,
         )
         session = Session(session_id=session_id, folder=folder, meta=meta)
         session.write_meta()

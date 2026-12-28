@@ -81,6 +81,7 @@ async def patch_config(request: Request) -> Dict[str, Any]:
         "gain_boost_enabled",
         "gain_boost_db",
         "task_os_enabled",
+        "recording_quality",
     }
     patch = {k: v for k, v in body.items() if k in allowed}
     if "rolling_transcription_enabled" in body:

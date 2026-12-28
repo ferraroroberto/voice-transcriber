@@ -48,7 +48,11 @@ from src.history.archive import SessionArchive
 from src.safe_files.safe_body import limited_body, limited_upload
 from src.safe_files.safe_redact import redact
 from src.settings.app_config import resolve_iso
-from src.settings.webapp_config import WebappConfig
+from src.settings.webapp_config import (
+    RECORDING_QUALITIES,
+    VOICE_PROCESSING_STATES,
+    WebappConfig,
+)
 from src.transcript.polish import PolishClient, PolishError
 from src.transcript.polish_prompts import PolishPrompt, get_prompt
 from src.web.stream_tickets import TICKET_TTL_SECONDS
@@ -89,6 +93,11 @@ def _clean_source(value: Any) -> Optional[str]:
     return trimmed[:_MAX_SOURCE_LEN]
 
 
+def _one_of(value: Any, allowed: tuple[str, ...]) -> Optional[str]:
+    """``value`` when it is one of ``allowed``; anything else is not recorded."""
+    return value if value in allowed else None
+
+
 @router.post("/api/sessions")
 async def create_session(request: Request) -> Dict[str, Any]:
     body = await maybe_json(request)
@@ -105,6 +114,8 @@ async def create_session(request: Request) -> Dict[str, Any]:
         sample_rate=app_cfg.sample_rate,
         incognito=incognito,
         source=source,
+        quality=_one_of(body.get("quality"), RECORDING_QUALITIES),
+        voice_processing=_one_of(body.get("voice_processing"), VOICE_PROCESSING_STATES),
     )
     if not incognito:
         activity_log.record_event(

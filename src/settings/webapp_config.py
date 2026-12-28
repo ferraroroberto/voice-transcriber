@@ -62,6 +62,11 @@ DEFAULT_AUTO_STOP_SILENCE_MS = 1500
 # task-os on this PC serves HTTPS on :8448 and treats a loopback caller as its
 # owner, so the default needs no token (see src/delivery/task_os.py).
 DEFAULT_TASK_OS_URL = "https://127.0.0.1:8448"
+# How the web recorder captures; what each asks of the mic lives in
+# app/webapp/static/record/quality.js. Voice is dictation.
+RECORDING_QUALITIES = ("voice", "high", "studio")
+# What the browser reported for its voice processing on a take.
+VOICE_PROCESSING_STATES = ("off", "on", "unknown")
 
 
 def _sample_polish_defaults() -> tuple[str, List[str]]:
@@ -132,6 +137,8 @@ class WebappConfig:
     # needs task-os running. The URL is server-internal.
     task_os_enabled: bool = False
     task_os_url: str = DEFAULT_TASK_OS_URL
+    # The preset a take starts from.
+    recording_quality: str = RECORDING_QUALITIES[0]
 
 
 # Fields whose raw JSON value is treated as "absent" when falsy (empty
@@ -324,6 +331,8 @@ def _validate(cfg: WebappConfig) -> None:
             f"polish_model_default {cfg.polish_model_default!r} not in "
             f"polish_models_available {cfg.polish_models_available!r}"
         )
+    if cfg.recording_quality not in RECORDING_QUALITIES:
+        raise ValueError(f"recording_quality must be one of {', '.join(RECORDING_QUALITIES)}")
     if cfg.history_retention_days < 1:
         raise ValueError("history_retention_days must be >= 1")
     if cfg.transcript_retention_days < 1:
