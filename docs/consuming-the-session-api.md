@@ -252,6 +252,12 @@ missing, `500` on transcode failure, `502` on a whisper error.
 
 The master byte for byte, with its content type and a `take-<date>_<time>-<preset>.<ext>` file name in `Content-Disposition`; the type is read from the bytes. `?format=wav` returns 16-bit PCM WAV at the master's rate and channel count (a WAV master comes as it is). `?preset=cleanup` (high-pass, gentle compression, limiter) or `?preset=podcast` (the same plus two-pass loudness to -16 LUFS) returns a processed 16-bit WAV at the master's rate and channels, named `…-<preset>.wav`, with the chain in the `X-Export-Chain` header; the master is not changed, and a take too short or quiet to set its loudness answers `500`. On a two-track take `?track=2` picks the second device; converted copies are padded so the tracks start together and `X-Track-Alignment` says how, or that a start was never recorded. Errors: `404` unknown session or no audio left, `503` WAV asked for without ffmpeg.
 
+A converted copy (`format=wav` or a preset) can also be edited: `start` and `end` (seconds) trim it, and `cut_silence=true` shortens every pause longer than `silence_min` seconds (0.2 to 10, default 1) below `silence_db` (-80 to -10, default -40) to that length. `X-Export-Chain` names the edit and the file name gains `-trim` / `-nosilence`. `400` for an edit of the recording as recorded or `end` not after `start`, `422` when nothing is left.
+
+### `GET /api/sessions/{id}/waveform` — length and peaks
+
+`{"duration_seconds": 11.0, "peaks": [0.0, 0.27, …]}`: up to 400 peaks (0 to 1) of the channels mixed down, on the same timeline `start` and `end` cut. `?track=2` picks the second device. Errors: `404` as above, `503` without ffmpeg.
+
 ### `POST /api/sessions/{id}/upload` — single-shot
 
 For when you already have a complete audio blob (no streaming).

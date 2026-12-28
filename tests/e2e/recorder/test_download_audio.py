@@ -79,6 +79,38 @@ def test_download_from_the_take_and_from_history(authed_page: Page, base_url: st
     page.click("#takeSheetDownload")
     assert _download(page, "podcast", "preset") == "take-e2e-podcast.wav"
     expect(page.get_by_text("Applied: high-pass, loudness -16 LUFS")).to_be_visible()
+    page.route(
+        "**/api/sessions/*/waveform**",
+        lambda route: route.fulfill(json={"duration_seconds": 10.0, "peaks": [0.1, 0.8, 0.0, 0.4]}),
+    )
+    asked: list[str] = []
+    page.on("request", lambda r: asked.append(r.url) if "/audio?" in r.url else None)
+    page.click("#takeSheetDownload")
+    page.click("#openTrim")
+    page.fill("#trimStartBox", "2.5")
+    page.press("#trimStartBox", "Tab")
+    page.fill("#trimEndBox", "8")
+    page.press("#trimEndBox", "Tab")
+    page.click("#cutSilence")
+    expect(page.locator("#trimSummary")).to_have_text("Keeping 5.5 s of 10.0 s")
+    page.click("#trimSheet [data-sheet-done]")
+    expect(page.locator("#trimApplied")).to_have_text(
+        "WAV and processed copies: keep 2.5 to 8.0 s, cut silence.")
+    assert _download(page, "wav") == "take-e2e.wav"
+    assert asked[-1].endswith("format=wav&start=2.5&end=8.0&cut_silence=true&silence_db=-40&silence_min=1")
+    # A reopened sheet starts uncut, and As recorded never carries an edit.
+    page.click("#takeSheetDownload")
+    expect(page.locator("#trimApplied")).to_be_hidden()
+    page.click("#openTrim")
+    expect(page.locator("#trimSummary")).to_have_text("Keeping 10.0 s of 10.0 s")
+    page.fill("#trimStartBox", "3")
+    page.press("#trimStartBox", "Tab")
+    page.click("#trimSheet [data-sheet-done]")
+    assert _download(page, "original") == "take-e2e.webm"
+    assert asked[-1].endswith("/audio?format=original")
     page.click("#takeSheetDownload")
     expect(page.locator("#downloadSheet")).to_be_visible()
     surface(page, "history.download-sheet")
+    page.click("#openTrim")
+    expect(page.locator("#trimPoints")).to_be_visible()
+    surface(page, "history.trim")

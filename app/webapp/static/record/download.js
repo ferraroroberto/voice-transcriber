@@ -10,6 +10,7 @@
 import { els, state } from '../state.js';
 import { authFetch, readErrorMessage } from '../api.js';
 import { showToastFor } from '../ui.js';
+import { initTrim, resetTrim, setTrimTrack, trimParams } from './trim.js';
 
 // The browser reads the blob after the click returns, so the URL outlives it.
 const REVOKE_AFTER_MS = 60000;
@@ -24,6 +25,7 @@ export function openDownloadSheet(id, origin = null, tracks = 1) {
   sheetOrigin = origin;
   els.downloadTracks.hidden = !(tracks > 1);
   pickTrack('1');
+  resetTrim(id);
   els.downloadSheet.showModal();
 }
 
@@ -47,7 +49,9 @@ async function download({ format, preset }) {
   if (!id) return;
   showToastFor(origin, 'Preparing download…');
   try {
-    const query = new URLSearchParams(preset ? { preset } : { format });
+    // As recorded is the master itself, so trim and silence cutting skip it.
+    const edit = format === 'original' ? {} : trimParams();
+    const query = new URLSearchParams({ ...(preset ? { preset } : { format }), ...edit });
     if (!els.downloadTracks.hidden) {
       query.set('track', els.downloadTrack.querySelector('[aria-pressed="true"]').dataset.mic);
     }
@@ -73,6 +77,7 @@ async function download({ format, preset }) {
 
 export function initDownloadSheet() {
   const dlg = els.downloadSheet;
+  initTrim();
   dlg.querySelector('.detail-close').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   for (const btn of dlg.querySelectorAll('[data-format], [data-preset]')) {
@@ -83,7 +88,9 @@ export function initDownloadSheet() {
   }
   els.downloadTrack.addEventListener('click', (e) => {
     const seg = e.target.closest('.segmented-item');
-    if (seg) pickTrack(seg.dataset.mic);
+    if (!seg) return;
+    pickTrack(seg.dataset.mic);
+    setTrimTrack(seg.dataset.mic);
   });
   els.takeDownload.addEventListener('click', () => {
     openDownloadSheet(state.downloadId, els.takeDownload, state.downloadTracks);

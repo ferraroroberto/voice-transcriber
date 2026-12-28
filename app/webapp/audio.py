@@ -29,6 +29,12 @@ from src.audio.export_chain import (
     loudness_filter,
     measure_filter,
 )
+from src.audio.export_edit import (
+    WAVEFORM_RATE,
+    ExportEdit,
+    edit_filters,
+    waveform_peaks,
+)
 from src.audio.ffmpeg_tool import FFMPEG_INSTALL_COMMAND, find_ffmpeg
 from src.audio.master_format import probe_master_format
 from src.no_window import NO_WINDOW
@@ -168,24 +174,27 @@ def _lead_filter(lead_ms: int) -> list[str]:
     return [f"adelay={lead_ms}:all=1"] if lead_ms > 0 else []
 
 
-def export_wav(src: Path, dst: Path, lead_ms: int = 0) -> Path:
+def export_wav(src: Path, dst: Path, lead_ms: int = 0, edit: ExportEdit = ExportEdit()) -> Path:
     """Decode ``src`` to 16-bit PCM WAV at ``dst``, keeping its rate and channels."""
-    lead = _lead_filter(lead_ms)
+    filters = [*_lead_filter(lead_ms), *edit_filters(edit)]
+    chain = ["-af", ",".join(filters)] if filters else []
     # ``-rf64 auto`` keeps a take past 4 GiB readable.
-    _run_ffmpeg(
-        src, dst, ["-vn", *(["-af", *lead] if lead else []), "-c:a", "pcm_s16le", "-rf64", "auto"],
-    )
+    _run_ffmpeg(src, dst, ["-vn", *chain, "-c:a", "pcm_s16le", "-rf64", "auto"])
     return dst
 
 
-def export_processed_wav(src: Path, dst: Path, preset: str, lead_ms: int = 0) -> Path:
+def export_processed_wav(
+    src: Path, dst: Path, preset: str, lead_ms: int = 0, edit: ExportEdit = ExportEdit(),
+) -> Path:
     """Write ``src`` through an export preset to a 16-bit PCM WAV at ``dst``.
 
-    The master's rate and channels are kept; ``src`` is only read.
+    The master's rate and channels are kept; ``src`` is only read. ``edit`` runs
+    before the preset, on the take with its lead silence in place.
     """
+    before = [*_lead_filter(lead_ms), *edit_filters(edit)]
     wav_args = ["-c:a", "pcm_s16le", "-rf64", "auto"]
     if not EXPORT_PRESETS[preset].two_pass_loudness:
-        chain = ",".join([cleanup_filter(), *_lead_filter(lead_ms)])
+        chain = ",".join([*before, cleanup_filter()])
         _run_ffmpeg(src, dst, ["-vn", "-af", chain, *wav_args])
         return dst
 
@@ -193,15 +202,29 @@ def export_processed_wav(src: Path, dst: Path, preset: str, lead_ms: int = 0) ->
     if not rate:
         raise AudioTranscodeError("could not read the take's sample rate")
     # loudnorm prints its measurement at info level; the null muxer writes nothing.
-    log = _run_ffmpeg(
-        src, "-", ["-vn", "-af", measure_filter(), "-f", "null"], log_level="info",
-    )
+    measured = ",".join([*before, measure_filter()])
+    log = _run_ffmpeg(src, "-", ["-vn", "-af", measured, "-f", "null"], log_level="info")
     second = loudness_filter(log, int(rate))
     if second is None:
         raise AudioTranscodeError("this take is too short or too quiet to set its loudness")
-    chain = ",".join([second, *_lead_filter(lead_ms)])
+    chain = ",".join([*before, second])
     _run_ffmpeg(src, dst, ["-vn", "-af", chain, *wav_args])
     return dst
+
+
+def take_waveform(src: Path, folder: Path, buckets: int, lead_ms: int = 0) -> tuple[float, list[float]]:
+    """``(seconds, peaks)`` of ``src`` as a converted copy would play it.
+
+    ``folder`` takes the throwaway mono PCM the peaks are read from.
+    """
+    pcm = folder / "waveform.pcm"
+    lead = _lead_filter(lead_ms)
+    _run_ffmpeg(
+        src, pcm,
+        ["-vn", *(["-af", *lead] if lead else []), "-ac", "1", "-ar", str(WAVEFORM_RATE),
+         "-c:a", "pcm_s16le", "-f", "s16le"],
+    )
+    return waveform_peaks(pcm, buckets)
 
 
 def _run_ffmpeg(

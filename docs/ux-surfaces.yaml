@@ -618,6 +618,7 @@ surfaces:
       - "Download audio on the recorder card, in the take menu or on the take sheet"
     holds:
       - "a close button, what the choices are and what each export preset applies"
+      - "Trim and cut silence, with what it will cut once something is chosen"
       - "As recorded, As WAV, Voice clean-up and Podcast"
       - "for a two-mic take, a Mic 1 / Mic 2 switch and that WAV and processed copies are padded to start together while As recorded is not"
     does:
@@ -627,6 +628,28 @@ surfaces:
       - "any choice closes the sheet; a toast says it is preparing, or why it failed"
       - "on a two-mic take a toast then says how the track was aligned, or that it could not be"
     why: one sheet holds the format and preset choice, so each place that offers a download needs one button.
+    links:
+      - to: history.trim
+        via: Trim and cut silence
+  - id: history.trim
+    area: history
+    title: Trim and cut silence
+    root: data-surface
+    walk:
+      state: has-takes
+      from: history.download-sheet
+      trigger: '[data-track="download.trim"]'
+    reach:
+      - "Trim and cut silence in the download sheet; it starts uncut each time the download sheet opens"
+    holds:
+      - "a waveform with the kept part highlighted, and an In and an Out point as a slider and a number of seconds"
+      - "a Cut silence switch; on, a silence level and the shortest pause to shorten"
+      - "a note that As recorded stays whole, and Done"
+    does:
+      - "opening it reads the waveform from the PC and says so, or why it could not"
+      - "WAV, Voice clean-up and Podcast then download only the kept part, with long pauses shortened when the switch is on; the master is not changed"
+      - "Done, the close button, Escape and the backdrop all keep the choice; the download sheet says what will be cut"
+    why: its fields make it an editor with one primary, which the download sheet's four choices cannot be.
   - id: history.take-detail
     area: history
     title: Take detail pane

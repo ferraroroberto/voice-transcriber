@@ -604,6 +604,8 @@
         </div>
         <p class="sheet-note">As recorded is the untouched original. WAV opens in any audio editor and is much larger.</p>
         <p class="sheet-note">Clean-up is a processed WAV: high-pass, gentle compression and a limiter. Podcast adds loudness at -16 LUFS. The original stays as it is.</p>
+        <button type="button" id="openTrim" class="button-surface download-trim" aria-haspopup="dialog" data-track="download.trim"><svg class="icon" aria-hidden="true"><use href="#i-audio-lines" /></svg> Trim and cut silence</button>
+        <p id="trimApplied" class="sheet-note" role="status" hidden></p>
       </div>
       <div class="detail-actions">
         <button type="button" class="button-primary detail-save-btn" data-format="original" data-track="download.original">As recorded</button>
@@ -611,6 +613,49 @@
         <button type="button" class="button-tint detail-save-btn" data-preset="cleanup" data-track="download.cleanup">Voice clean-up</button>
         <button type="button" class="button-tint detail-save-btn" data-preset="podcast" data-track="download.podcast">Podcast</button>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Trim and silence cutting for a download, stacked over the download sheet. -->
+  <dialog id="trimSheet" class="detail-dialog settings-sheet" data-surface="history.trim" aria-labelledby="trimSheetTitle" data-track-view="trim">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="trimSheetTitle" tabindex="-1" autofocus>Trim and cut silence</h2>
+        <button type="button" class="icon-button detail-close" aria-label="Close" data-track="trim.close"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
+      </div>
+      <div class="settings-sheet-body">
+        <p id="trimSummary" class="sheet-note" role="status"></p>
+        <div id="trimPoints" hidden>
+          <canvas id="trimWave" class="trim-wave" role="img" aria-label="Waveform of the take, with the kept part highlighted"></canvas>
+          <div class="trim-point">
+            <label for="trimStartBox">In</label>
+            <input type="range" id="trimStart" class="trim-range" min="0" step="0.1" aria-label="In point" data-track="trim.trim-in">
+            <input type="number" id="trimStartBox" class="trim-box" min="0" step="0.1" inputmode="decimal" data-track="trim.trim-in-seconds">
+          </div>
+          <div class="trim-point">
+            <label for="trimEndBox">Out</label>
+            <input type="range" id="trimEnd" class="trim-range" min="0" step="0.1" aria-label="Out point" data-track="trim.trim-out">
+            <input type="number" id="trimEndBox" class="trim-box" min="0" step="0.1" inputmode="decimal" data-track="trim.trim-out-seconds">
+          </div>
+        </div>
+        <div class="trim-switch"><span>Cut silence</span><button id="cutSilence" type="button" class="toggle" role="switch" aria-checked="false" aria-label="Cut silence" data-track="trim.cut-silence"><span class="knob"></span><span class="toggle-label">OFF</span></button></div>
+        <div id="silenceOptions" hidden>
+          <p class="sheet-note">Quieter than this counts as silence</p>
+          <div class="segmented" id="silenceLevel" role="group" aria-label="Silence level">
+            <button type="button" class="segmented-item" aria-pressed="false" data-value="-50" data-track="trim.silence-50">-50 dB</button>
+            <button type="button" class="segmented-item" aria-pressed="true" data-value="-40" data-track="trim.silence-40">-40 dB</button>
+            <button type="button" class="segmented-item" aria-pressed="false" data-value="-30" data-track="trim.silence-30">-30 dB</button>
+          </div>
+          <p class="sheet-note">Shorten pauses longer than</p>
+          <div class="segmented" id="silenceMin" role="group" aria-label="Shortest pause to shorten">
+            <button type="button" class="segmented-item" aria-pressed="false" data-value="0.5" data-track="trim.pause-half">0.5 s</button>
+            <button type="button" class="segmented-item" aria-pressed="true" data-value="1" data-track="trim.pause-1">1 s</button>
+            <button type="button" class="segmented-item" aria-pressed="false" data-value="2" data-track="trim.pause-2">2 s</button>
+          </div>
+        </div>
+        <p class="sheet-note">These change WAV, Voice clean-up and Podcast. As recorded stays whole.</p>
+      </div>
+      <div class="detail-actions"><button type="button" class="button-primary detail-save-btn" data-sheet-done data-track="trim.done">Done</button></div>
     </div>
   </dialog>
 
