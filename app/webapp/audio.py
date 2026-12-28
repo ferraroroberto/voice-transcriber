@@ -163,21 +163,30 @@ def channel_to_wav(src: Path, dst: Path, channel: int, sample_rate: int = DEFAUL
     return dst
 
 
-def export_wav(src: Path, dst: Path) -> Path:
+def _lead_filter(lead_ms: int) -> list[str]:
+    """Filters that put ``lead_ms`` of silence before the audio, if any."""
+    return [f"adelay={lead_ms}:all=1"] if lead_ms > 0 else []
+
+
+def export_wav(src: Path, dst: Path, lead_ms: int = 0) -> Path:
     """Decode ``src`` to 16-bit PCM WAV at ``dst``, keeping its rate and channels."""
+    lead = _lead_filter(lead_ms)
     # ``-rf64 auto`` keeps a take past 4 GiB readable.
-    _run_ffmpeg(src, dst, ["-vn", "-c:a", "pcm_s16le", "-rf64", "auto"])
+    _run_ffmpeg(
+        src, dst, ["-vn", *(["-af", *lead] if lead else []), "-c:a", "pcm_s16le", "-rf64", "auto"],
+    )
     return dst
 
 
-def export_processed_wav(src: Path, dst: Path, preset: str) -> Path:
+def export_processed_wav(src: Path, dst: Path, preset: str, lead_ms: int = 0) -> Path:
     """Write ``src`` through an export preset to a 16-bit PCM WAV at ``dst``.
 
     The master's rate and channels are kept; ``src`` is only read.
     """
     wav_args = ["-c:a", "pcm_s16le", "-rf64", "auto"]
     if not EXPORT_PRESETS[preset].two_pass_loudness:
-        _run_ffmpeg(src, dst, ["-vn", "-af", cleanup_filter(), *wav_args])
+        chain = ",".join([cleanup_filter(), *_lead_filter(lead_ms)])
+        _run_ffmpeg(src, dst, ["-vn", "-af", chain, *wav_args])
         return dst
 
     rate = (probe_master_format(src) or {}).get("sample_rate")
@@ -190,7 +199,8 @@ def export_processed_wav(src: Path, dst: Path, preset: str) -> Path:
     second = loudness_filter(log, int(rate))
     if second is None:
         raise AudioTranscodeError("this take is too short or too quiet to set its loudness")
-    _run_ffmpeg(src, dst, ["-vn", "-af", second, *wav_args])
+    chain = ",".join([second, *_lead_filter(lead_ms)])
+    _run_ffmpeg(src, dst, ["-vn", "-af", chain, *wav_args])
     return dst
 
 

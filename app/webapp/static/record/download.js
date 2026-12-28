@@ -19,17 +19,26 @@ const REVOKE_AFTER_MS = 60000;
 let sheetId = null;
 let sheetOrigin = null;
 
-export function openDownloadSheet(id, origin = null) {
+export function openDownloadSheet(id, origin = null, tracks = 1) {
   sheetId = id;
   sheetOrigin = origin;
+  els.downloadTracks.hidden = !(tracks > 1);
+  pickTrack('1');
   els.downloadSheet.showModal();
 }
 
 // The recorder card's button: shown once a take's audio is on the PC, whatever
 // its transcription does; null hides it.
-export function setTakeDownload(id) {
+export function setTakeDownload(id, tracks = 1) {
   state.downloadId = id;
+  state.downloadTracks = tracks;
   els.takeDownload.hidden = !id;
+}
+
+function pickTrack(track) {
+  for (const seg of els.downloadTrack.querySelectorAll('.segmented-item')) {
+    seg.setAttribute('aria-pressed', String(seg.dataset.mic === track));
+  }
 }
 
 async function download({ format, preset }) {
@@ -38,7 +47,11 @@ async function download({ format, preset }) {
   if (!id) return;
   showToastFor(origin, 'Preparing download…');
   try {
-    const r = await authFetch(`/api/sessions/${id}/audio?${new URLSearchParams(preset ? { preset } : { format })}`);
+    const query = new URLSearchParams(preset ? { preset } : { format });
+    if (!els.downloadTracks.hidden) {
+      query.set('track', els.downloadTrack.querySelector('[aria-pressed="true"]').dataset.mic);
+    }
+    const r = await authFetch(`/api/sessions/${id}/audio?${query}`);
     if (!r.ok) throw new Error(await readErrorMessage(r));
     const named = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '');
     const url = URL.createObjectURL(await r.blob());
@@ -50,7 +63,8 @@ async function download({ format, preset }) {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS);
     const chain = r.headers.get('x-export-chain');
-    if (chain) showToastFor(origin, `Applied: ${chain}`);
+    const said = [chain && `Applied: ${chain}`, r.headers.get('x-track-alignment')].filter(Boolean);
+    if (said.length) showToastFor(origin, said.join('. '));
   } catch (err) {
     console.warn('download failed:', err);
     showToastFor(origin, 'Download failed: ' + (err.message || err), 'error');
@@ -67,7 +81,11 @@ export function initDownloadSheet() {
       download(btn.dataset);
     });
   }
+  els.downloadTrack.addEventListener('click', (e) => {
+    const seg = e.target.closest('.segmented-item');
+    if (seg) pickTrack(seg.dataset.mic);
+  });
   els.takeDownload.addEventListener('click', () => {
-    openDownloadSheet(state.downloadId, els.takeDownload);
+    openDownloadSheet(state.downloadId, els.takeDownload, state.downloadTracks);
   });
 }

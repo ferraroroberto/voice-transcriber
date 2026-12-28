@@ -82,7 +82,7 @@ voice-transcriber/
 │       ├── audio.py               # ffmpeg webm->wav transcode (PCM WAV copied as-is); locating it is src/audio/ffmpeg_tool.py
 │       ├── partial_worker.py      # rolling ~2s partial transcription
 │       ├── event_loop.py          # selector event-loop shim (Windows :8443 wedge fix)
-│       ├── routers/               # sessions · session_history · auth · config · misc · activity · analytics · data_structure
+│       ├── routers/               # sessions · by_source · session_history · auth · config · misc · activity · analytics · data_structure
 │       │   └── _helpers.py        # shared router helpers
 │       └── static/
 │           ├── index.html         # tabbed SPA (Record · History; Settings opens from the header gear), big-button mobile-first
@@ -100,6 +100,7 @@ voice-transcriber/
 │           │   ├── quality.js         # recording quality presets: mic constraints, bitrate, what the browser did
 │           │   ├── pcm-capture.js     # Studio's lossless capture: AudioWorklet PCM as a 24-bit WAV, in the recorder core's MediaRecorder seam
 │           │   ├── sources.js         # computer audio, alone or beside the mic: one channel each, and its on-screen indicator
+│           │   ├── second-mic.js      # two mics on two devices: opens the pair, records the second as its own track, stamps each start
 │           │   ├── level.js           # VAD auto-stop
 │           │   ├── peak-meter.js      # High/Studio level meter and level check
 │           │   ├── download.js        # the download sheet: a take's audio as recorded, as WAV or through an export preset

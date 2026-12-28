@@ -55,6 +55,7 @@ import {
 } from './history/history.js';
 import { onPolish, onReset, onSaveTranscript } from './record/polish.js';
 import { initDownloadSheet } from './record/download.js';
+import { refreshSecondMics, syncSecondMic } from './record/second-mic.js';
 import { initBuildWatch } from './_vendored/shell/build-watch/build-watch.js';
 
 captureTokenFromURL();
@@ -274,7 +275,11 @@ function bindSwitches() {
   els.recordSources.addEventListener('click', (e) => {
     const seg = e.target.closest('.segmented-item');
     if (seg) showSources(seg.dataset.sources);
+    syncSecondMic();
   });
+  // The second mic is never the first one, and a plugged or pulled device changes the list.
+  els.micSelect.addEventListener('change', refreshSecondMics);
+  navigator.mediaDevices?.addEventListener?.('devicechange', refreshSecondMics);
 
   // The recorder's mode switches (append / incognito) are the same vendored
   // switch; a flip refreshes the record header line.

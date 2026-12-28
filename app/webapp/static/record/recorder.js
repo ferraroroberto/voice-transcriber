@@ -36,6 +36,9 @@ import {
 } from './peak-meter.js';
 import { setTakeDownload } from './download.js';
 import { channelsOf, markRecording, openSources, selectedSources } from './sources.js';
+import {
+  createSecondTrack, listSecondMics, openMicPair, releaseStreams, stampStart,
+} from './second-mic.js';
 
 // The take's mic notice (input name, level strip, silent-mic warning) is the
 // vendored mic-notice; this module only owns when it starts and ends.
@@ -111,6 +114,7 @@ export async function populateMics() {
       }
       els.micSelect.appendChild(opt);
     }
+    listSecondMics(inputs);
   } catch (err) { /* iOS sometimes refuses pre-grant — fine */ }
 }
 
@@ -146,13 +150,14 @@ async function startRecording({ forceAppend = false } = {}) {
   const take = {
     rec: null, session: null, incognito: isOn(els.incognitoToggle), lostReason: '',
     quality: pressedQuality(els.recordQuality), voiceProcessing: 'unknown', pcm: null,
-    sources: selectedSources(), channels: null,
+    sources: selectedSources(), channels: null, second: null, startedMs: null,
   };
   activeTake = take;
   lockQuality(true);
   showCapture('');
   // Built inside the tap for the same iOS reason as the level source.
-  if (take.quality === 'studio') take.pcm = openPcmCapture();
+  if (take.quality === 'studio') take.pcm = openPcmCapture(take);
+  if (take.sources === 'mics') take.second = openSecondTrack(take);
   take.rec = createRecorder({
     constraints: micConstraints(take.quality),
     env: takeEnv(take, handOver()),
@@ -172,9 +177,49 @@ function micConstraints(quality) {
 // inputs, so its stream is the take's: no second request.
 function takeEnv(take, checked) {
   const env = take.pcm ? take.pcm.env : recorderEnvFor(take.quality);
+  if (take.second) return pairEnv(take, env, checked);
   if (checked) return { ...env, mediaDevices: { getUserMedia: () => checked } };
   if (take.sources === 'mic') return env;
   return { ...env, mediaDevices: { getUserMedia: c => openSources(take.sources, c) } };
+}
+
+// Two mics: the first is the take's own stream, its partner the second track's.
+function pairEnv(take, env, checked) {
+  const getUserMedia = async (constraints) => {
+    const stream = await (checked || openMicPair(constraints, take.quality));
+    take.second.stream = stream.partner;
+    return stream;
+  };
+  return { ...stampStart(env, (ms) => { take.startedMs = ms; }), mediaDevices: { getUserMedia } };
+}
+
+function openSecondTrack(take) {
+  return createSecondTrack({
+    quality: take.quality,
+    pcm: take.quality === 'studio' && canCapturePcm()
+      ? createPcmCapture({ onError: () => failSecond(take) }) : null,
+    openSession: async () => {
+      await take.session;
+      return (chunk) => enqueueChunkUpload(chunk, trackQuery(take, 2));
+    },
+    onLost: () => {
+      take.lostReason = 'second-mic-lost';
+      stopRecording('second-mic-lost');
+    },
+    onFail: () => failSecond(take),
+  });
+}
+
+function failSecond(take) {
+  take.lostReason = 'second-mic-failed';
+  stopRecording('second-mic-failed');
+}
+
+// What a two-mic take's chunk says about itself; null for a single track.
+function trackQuery(take, track) {
+  if (!take.second) return null;
+  const started = track === 1 ? take.startedMs : take.second.startedMs;
+  return { track, ...(started && { started_ms: Math.round(started) }) };
 }
 
 // The meter's level check, on the inputs a take would ask for now.
@@ -182,6 +227,7 @@ export function onLevelCheck() {
   return toggleLevelCheck(() => {
     const sources = selectedSources();
     const constraints = micConstraints(pressedQuality(els.recordQuality));
+    if (sources === 'mics') return openMicPair(constraints, pressedQuality(els.recordQuality));
     return sources === 'mic'
       ? navigator.mediaDevices.getUserMedia(constraints)
       : openSources(sources, constraints);
@@ -190,14 +236,16 @@ export function onLevelCheck() {
 
 // Studio's lossless capture, or null when this browser cannot do it: the take is
 // then compressed, and says so.
-function openPcmCapture() {
+function openPcmCapture(take) {
   if (!canCapturePcm()) {
     showToast('This browser cannot record lossless: Studio is compressed', 'error');
     return null;
   }
   return createPcmCapture({
     onFormat: ({ sampleRate, channels }) => showCapture(
-      `Lossless · ${sampleRate / 1000} kHz · ${channels} channel${channels === 1 ? '' : 's'}`),
+      // On a two-mic take this is one track's format, not the two mics side by side.
+      `${take.second ? 'Mic 1 track: ' : ''}Lossless · ${sampleRate / 1000} kHz · `
+      + `${channels} channel${channels === 1 ? '' : 's'}`),
     onError: () => {
       showToast('Lossless capture failed — nothing is being recorded', 'error');
       stopRecording('capture failed');
@@ -216,6 +264,7 @@ export function showCapture(text) {
 function failStart(err, stage) {
   console.error(`[recorder] starting the take failed (${stage}):`, err);
   activeTake?.pcm?.close();
+  activeTake?.second?.discard();
   activeTake = null;
   lockQuality(false);
   releaseMeter();
@@ -252,8 +301,9 @@ function onTakeRecording(take, { stream, mime }) {
     watchMicEnd(take, stream);
     markRecording(stream);
     // A pause in a call is no reason to end its recording.
-    const hasComputer = take.channels?.includes('computer');
-    if (!hasComputer) setupLevelMeter(stream, () => stopRecording('silence'));
+    take.second?.start();
+    // A quiet first mic says nothing about the other speaker either.
+    if (!runsUnattended(take)) setupLevelMeter(stream, () => stopRecording('silence'));
     watchTakeLevel(stream);
     meterTake(stream);
     acquireWakeLock();
@@ -267,7 +317,13 @@ function onTakeRecording(take, { stream, mime }) {
   }
 }
 
+// A call or a two-person recording: a pause or a hidden page does not end it.
+function runsUnattended(take) {
+  return Boolean(take.second || take.channels?.includes('computer'));
+}
+
 function lockQuality(locked) {
+  els.secondMic.disabled = locked;
   for (const control of [els.recordQuality, els.recordSources]) {
     for (const seg of control.querySelectorAll('.segmented-item')) seg.disabled = locked;
   }
@@ -295,7 +351,7 @@ function openTakeSession(take, signal) {
     if (signal.aborted) return null;
     state.sessionId = id;
     openPartialStream(id);
-    return enqueueChunkUpload;
+    return (chunk) => enqueueChunkUpload(chunk, trackQuery(take, 1));
   });
 }
 
@@ -315,6 +371,7 @@ async function openServerSession(take) {
         quality: take.quality,
         voice_processing: take.voiceProcessing,
         ...(take.channels && { channels: take.channels }),
+        ...(take.second && { tracks: 2 }),
       }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -337,7 +394,20 @@ async function sendAsOneUpload(take, blob) {
   if (!id) id = await openServerSession(take);
   state.sessionId = id;
   // A lossless take is too large for one request through the tunnel.
-  for (const piece of take.pcm ? take.pcm.pieces(blob) : [blob]) enqueueChunkUpload(piece);
+  for (const piece of take.pcm ? take.pcm.pieces(blob) : [blob]) {
+    enqueueChunkUpload(piece, trackQuery(take, 1));
+  }
+}
+
+// The second recorder's last chunks must be queued before the take is finished.
+async function settleSecondTrack(take) {
+  const { second } = take;
+  second.stop();
+  const result = await second.done;
+  if (result.streamed || !result.blob) return;
+  for (const piece of second.pcm ? second.pcm.pieces(result.blob) : [result.blob]) {
+    enqueueChunkUpload(piece, trackQuery(take, 2));
+  }
 }
 
 // The mic ending (unplugged, permission revoked) ends the recorder on its own;
@@ -376,6 +446,8 @@ const SELF_STOP_NOTES = {
   'recorder-stopped': 'The recorder stopped',
   'mic-lost': 'The mic was disconnected',
   'computer-lost': 'Computer audio sharing stopped',
+  'second-mic-lost': 'The second mic was disconnected',
+  'second-mic-failed': 'The second mic stopped recording',
 };
 
 // The reason the current take finished, when it was not a normal stop.
@@ -401,6 +473,7 @@ function beginFinish(reason) {
 function stopRecording(reason = 'stop') {
   const take = activeTake;
   if (!take || !beginFinish(reason)) return;
+  take.second?.stop();
   try {
     take.rec.stop();
   } catch (err) {
@@ -418,11 +491,11 @@ function stopRecording(reason = 'stop') {
 // now — the audio streamed so far is transcribed and saved instead of
 // silently lost. With Append on, the next take continues the same
 // transcript when the user returns.
-// A take of the computer's audio is the exception: it is desktop only, where the
-// page keeps recording behind the call it is recording.
+// A take of the computer's audio or of two mics is the exception: it is desktop
+// only, where the page keeps recording behind whatever is in front.
 export function finalizeForBackground({ leaving = false } = {}) {
   if (!isTake('recording')) return;
-  if (!leaving && activeTake?.channels?.includes('computer')) return;
+  if (!leaving && activeTake && runsUnattended(activeTake)) return;
   state.backgroundFinalized = true;
   stopRecording('background');
 }
@@ -451,8 +524,9 @@ export function hideResumeButton() {
 // in-place preserves upload order since chunks are chained.
 const CHUNK_RETRY_DELAYS_MS = [300, 800, 1500];
 
-async function uploadChunkOnce(chunk) {
-  const r = await authFetch(`/api/sessions/${state.sessionId}/chunk`, {
+async function uploadChunkOnce(chunk, query) {
+  const suffix = query ? `?${new URLSearchParams(query)}` : '';
+  const r = await authFetch(`/api/sessions/${state.sessionId}/chunk${suffix}`, {
     method: 'POST',
     headers: { 'Content-Type': chunk.type || state.mimeType || 'audio/webm' },
     body: chunk,
@@ -462,14 +536,15 @@ async function uploadChunkOnce(chunk) {
   }
 }
 
-function enqueueChunkUpload(chunk) {
+// Both tracks share one chain, so the server never takes two chunks of a take at once.
+function enqueueChunkUpload(chunk, query = null) {
   state.pendingUploads += 1;
   state.uploadChain = state.uploadChain.then(async () => {
     try {
       let lastErr = null;
       for (let attempt = 0; attempt <= CHUNK_RETRY_DELAYS_MS.length; attempt += 1) {
         try {
-          await uploadChunkOnce(chunk);
+          await uploadChunkOnce(chunk, query);
           state.bytesSent += chunk.size;
           lastErr = null;
           break;
@@ -513,6 +588,14 @@ async function flushUploads() {
   }
 }
 
+// The status line of a take that transcribed.
+function doneStatus(take, serverMs, speed) {
+  if (state.backgroundFinalized) return 'Saved while you were away — Continue adds to the same text';
+  return withNote(take.second
+    ? 'Done. The text is Mic 1 only; History can transcribe each track'
+    : `Done in ${(serverMs / 1000).toFixed(1)} s · ${speed}× realtime — tap Copy or Polish`);
+}
+
 // The recorder core's end of this take (the mic is already released); runs
 // once however the take ended. `result.streamed` says the session connected
 // and took the chunks as they were recorded, otherwise the whole take is
@@ -526,9 +609,10 @@ async function onTakeEnded(take, result) {
   const wasBackgrounded = state.backgroundFinalized;
   try {
     if (!result.streamed) await sendAsOneUpload(take, result.blob);
+    if (take.second) await settleSecondTrack(take);
     await flushUploads();
     // The audio is whole on the PC, so it can be downloaded before the text is.
-    setTakeDownload(state.sessionId);
+    setTakeDownload(state.sessionId, take.second ? 2 : 1);
 
     const elapsedSec = Math.max(0, (Date.now() - state.startedAt) / 1000);
     els.recordStatus.textContent =
@@ -561,9 +645,10 @@ async function onTakeEnded(take, result) {
       // Recording was below the silence threshold — whisper was skipped
       // so it can't hallucinate. Don't touch the transcript box; the
       // user may still have accumulated text from earlier takes.
-      els.recordStatus.textContent =
-        `Empty audio (${data.dbfs} dBFS) — skipped`;
-      showToast('Empty audio — nothing transcribed');
+      els.recordStatus.textContent = take.second
+        ? 'Mic 1 was silent: open the take in History to transcribe each track'
+        : `Empty audio (${data.dbfs} dBFS) — skipped`;
+      showToast(take.second ? 'Mic 1 was silent' : 'Empty audio — nothing transcribed');
       refreshHistory();
       return;
     }
@@ -582,9 +667,7 @@ async function onTakeEnded(take, result) {
     const transcriptForCopy = els.transcript.value;
     if (transcriptForCopy) await tryAutoCopy(transcriptForCopy, els.copyText);
     const speed = elapsedSec > 0 ? (elapsedSec / (serverMs / 1000)).toFixed(1) : '?';
-    els.recordStatus.textContent = state.backgroundFinalized
-      ? 'Saved while you were away — Continue adds to the same text'
-      : withNote(`Done in ${(serverMs / 1000).toFixed(1)} s · ${speed}× realtime — tap Copy or Polish`);
+    els.recordStatus.textContent = doneStatus(take, serverMs, speed);
     refreshHistory();
   } catch (err) {
     console.error(err);

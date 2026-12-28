@@ -267,6 +267,25 @@ surfaces:
       - "take: 'Recording computer audio'"
       - "hidden once the capture is released"
     why: recording other people needs their consent, so capturing them is never silent.
+  - id: record.two-mics
+    area: record
+    title: Two mics
+    root: data-surface
+    walk:
+      state: two-mics
+    reach:
+      - "Sources: 2 mics, offered for High and Studio when a second input device is listed"
+    holds:
+      - "the Second mic select, never listing the first mic"
+      - "that two devices drift apart, are for two voices and not stereo, and that each mic is its own track"
+    does:
+      - "Record opens both devices and records one track each; if the second cannot open, or is the same device, a toast says so and nothing records"
+      - "Check level shows one bar for each mic"
+      - "such a take keeps running while the page is hidden, ignores Stop after silence and ends if either mic goes"
+      - "its text is Mic 1's; History can transcribe each track"
+    states:
+      - "locked while a take runs"
+    why: two devices have separate clocks, so they are never offered as one stereo stream.
   - id: record.mic-notice
     area: record
     title: Mic notice
@@ -563,7 +582,7 @@ surfaces:
       - "the full text"
       - "Copy"
       - "Redo transcription"
-      - "Transcribe each channel, for a take with two sources"
+      - "Transcribe each channel, for a take with two sources; Transcribe each track, for a two-mic take"
       - "Download audio"
       - "Keep this take"
       - "Length, Language (a select), Source, Quality, Served by"
@@ -600,11 +619,13 @@ surfaces:
     holds:
       - "a close button, what the choices are and what each export preset applies"
       - "As recorded, As WAV, Voice clean-up and Podcast"
+      - "for a two-mic take, a Mic 1 / Mic 2 switch and that WAV and processed copies are padded to start together while As recorded is not"
     does:
       - "As recorded downloads the master byte for byte, named with the take's date and preset"
       - "As WAV downloads 16-bit PCM WAV at the master's rate and channels; a lossless Studio master is already WAV and comes unchanged"
       - "Voice clean-up and Podcast download a processed WAV named for the preset, then a toast lists the chain applied; the master is not changed"
       - "any choice closes the sheet; a toast says it is preparing, or why it failed"
+      - "on a two-mic take a toast then says how the track was aligned, or that it could not be"
     why: one sheet holds the format and preset choice, so each place that offers a download needs one button.
   - id: history.take-detail
     area: history

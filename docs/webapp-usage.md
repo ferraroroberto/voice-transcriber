@@ -127,6 +127,14 @@ While the computer's audio is captured a red bar stays over the page and the tab
 
 Drift between the two devices' clocks is left to the browser's audio graph. It has not been measured over a long take. To measure it, record **Both** for an hour with the computer playing through speakers the mic can hear, download the take and run `.venv\Scripts\python.exe scripts\tools\channel_drift.py take.wav`.
 
+### Two mics on two devices
+
+With High or Studio, in Chrome or Edge on a computer with a second input device, **Sources** also offers **2 mics**, with a **Second mic** select below it. The take holds one track per device. Two devices run on their own clocks and drift apart over time, so use them for two voices, or a main and a safety mic, never as a stereo pair. Both devices must open or nothing records. The level meter has a bar per mic, **Stop after silence** does not apply, a hidden page keeps recording, and losing either mic ends the take.
+
+The text that comes back at Stop is **Mic 1** only. **Transcribe each track** on the take sheet writes one block of text per mic. The download sheet picks **Mic 1** or **Mic 2**: **As WAV** and the processed presets add silence before the later track so both start together (a toast says how much, or that a start time was not recorded), while **As recorded** is untouched. The alignment is of the start only; drift over the take is not corrected.
+
+To measure the drift of your two devices, run `.venv\Scripts\python.exe scripts\tools\device_drift.py --list`, then the same script with the two input numbers (30 minutes; it counts frames and keeps no audio). It reads the devices' clocks directly, so a take recorded on Studio, which the browser resamples onto one audio clock, may differ.
+
 ### Downloading a take's audio
 
 **Download audio** is on the Record card once a take's audio is on the PC (before the transcript lands, and after a failed one), in a take's **⋮** menu and on its take sheet. **As recorded** is the untouched original (WebM, or MP4 from an iPhone, or lossless WAV for a Studio take), named with the take's date and preset. **As WAV** converts it with ffmpeg to 16-bit PCM at the same rate and channel count; a Studio master is already WAV and comes unchanged. **Voice clean-up** (cuts rumble below 80 Hz, compresses gently, limits peaks) and **Podcast** (the same, then two-pass loudness to -16 LUFS) give a processed WAV at the master's rate and channels, with the preset in the file name; the stored original never changes. Both need ffmpeg. The browser holds the whole file while it downloads, so a very long take needs that much memory or disk on the device. A take past the audio window has nothing to download.

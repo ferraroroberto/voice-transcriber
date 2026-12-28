@@ -349,7 +349,13 @@
                 <button type="button" class="segmented-item" aria-pressed="true" data-sources="mic" data-track="record.sources-mic">Mic</button>
                 <button type="button" class="segmented-item" aria-pressed="false" data-sources="computer" data-track="record.sources-computer">Computer</button>
                 <button type="button" class="segmented-item" aria-pressed="false" data-sources="both" data-track="record.sources-both">Both</button>
+                <button type="button" class="segmented-item" id="twoMicsSegment" aria-pressed="false" data-sources="mics" data-track="record.sources-mics" hidden>2 mics</button>
               </div>
+            </div>
+            <div class="two-mics" id="twoMics" data-surface="record.two-mics" hidden>
+              <label class="mode-item mode-quality"><svg class="icon" aria-hidden="true"><use href="#i-mic" /></svg><span>Second mic</span>
+                <select id="secondMic" class="select-native" data-track="record.second-mic"></select></label>
+              <p class="sheet-note">Two devices drift apart over time. Use them for two voices, not as stereo: each mic is its own track.</p>
             </div>
             <div class="mode-item mode-capture" id="recordCapture" hidden></div>
           </div>
@@ -566,7 +572,7 @@
       <div class="take-toast-anchor"><div id="takeToast" class="sheet-toast" data-sheet-toast hidden></div></div>
       <button id="takeCopy" type="button" class="button-surface detail-save-btn take-sheet-copy" data-track="take.copy"><svg class="icon" aria-hidden="true"><use href="#i-clipboard" /></svg> Copy</button>
       <button id="takeRedo" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.redo"><svg class="icon" aria-hidden="true"><use href="#i-rotate-cw" /></svg> Redo transcription</button>
-      <button id="takeByChannel" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.by-channel" hidden><svg class="icon" aria-hidden="true"><use href="#i-audio-lines" /></svg> Transcribe each channel</button>
+      <button id="takeByChannel" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.by-channel" hidden><svg class="icon" aria-hidden="true"><use href="#i-audio-lines" /></svg> <span class="take-by-channel-label">Transcribe each channel</span></button>
       <button id="takeSheetDownload" type="button" class="button-surface detail-save-btn take-sheet-download" data-track="take.download"><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg> Download audio</button>
       <button id="takeKeep" type="button" class="button-surface detail-save-btn take-sheet-keep" aria-pressed="false" title="Keep this take, audio included, out of the retention clean-up" data-track="take.keep"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg> <span class="take-keep-label">Keep this take</span></button>
       <div class="take-sheet-facts">
@@ -589,6 +595,13 @@
         <button type="button" class="icon-button detail-close" aria-label="Close" data-track="download.close"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
       </div>
       <div class="settings-sheet-body">
+        <div id="downloadTracks" hidden>
+          <div class="segmented" id="downloadTrack" role="group" aria-label="Track to download">
+            <button type="button" class="segmented-item" aria-pressed="true" data-mic="1" data-track="download.mic-1">Mic 1</button>
+            <button type="button" class="segmented-item" aria-pressed="false" data-mic="2" data-track="download.mic-2">Mic 2</button>
+          </div>
+          <p class="sheet-note">WAV and processed copies are padded so both tracks start together; As recorded is not. Two devices still drift apart over a long take.</p>
+        </div>
         <p class="sheet-note">As recorded is the untouched original. WAV opens in any audio editor and is much larger.</p>
         <p class="sheet-note">Clean-up is a processed WAV: high-pass, gentle compression and a limiter. Podcast adds loudness at -16 LUFS. The original stays as it is.</p>
       </div>

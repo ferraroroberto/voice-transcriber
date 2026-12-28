@@ -12,8 +12,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-import re
-import tempfile
+import math
 from pathlib import Path
 from typing import Any, AsyncIterator, Dict, Optional
 
@@ -24,6 +23,7 @@ from fastapi import (
     FastAPI,
     File,
     HTTPException,
+    Query,
     Request,
     UploadFile,
 )
@@ -33,7 +33,6 @@ from app.webapp.audio import (
     DEFAULT_SAMPLE_RATE,
     AudioToolMissing,
     AudioTranscodeError,
-    channel_to_wav,
     transcode_to_wav,
     wav_duration_seconds,
 )
@@ -41,13 +40,14 @@ from app.webapp.middleware import require_authenticated
 from app.webapp.partial_worker import PartialWorker, encode_sse
 from app.webapp.route_pools import AUDIO_FILES, SERVICE_CALLS, run_on
 from app.webapp.routers._helpers import current_webapp_config, maybe_json
+from app.webapp.routers.by_source import record_served, transcribe_by_source
 from src import TranscriptionClient, TranscriptionError, runtime_files
 from src.audio.gain import apply_gain_to_wav
 from src.audio.master_format import probe_master_format
 from src.audio.silence import is_silent_wav
 from src.audio.wav_sizes import close_wav_sizes
 from src.history import activity_log
-from src.history.archive import LOSSLESS_AUDIO_FILENAME, SessionArchive
+from src.history.archive import SessionArchive
 from src.safe_files.safe_body import limited_body, limited_upload
 from src.safe_files.safe_redact import redact
 from src.settings.app_config import resolve_iso
@@ -128,6 +128,8 @@ async def create_session(request: Request) -> Dict[str, Any]:
         quality=_one_of(body.get("quality"), RECORDING_QUALITIES),
         voice_processing=_one_of(body.get("voice_processing"), VOICE_PROCESSING_STATES),
         channels=_channel_layout(body.get("channels")),
+        # Two mics on two devices, each recorded to its own track.
+        tracks=2 if body.get("tracks") == 2 else 1,
     )
     if not incognito:
         activity_log.record_event(
@@ -182,20 +184,34 @@ async def upload_and_transcribe(
 
 
 @router.post("/api/sessions/{session_id}/chunk")
-async def append_chunk(session_id: str, request: Request) -> Dict[str, Any]:
+async def append_chunk(
+    session_id: str,
+    request: Request,
+    track: int = Query(1, ge=1, le=2),
+    started_ms: Optional[float] = None,
+) -> Dict[str, Any]:
     """Append a streamed audio chunk to the session's raw file.
 
     Body is the raw chunk bytes (no multipart wrapping — the client
     sends the binary blob directly so latency stays low and the
     server can persist it to disk before the recording even ends).
+
+    A two-mic take names the ``track`` and when its recorder started
+    (``started_ms``, epoch milliseconds).
     """
     session = request.app.state.archive.get(session_id)
     if session is None:
         raise HTTPException(status_code=404, detail=f"unknown session {session_id}")
+    if track > session.track_count:
+        raise HTTPException(status_code=400, detail="this take holds one track")
     body = await limited_body(request, MAX_AUDIO_BYTES)
     if not body:
         return {"session_id": session_id, "raw_bytes": session.meta.raw_bytes}
-    size = session.append_raw_chunk(body)
+    size = session.append_raw_chunk(body, track)
+    if started_ms is not None and math.isfinite(started_ms):
+        session.mark_track_start(track, started_ms)
+    if track > 1:
+        return {"session_id": session_id, "raw_bytes": size}
     ctype = request.headers.get("content-type")
     if ctype and not session.meta.raw_format:
         session.meta.raw_format = ctype
@@ -351,7 +367,7 @@ def _serve_covering_partial(
     _ensure_duration(session)
     # The partial passes ran on the same shared client, so its last
     # served pair is the best answer available for this take.
-    served = _record_served(session, request.app.state.transcription_client)
+    served = record_served(session, request.app.state.transcription_client)
     session.write_meta()
     activity_log.record_event(
         "transcribed", session_id=session.session_id, source=session.meta.source,
@@ -378,8 +394,8 @@ async def retranscribe(
 ) -> Dict[str, Any]:
     """Re-run whisper on an existing raw audio file (crash-recovery flow).
 
-    ``by_channel`` transcribes each channel of a multi-source take on its own,
-    one block of text per source.
+    ``by_channel`` transcribes each channel of a multi-source take, or each
+    track of a two-mic take, on its own: one block of text per source.
     """
     session = request.app.state.archive.get(session_id)
     if session is None:
@@ -389,13 +405,13 @@ async def retranscribe(
             status_code=404,
             detail="raw audio missing — nothing to re-transcribe",
         )
-    if by_channel and len(session.meta.channels or []) < 2:
+    if by_channel and len(session.meta.channels or []) < 2 and session.track_count < 2:
         raise HTTPException(status_code=400, detail="this take holds one source")
     # A take that never reached /finish still has its sizes open.
     await _close_lossless_master(session)
     async with _recording_master_format(session):
         if by_channel:
-            return await _transcribe_channels(request, session, language, translate)
+            return await transcribe_by_source(request, session, language, translate)
         return await _transcribe_session_payload(request, session, language, translate=translate)
 
 
@@ -555,10 +571,11 @@ async def get_session_text(session_id: str, request: Request) -> Dict[str, Any]:
 
 
 async def _close_lossless_master(session) -> None:
-    """Write a streamed WAV master's real sizes; only its header changes."""
-    path = session.raw_path()
-    if path.name == LOSSLESS_AUDIO_FILENAME:
-        await run_on(AUDIO_FILES, close_wav_sizes, path)
+    """Write each streamed WAV master's real sizes; only its header changes."""
+    for track in range(1, session.track_count + 1):
+        path = session.raw_path(track)
+        if path.suffix == ".wav" and path.exists():
+            await run_on(AUDIO_FILES, close_wav_sizes, path)
 
 
 @contextlib.asynccontextmanager
@@ -658,7 +675,7 @@ async def _transcribe_session_payload(
     session.write_transcript(text)
     session.meta.language = chosen_lang
     _ensure_duration(session)
-    served = _record_served(session, client)
+    served = record_served(session, client)
     session.write_meta()
     activity_log.record_event(
         "transcribed", session_id=session.session_id, source=session.meta.source,
@@ -667,65 +684,6 @@ async def _transcribe_session_payload(
         payload={"language": iso},
     )
 
-    return {
-        "session_id": session.session_id,
-        "transcript": text,
-        "language": chosen_lang,
-        **served,
-    }
-
-
-async def _transcribe_channels(
-    request: Request,
-    session,
-    language: Optional[str],
-    translate: bool,
-) -> Dict[str, Any]:
-    """One transcript with a headed block for each channel of the master.
-
-    A silent channel is named as such and never reaches whisper.
-    """
-    cfg: WebappConfig = current_webapp_config(request.app)
-    client: TranscriptionClient = request.app.state.transcription_client
-    chosen_lang = language or session.meta.language or request.app.state.app_config.language
-    iso = resolve_iso(chosen_lang)
-    blocks = []
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            for index, source in enumerate(session.meta.channels):
-                wav = Path(tmp) / f"channel{index}.wav"
-                await run_on(AUDIO_FILES, channel_to_wav, session.raw_path(), wav, index)
-                silent, _ = await run_on(
-                    AUDIO_FILES, is_silent_wav, wav, cfg.silence_dbfs_threshold,
-                )
-                text = ""
-                if not silent:
-                    if cfg.gain_boost_enabled:
-                        await run_on(AUDIO_FILES, apply_gain_to_wav, wav, cfg.gain_boost_db)
-                    text = await run_on(SERVICE_CALLS, client.transcribe_file, wav, iso, translate)
-                blocks.append(f"{source.capitalize()}:\n{(text or '').strip() or '(silent)'}")
-    except AudioToolMissing as exc:
-        raise HTTPException(status_code=503, detail=redact(exc))
-    except (AudioTranscodeError, TranscriptionError) as exc:
-        session.meta.error = str(exc)
-        session.write_meta()
-        activity_log.record_event(
-            "transcribe_failed", session_id=session.session_id, outcome="error",
-            source=session.meta.source, error=str(exc),
-        )
-        raise HTTPException(status_code=502, detail=redact(exc))
-
-    text = "\n\n".join(blocks)
-    session.write_transcript(text)
-    session.meta.language = chosen_lang
-    served = _record_served(session, client)
-    session.write_meta()
-    activity_log.record_event(
-        "transcribed", session_id=session.session_id, source=session.meta.source,
-        duration_seconds=session.meta.duration_seconds,
-        word_count=len(text.split()),
-        payload={"language": iso, "by_channel": True},
-    )
     return {
         "session_id": session.session_id,
         "transcript": text,
@@ -746,34 +704,6 @@ def _ensure_duration(session) -> None:
     derived = wav_duration_seconds(session.wav_path())
     if derived is not None:
         session.meta.duration_seconds = round(derived, 2)
-
-
-def _record_served(session, client: TranscriptionClient) -> Dict[str, str]:
-    """Stamp the client's last served backend/host onto the take's meta
-    (the caller writes it) and return the display pair for the response.
-
-    Persisted so History's take sheet can say which service served a take
-    long after the ``/finish`` response is gone. An empty pair (no call
-    recorded yet) leaves the meta at None, which the sheet shows as
-    "Not recorded".
-    """
-    model = humanize_backend_id(client.last_served_model)
-    host = humanize_backend_id(client.last_served_host)
-    session.meta.served_model = model or None
-    session.meta.served_host = host or None
-    return {"served_model": model, "served_host": host}
-
-
-def humanize_backend_id(raw: str) -> str:
-    """Turn a hub registry id (``parakeet``, ``mac-mini-m4``) into a display
-    label (``Parakeet``, ``Mac Mini M4``) for the served-model indicator.
-    Hyphens/underscores become spaces, each word is title-cased —
-    a heuristic, not a lookup against the hub's own ``display_name`` fields
-    (avoiding a second hub call just to prettify a label users only glance
-    at)."""
-    if not raw:
-        return ""
-    return " ".join(word.capitalize() for word in re.split(r"[-_]+", raw) if word)
 
 
 def _resolve_prompt(

@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from scripts.tools.channel_drift import channel_lags, drift_per_minute
+from scripts.tools.device_drift import drift_ms, rate_error
 
 _RATE = 8000
 
@@ -41,3 +42,13 @@ def test_channels_that_share_nothing_give_no_reading(tmp_path: Path) -> None:
            rng.integers(-8000, 8000, _RATE * 130))
 
     assert channel_lags(tmp_path / "take.wav")[1] == []
+
+
+def test_two_device_clocks_a_hundred_ppm_apart_drift_180_ms_in_half_an_hour() -> None:
+    fast = [(block / 100, int(block * 480 * 1.0001)) for block in range(200_000)]
+    true = [(block / 100, block * 480) for block in range(200_000)]
+
+    errors = rate_error(fast, 48000), rate_error(true, 48000)
+
+    assert abs(drift_ms(*errors) - 180) < 0.5
+    assert rate_error(true[:10], 48000) is None

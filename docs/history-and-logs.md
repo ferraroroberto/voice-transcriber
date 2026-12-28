@@ -4,10 +4,10 @@
 
 Every recording lands in `archive/YYYY/MM/DD/HH-MM-SS-<id>/` with
 `raw.webm`, transcoded `audio.wav`, `transcript.txt`, `polished.txt`,
-and `meta.json`. `raw.webm` is the master, kept as recorded (`raw.wav` for a lossless Studio take, about 1 GB per hour in stereo); `audio.wav` is the 16 kHz mono copy made for Whisper, and `meta.json` names the master's format. The directory is gitignored. When `VOICE_TRANSCRIBER_DATA_DIR` is set (the test suite, the e2e harness and the design-review synthetic instance set it to a temp folder) the archive lives at `<that dir>/archive` instead, so a disposable instance never lists the checkout's real takes. Retention has two windows,
+and `meta.json`. `raw.webm` is the master, kept as recorded (`raw.wav` for a lossless Studio take, about 1 GB per hour in stereo; a two-mic take adds `raw2.webm` or `raw2.wav`); `audio.wav` is the 16 kHz mono copy made for Whisper, and `meta.json` names the master's format. The directory is gitignored. When `VOICE_TRANSCRIBER_DATA_DIR` is set (the test suite, the e2e harness and the design-review synthetic instance set it to a temp folder) the archive lives at `<that dir>/archive` instead, so a disposable instance never lists the checkout's real takes. Retention has two windows,
 both swept on app start and set in `webapp_config.json`:
 
-- **Audio** (`raw.webm` or `raw.wav`, `audio.wav`) is deleted once a take is older
+- **Audio** (`raw.webm` or `raw.wav`, their `raw2` pair, `audio.wav`) is deleted once a take is older
   than `history_retention_days` (default 30; Settings › Keep audio for).
 - **Text** (`transcript.txt`, `polished.txt`, `meta.json`) stays until
   `transcript_retention_days` (default 365), then the whole folder is

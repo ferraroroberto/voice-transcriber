@@ -15,6 +15,7 @@ import {
 } from './peak-level.js';
 import { pressedQuality } from './quality.js';
 import { CHANNEL_NAMES, canCaptureComputer, channelsOf } from './sources.js';
+import { releaseStreams, syncSecondMic } from './second-mic.js';
 
 let tap = null;
 // The level check's mic request, from the tap until a take or a stop claims it.
@@ -64,7 +65,7 @@ function buildRow(index, count, labels) {
 // A latched channel keeps its row even when the next input has fewer channels.
 function layout(count) {
   const needed = Math.max(count, channels.map((c) => c.clipped).lastIndexOf(true) + 1);
-  const labels = channelsOf(tap?.stream);
+  const labels = tap?.stream?.partner ? ['mic1', 'mic2'] : channelsOf(tap?.stream);
   const key = String(labels);
   if (rows.length === needed && key === rowsFor) return;
   rowsFor = key;
@@ -101,6 +102,7 @@ function onPeaks(peaks) {
 
 function sync() {
   els.sourcesItem.hidden = !(canCaptureComputer() && pressedQuality(els.recordQuality) !== 'voice');
+  syncSecondMic();
   els.peakMeter.hidden = !metered();
   els.levelCheck.hidden = taking;
   els.levelCheck.setAttribute('aria-pressed', String(Boolean(check)));
@@ -122,7 +124,7 @@ export function stopLevelCheck() {
   const pending = check;
   check = null;
   closeTap();
-  pending.then((stream) => stream.getTracks().forEach((t) => t.stop()), () => {});
+  pending.then(releaseStreams, () => {});
   sync();
 }
 
@@ -187,5 +189,6 @@ export function initPeakMeter() {
   }).observe(els.recordQuality, { subtree: true, attributeFilter: ['aria-pressed'] });
   // A check holds the inputs it opened, so another choice ends it.
   els.recordSources.addEventListener('click', stopLevelCheck);
+  els.secondMic.addEventListener('change', stopLevelCheck);
   sync();
 }
