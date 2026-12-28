@@ -113,7 +113,8 @@ voice-transcriber/
 │           │   ├── partials.js        # rolling-transcription SSE stream
 │           │   └── polish.js          # polish-text UI flow
 │           ├── history/
-│           │   └── history.js         # session history display
+│           │   ├── history.js         # session history display
+│           │   └── take-audio.js      # the open take's player and Share audio
 │           └── settings/
 │               ├── config.js          # client-side config constants
 │               └── labels.js          # pure label helpers (polish-model alias → display label)

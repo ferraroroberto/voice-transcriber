@@ -8,7 +8,7 @@
 'use strict';
 
 import { els, state } from '../state.js';
-import { authFetch, readErrorMessage } from '../api.js';
+import { authFetch, attachmentName, readErrorMessage } from '../api.js';
 import { showToastFor } from '../ui.js';
 import { initTrim, resetTrim, setTrimTrack, trimParams } from './trim.js';
 
@@ -57,11 +57,10 @@ async function download({ format, preset }) {
     }
     const r = await authFetch(`/api/sessions/${id}/audio?${query}`);
     if (!r.ok) throw new Error(await readErrorMessage(r));
-    const named = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '');
     const url = URL.createObjectURL(await r.blob());
     const link = document.createElement('a');
     link.href = url;
-    link.download = named ? named[1] : 'take';
+    link.download = attachmentName(r, 'take');
     document.body.append(link);
     link.click();
     link.remove();

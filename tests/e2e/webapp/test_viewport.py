@@ -103,7 +103,10 @@ def _wide_layout(page: Page, base_url: str) -> None:
     expect(menu).to_be_visible()
     # Share only exists where the browser has a share sheet; the rest is fixed.
     texts = menu.get_by_role("menuitem").all_inner_texts()
-    assert [t for t in texts if t != "Share"] == ["Open take", "Copy as Markdown", "Download audio", "Refresh", "Delete"], texts
+    assert [t for t in texts if not t.startswith("Share")] == [
+        "Open take", "Copy", "Copy as Markdown", "Download audio", "Keep this take",
+        "Redo transcription", "Refresh", "Delete",
+    ], texts
     surface(page, "history.take-menu")
     page.keyboard.press("Escape")
     expect(menu).to_have_count(0)
@@ -128,7 +131,7 @@ def _wide_layout(page: Page, base_url: str) -> None:
         page.evaluate("t => { document.documentElement.dataset.theme = t; }", scheme)
         sheet = page.evaluate(_TAKE_SHEET_JS)
         assert sheet["copy"] == sheet["redo"], (scheme, sheet)
-        assert sheet["gaps"] == [0, 0, 0, 0], (scheme, sheet)
+        assert sheet["gaps"] == [0, 0, 0], (scheme, sheet)
     page.evaluate("() => { delete document.documentElement.dataset.theme; }")
     # The picked row's tint fills the day card's content box: as far in from
     # each border as the Latest take card's own padding, in either theme.

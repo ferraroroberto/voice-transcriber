@@ -301,6 +301,11 @@ class Session:
     def wav_path(self) -> Path:
         return self.folder / WAV_AUDIO_FILENAME
 
+    def audio_bytes(self) -> Optional[int]:
+        """Size of the recording on disk, every track; None without one."""
+        paths = [self.raw_path(t) for t in range(1, self.track_count + 1)]
+        return sum(p.stat().st_size for p in paths if p.exists()) or None
+
     def has_audio(self) -> bool:
         """False once the audio window has pruned the recording (text-only)."""
         return self.raw_path().exists()

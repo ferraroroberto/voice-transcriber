@@ -1,6 +1,6 @@
 /* History — the Latest take card, the day-grouped take list (paged),
  * Select mode for a multi-take copy, Send to task-os, the take sheet (full
- * text, Copy, Redo, facts, Delete) and Settings' delete-all action.
+ * text, player, numbers, actions, facts) and Settings' delete-all action.
  *
  * One in-memory list (state.historyTakes, newest first) is the source of
  * truth: every page load, select toggle or refresh re-renders the card and
@@ -16,9 +16,12 @@ import { createRowMenu } from '../_vendored/controls/row-menu/row-menu.js';
 import { els, state } from '../state.js';
 import { isTake } from '../record/take.js';
 import { openDownloadSheet, setTakeDownload } from '../record/download.js';
+import {
+  canShareAudio, initTakeAudio, releaseTakeAudio, shareTakeAudio, showTakeAudio,
+} from './take-audio.js';
 import { authFetch } from '../api.js';
 import {
-  capitalize, copyText, formatWhen, hideToast, renderTextCard, renderTranscript,
+  capitalize, copyText, formatBytes, formatWhen, hideToast, renderTextCard, renderTranscript,
   setHeadLine, showToast, showToastFor,
 } from '../ui.js';
 import { mergeForAppend } from '../record/recorder.js';
@@ -30,10 +33,9 @@ const HISTORY_PAGE_SIZE = 10;
 // beside the list, instead of in a modal.
 const wideLayout = window.matchMedia('(min-width: 1100px) and (pointer: fine)');
 
-// The kebab's floating menu (vendored row-menu). Open take is the take sheet
-// (the detail pane on a wide window) that holds Copy, Redo and the facts;
-// Share, Copy as Markdown and Delete act on the take without opening it;
-// Refresh reloads the list. The Latest card and the day rows have one
+// The kebab's floating menu (vendored row-menu). Its Copy, Share, Download,
+// Keep, Redo and Delete are the open take's actions too; Refresh reloads the
+// list. The Latest card and the day rows have one
 // controller each: the Latest card's kebab is one element for the page's life,
 // the rows are rebuilt on every render.
 const rowMenu = surfaceMenu(createRowMenu());
@@ -60,20 +62,38 @@ function takeMenuItems(getTake) {
       onTap: () => openTakeSheet(getTake()),
     },
     {
-      // The share sheet is a phone feature; a browser without it hides the row.
-      label: 'Share', glyph: 'send-horizontal', dataset: { track: 'history.menu-share' },
-      hidden: () => typeof navigator.share !== 'function',
-      onTap: () => shareTake(getTake().session_id),
+      label: 'Copy', glyph: 'clipboard', dataset: { track: 'history.menu-copy' },
+      onTap: () => copyTake(getTake().session_id),
     },
     {
       label: 'Copy as Markdown', glyph: 'copy', dataset: { track: 'history.menu-copy-md' },
       onTap: () => copyTakeAsMarkdown(getTake().session_id),
     },
     {
+      // The share sheet is a phone feature; a browser without it hides the row.
+      label: 'Share text', glyph: 'send-horizontal', dataset: { track: 'history.menu-share' },
+      hidden: () => typeof navigator.share !== 'function',
+      onTap: () => shareText(getTake().session_id),
+    },
+    {
+      label: 'Share audio', glyph: 'audio-lines', dataset: { track: 'history.menu-share-audio' },
+      hidden: () => getTake().has_audio === false || !canShareAudio(),
+      onTap: () => shareAudio(getTake()),
+    },
+    {
       // Past the audio window there is nothing left to download.
       label: 'Download audio', glyph: 'download', dataset: { track: 'history.menu-download' },
       hidden: () => getTake().has_audio === false,
       onTap: () => openDownloadSheet(getTake().session_id, null, getTake().tracks),
+    },
+    {
+      label: () => keepLabel(getTake().kept), glyph: 'lock', dataset: { track: 'history.menu-keep' },
+      onTap: () => setKept(getTake(), !getTake().kept),
+    },
+    {
+      label: 'Redo transcription', glyph: 'rotate-cw', dataset: { track: 'history.menu-redo' },
+      hidden: () => getTake().has_audio === false,
+      onTap: () => retranscribe(getTake().session_id),
     },
     {
       // Off until Settings turns it on: it needs task-os running on the PC.
@@ -221,6 +241,7 @@ function renderLatestCard(s) {
   els.latestText.textContent = s.polished_preview || s.transcript_preview || '(no transcript)';
   els.latestMeta.textContent = '';
   els.latestMeta.append(...takeMeta(s));
+  els.latestOpen.onclick = () => openTakeSheet(s);
   els.latestCopy.onclick = () => copyTake(s.session_id, els.latestCopy);
   latestTake = s;
   if (!latestMenuBound) {
@@ -348,7 +369,7 @@ function formatTime(iso) {
 
 // One take is one action-row (design.md): the time as its lead, one line
 // of text, plain meta, and one trailing kebab that opens the take menu. Tapping the
-// row copies the take; in Select mode it ticks it instead, and the lead
+// row opens the take; in Select mode it ticks it instead, and the lead
 // shows the tick.
 function renderHistoryItem(s) {
   const li = document.createElement('li');
@@ -378,9 +399,8 @@ function renderHistoryItem(s) {
     main.setAttribute('aria-pressed', String(picked));
     main.title = 'Select this take';
   }
-  // Outside Select mode the row has no title: a tap-to-copy row is a whole-row
-  // action-row named by its own text, and a "Copy …" title would make it read
-  // as a second copy button.
+  // Outside Select mode the row has no title: it is a whole-row action-row
+  // named by its own text.
 
   const preview = document.createElement('span');
   preview.className = 'preview';
@@ -395,17 +415,10 @@ function renderHistoryItem(s) {
     meta.append(when);
   }
   meta.append(...takeMeta(s));
-  // Where the "Copied" confirmation flashes (ui.js flashCopied restores the
-  // empty idle state afterwards).
-  const copiedFlag = document.createElement('span');
-  copiedFlag.className = 'history-copied';
-  copiedFlag.setAttribute('role', 'status');
-  meta.append(copiedFlag);
-
   main.append(preview, meta);
   main.addEventListener('click', () => {
     if (state.historySelecting) toggleSelected(s.session_id);
-    else copyTake(s.session_id, copiedFlag);
+    else openTakeSheet(s);
   });
   li.append(lead, main);
 
@@ -494,26 +507,36 @@ async function sendTakeToTaskOs(id) {
 // The OS share sheet, with the full text rather than the preview. Closing the
 // sheet is a choice, not an error; a browser that refuses the share (the tap's
 // activation can lapse during the fetch) gets the text on the clipboard.
-async function shareTake(id) {
+async function shareText(id, btn = null) {
   let full;
   try {
     full = (await fetchTakeText(id)).trim();
   } catch (err) {
-    showToast('Share failed: ' + (err.message || err), 'error');
+    showToastFor(btn, 'Share failed: ' + (err.message || err), 'error');
     return;
   }
   if (!full) {
-    showToast('This take has no text', 'error');
+    showToastFor(btn, 'This take has no text', 'error');
     return;
   }
   try {
     await navigator.share({ text: full });
   } catch (err) {
     if (err && err.name === 'AbortError') return;
-    if (await copyText(full)) showToast('Share unavailable — copied instead');
+    if (await copyText(full, btn)) showToastFor(btn, 'Share unavailable — copied instead');
   }
 }
 
+// From the menu a slow fetch outlives the tap: the take then opens with the
+// file in hand, and its own Share audio sends it.
+async function shareAudio(take) {
+  if (await shareTakeAudio(take.session_id) !== 'lapsed') return;
+  await openTakeSheet(take);
+  showToastFor(els.takeShareAudio, 'Audio ready: tap Share audio');
+}
+
+// `flag` is the tapped button, which flashes "Copied"; a menu pick has none
+// and says it in a toast.
 async function copyTake(id, flag) {
   try {
     const full = await fetchTakeText(id);
@@ -521,7 +544,7 @@ async function copyTake(id, flag) {
       showToast('This take has no text', 'error');
       return;
     }
-    await copyText(full, flag);
+    if (await copyText(full, flag) && !flag) showToast('Copied');
   } catch (err) {
     showToast('Copy failed: ' + (err.message || err), 'error');
   }
@@ -532,6 +555,7 @@ async function copyTake(id, flag) {
 // session, Save reappears). Only while idle: mid-take the id is still the
 // live /chunk and /finish target. `id` null means every take was removed.
 function releaseDeletedSession(id) {
+  releaseTakeAudio();
   if (!id || state.downloadId === id) setTakeDownload(null);
   if (!isTake('idle') || !state.sessionId) return;
   if (id && state.sessionId !== id) return;
@@ -619,15 +643,17 @@ function formatClock(sec) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-// "61 words · 0:27"; the word count joins once the full text has landed.
-function lengthLabel(s, text) {
-  const parts = [];
-  if (text) {
-    const words = text.trim().split(/\s+/).filter(Boolean).length;
-    parts.push(`${words} word${words === 1 ? '' : 's'}`);
-  }
-  if (typeof s.duration_seconds === 'number') parts.push(formatClock(s.duration_seconds));
-  return parts.length ? parts.join(' · ') : NOT_RECORDED;
+// The list's count until the full text has landed, then the text's own.
+function wordsLabel(s, text) {
+  if (text) return String(text.trim().split(/\s+/).filter(Boolean).length);
+  return typeof s.word_count === 'number' ? String(s.word_count) : NOT_RECORDED;
+}
+
+// The size is the server's, read from the files on its disk.
+function sizeLabel(s) {
+  const size = s.audio_bytes ? formatBytes(s.audio_bytes) : '';
+  if (size) return s.tracks > 1 ? `${size}, ${s.tracks} tracks` : size;
+  return s.has_audio === false ? 'Audio removed' : NOT_RECORDED;
 }
 
 function servedByLabel(s) {
@@ -668,6 +694,7 @@ function placeTakeCard() {
     els.takeDetail.hidden = true;
     state.historyOpenId = null;
     markOpenRow();
+    if (!els.takeSheet.open) releaseTakeAudio();
   }
 }
 
@@ -677,6 +704,7 @@ function closeTakeSheet() {
     state.historyOpenId = null;
     markOpenRow();
     disarmDelete();
+    releaseTakeAudio();
     sheetTake = null;
   } else {
     els.takeSheet.close();
@@ -684,15 +712,22 @@ function closeTakeSheet() {
 }
 
 async function openTakeSheet(s) {
-  if (sheetTake && sheetTake.session_id === s.session_id && wideLayout.matches && !els.takeDetail.hidden) return;
+  if (sheetTake && sheetTake.session_id === s.session_id && wideLayout.matches && !els.takeDetail.hidden) {
+    sheetTake = s;
+    showKept(s.kept === true);
+    return;
+  }
   sheetTake = s;
   sheetText = '';
   disarmDelete();
-  els.takeSheetTitle.textContent = formatWhen(s.created_at);
   // The preview fills the box at once; the full text replaces it on arrival.
   els.takeSheetText.textContent = s.polished_preview || s.transcript_preview || '';
   els.takeSheetText.scrollTop = 0;
-  els.takeLength.textContent = lengthLabel(s, '');
+  els.takeLength.textContent = typeof s.duration_seconds === 'number'
+    ? formatClock(s.duration_seconds) : NOT_RECORDED;
+  els.takeWords.textContent = wordsLabel(s, '');
+  els.takeRecorded.textContent = formatWhen(s.created_at);
+  els.takeSize.textContent = sizeLabel(s);
   fillTakeLanguage(s.language);
   els.takeSource.textContent = sourceLabel(s.source);
   els.takeQuality.textContent = qualityLabel(s);
@@ -700,6 +735,9 @@ async function openTakeSheet(s) {
   // Past the audio window only the text is left, so there is nothing to redo.
   els.takeRedo.hidden = s.has_audio === false;
   els.takeSheetDownload.hidden = s.has_audio === false;
+  els.takeShareText.hidden = typeof navigator.share !== 'function';
+  els.takeShareAudio.hidden = s.has_audio === false || !canShareAudio();
+  showTakeAudio(s);
   els.takeByChannel.hidden = s.has_audio === false
     || ((s.channels?.length || 0) < 2 && !(s.tracks > 1));
   els.takeByChannel.querySelector('.take-by-channel-label').textContent =
@@ -714,22 +752,45 @@ async function openTakeSheet(s) {
   }
   try {
     const full = await fetchTakeText(s.session_id);
-    if (sheetTake !== s) return;  // closed, or another take opened meanwhile
+    if (sheetTake?.session_id !== s.session_id) return;  // closed, or another take opened meanwhile
     sheetText = full;
     els.takeSheetText.textContent = full || '(no transcript)';
-    els.takeLength.textContent = lengthLabel(s, full);
+    els.takeWords.textContent = wordsLabel(s, full);
   } catch (err) {
     console.warn('take text failed:', err);
   }
 }
 
+function keepLabel(kept) {
+  return kept ? 'Kept, tap to release' : 'Keep this take';
+}
+
 function showKept(kept) {
   els.takeKeep.setAttribute('aria-pressed', String(kept));
-  els.takeKeep.querySelector('.take-keep-label').textContent = kept ? 'Kept, tap to release' : 'Keep this take';
+  els.takeKeep.querySelector('.take-keep-label').textContent = keepLabel(kept);
+}
+
+async function setKept(take, kept, btn = null) {
+  try {
+    const r = await authFetch(`/api/sessions/${encodeURIComponent(take.session_id)}/kept`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kept }),
+    });
+    if (!r.ok) throw new Error(String(r.status));
+  } catch (err) {
+    console.warn('keep failed:', err);
+    showToastFor(btn, "Couldn't change that", 'error');
+    return;
+  }
+  take.kept = kept;
+  if (sheetTake?.session_id === take.session_id) showKept(kept);
+  renderHistory();
 }
 
 export function initTakeSheet() {
   const dlg = els.takeSheet;
+  initTakeAudio();
   placeTakeCard();
   wideLayout.addEventListener('change', () => {
     placeTakeCard();
@@ -740,6 +801,7 @@ export function initTakeSheet() {
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   dlg.addEventListener('close', () => {
     disarmDelete();
+    releaseTakeAudio();
     hideToast(els.takeToast);
     sheetTake = null;
   });
@@ -754,25 +816,18 @@ export function initTakeSheet() {
   els.takeSheetDownload.addEventListener('click', () => {
     if (sheetTake) openDownloadSheet(sheetTake.session_id, els.takeSheetDownload, sheetTake.tracks);
   });
-  els.takeKeep.addEventListener('click', async () => {
-    const take = sheetTake;
-    if (!take) return;
-    const kept = els.takeKeep.getAttribute('aria-pressed') !== 'true';
-    try {
-      const r = await authFetch(`/api/sessions/${encodeURIComponent(take.session_id)}/kept`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kept }),
-      });
-      if (!r.ok) throw new Error(String(r.status));
-    } catch (err) {
-      console.warn('keep failed:', err);
-      showToastFor(els.takeKeep, "Couldn't change that", 'error');
-      return;
+  els.takeKeep.addEventListener('click', () => {
+    if (!sheetTake) return;
+    setKept(sheetTake, els.takeKeep.getAttribute('aria-pressed') !== 'true', els.takeKeep);
+  });
+  els.takeShareText.addEventListener('click', () => {
+    if (sheetTake) shareText(sheetTake.session_id, els.takeShareText);
+  });
+  els.takeShareAudio.addEventListener('click', async () => {
+    if (!sheetTake) return;
+    if (await shareTakeAudio(sheetTake.session_id, els.takeShareAudio) === 'lapsed') {
+      showToastFor(els.takeShareAudio, 'Audio ready: tap Share audio again');
     }
-    take.kept = kept;
-    if (sheetTake === take) showKept(kept);
-    renderHistory();
   });
   els.takeRedo.addEventListener('click', () => {
     const id = sheetTake && sheetTake.session_id;
@@ -825,6 +880,7 @@ async function retranscribe(id, language = '', byChannel = false) {
     const data = await r.json();
     state.sessionId = id;
     renderTranscript(mergeForAppend(state.transcript, data.transcript || ''));
+    if (sheetTake?.session_id === id) sheetTake = null;
     refreshHistory();
     showToast('Done');
   } catch (err) {

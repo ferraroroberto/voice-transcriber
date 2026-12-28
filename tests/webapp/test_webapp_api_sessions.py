@@ -187,10 +187,13 @@ class TestListSessions:
         s.write_transcript("kept words")
         s.write_meta()
         s.raw_path().write_bytes(b"webm")
-        assert client.get("/api/sessions").json()["sessions"][0]["has_audio"] is True
+        row = client.get("/api/sessions").json()["sessions"][0]
+        assert row["has_audio"] is True
+        assert row["audio_bytes"] == 4  # read from the file, not the meta
         s.raw_path().unlink()
         row = client.get("/api/sessions").json()["sessions"][0]
         assert row["has_audio"] is False
+        assert row["audio_bytes"] is None
         assert row["transcript_preview"] == "kept words"
 
     def test_retranscribe_404_for_text_only_session(self, webapp_client):

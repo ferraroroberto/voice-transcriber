@@ -452,6 +452,7 @@ surfaces:
       - "the take menu kebab"
       - "today's numbers: takes, words per minute and time saved"
     does:
+      - "a tap on the text opens the take"
       - "Copy copies the full text of the take"
     states:
       - "hidden while there are no takes"
@@ -493,13 +494,13 @@ surfaces:
       - "the time, one line of text, words and length, the source, a language chip when not the default"
       - "the kebab"
     does:
-      - "a tap copies the full text and shows Copied on the row"
+      - "a tap opens the take"
       - "in Select mode a tap ticks the row instead"
     states:
       - "the open row is marked on a wide window"
       - "picked: ticked in Select mode"
       - "no kebab in Select mode"
-    why: a row copies on tap because Copy is what the person does most; everything else is in the kebab.
+    why: a tap opens the take, the one place with everything about a recording; Copy stays on the card and in the kebab.
     links:
       - to: history.take-menu
         via: the kebab
@@ -546,15 +547,21 @@ surfaces:
       - "the kebab on a row or on the Latest take card"
     holds:
       - "Open take"
-      - "Share, only where the browser has a share sheet"
+      - "Copy"
       - "Copy as Markdown"
+      - "Share text, only where the browser has a share sheet"
+      - "Share audio, only where the share sheet takes files and the take's audio is still kept"
       - "Download audio, only while the take's audio is still kept"
+      - "Keep this take, or release a kept one"
+      - "Redo transcription, only while the take's audio is still kept"
       - "Send to task-os, only once Settings turns it on"
       - "Refresh"
       - "Delete, last and in danger colour"
     does:
       - "Open take opens the take sheet, or the detail pane on a wide window"
-      - "Share opens the share sheet with the full text, falling back to the clipboard"
+      - "Copy copies the full text and says Copied"
+      - "Share text opens the share sheet with the full text, falling back to the clipboard"
+      - "Share audio opens the share sheet with the recording; if fetching it outlived the tap, the take opens so a second tap shares it"
       - "Copy as Markdown copies the take as one bullet"
       - "Send to task-os makes the take an Inbox task, once; a second tap says it is already there"
       - "Refresh reloads the list"
@@ -576,16 +583,19 @@ surfaces:
       from: history.take-menu
       trigger: '[data-track="history.menu-open"]'
     reach:
-      - "Open take or Delete in the take menu on a phone or narrow window"
+      - "a tap on a take's text, or Open take or Delete in the take menu, on a phone or narrow window"
     holds:
-      - "the take's date as the title and a close button"
+      - "the Take title and a close button"
       - "the full text"
       - "Copy"
+      - "an audio player, while the take's audio is still kept; Load audio first for a recording over 25 MB"
+      - "Length, Words, Recorded and File size"
       - "Redo transcription"
       - "Transcribe each channel, for a take with two sources; Transcribe each track, for a two-mic take"
       - "Download audio"
       - "Keep this take"
-      - "Length, Language (a select), Source, Quality, Served by"
+      - "Share text and Share audio, each only where it can work"
+      - "Language (a select), Source, Quality, Served by"
       - "Delete take"
     does:
       - "Copy copies the full text, on plain HTTP too"
@@ -597,7 +607,7 @@ surfaces:
     states:
       - "the preview shows at once and the full text replaces it when it arrives"
       - "a toast inside the sheet, above Copy, says a plain-HTTP copy went through, or that it could not copy"
-      - "Redo and Download audio are hidden once the audio is past its retention"
+      - "the player, Redo, Download audio and Share audio are hidden once the audio is past its retention"
       - "armed delete disarms after four seconds and when the sheet closes"
       - "facts a take predates say 'Not recorded'"
     why: the browser's own confirm is never used, so the second tap on the button is the confirmation.
@@ -660,7 +670,7 @@ surfaces:
     reach:
       - "a wide window: the pane beside the list, always showing a take (the picked one, else the newest)"
     holds:
-      - "the same card as the take sheet: title, close, text, Copy, Redo transcription, Download audio, the facts, Delete take"
+      - "the same card as the take sheet: title, close, text, Copy, player, numbers, actions, facts, Delete take"
     does:
       - "the close button hides the pane until a take is opened again"
     states:

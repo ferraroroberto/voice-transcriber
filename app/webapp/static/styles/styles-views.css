@@ -4,6 +4,21 @@
 /* ---------- History ---------- */
 /* The Latest take card: the newest take, one-tap Copy, today's numbers. */
 .latest-card .card-head { min-height: var(--row-sm); }
+/* The take's text and meta are one button: a tap opens the take. */
+.latest-open {
+  display: block;
+  width: 100%;
+  min-height: var(--hit-min);
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.latest-open:active .latest-text { color: var(--accent-text); }
 .latest-text {
   margin: var(--space-xs) 0 0;
   font-size: var(--font-body);
@@ -14,7 +29,7 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.latest-meta { display: flex; align-items: center; gap: var(--space-xs); }
+.latest-meta { display: flex; align-items: center; gap: var(--space-xs); margin-top: var(--space-xs); }
 .latest-verbs {
   display: flex;
   align-items: center;
@@ -65,7 +80,7 @@
   margin: 0;
   padding: 0;
 }
-/* A take is an action-row (design.md): [time] [tap-to-copy body] [kebab].
+/* A take is an action-row (design.md): [time] [tap-to-open body] [kebab].
    Flat rows on a hairline divider inside the day's card. */
 .history-list .take-row {
   display: flex;
@@ -109,7 +124,7 @@
 .selecting .picked .take-tick { background: var(--accent-fill); box-shadow: none; }
 .selecting .picked .take-tick::before { opacity: 1; }
 
-/* The row body — the primary action (tap = copy; in Select mode, tick). */
+/* The row body — the primary action (tap = open; in Select mode, tick). */
 .history-list .history-main {
   flex: 1;
   min-width: 0;
@@ -159,11 +174,6 @@
   font-weight: 600;
   line-height: 1.1;
 }
-/* "Copied" confirmation (ui.js flashCopied); empty — and so invisible — at rest. */
-.history-list .history-copied { margin-left: auto; font-weight: 600; }
-.history-list .history-copied.copied { color: var(--ink); }
-.history-list .history-copied .icon { width: var(--icon-inline); height: var(--icon-inline); }
-
 /* The one trailing accessory: a 44px kebab (the vendored icon-button). */
 .history-more { --icon-btn-box: var(--hit-min); }
 
@@ -211,6 +221,25 @@
   font-size: var(--font-body);
   line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* The player, then the take's four numbers as a 2 by 2 block, all in view
+   at once. */
+.take-player { margin-top: var(--space-sm); }
+.take-audio { display: block; width: 100%; height: var(--hit-min); }
+.take-audio[hidden] { display: none; }
+.take-audio-note { margin: 0; }
+.take-numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm) var(--gap);
+  margin: var(--gap) 0 var(--space-xs);
+}
+.take-numbers dt { color: var(--muted); font-size: var(--font-label); }
+.take-numbers dd {
+  margin: 0;
+  font-size: var(--font-body);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 /* The sheet's own toast rides just above Copy; the anchor takes no height. */

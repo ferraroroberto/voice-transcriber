@@ -411,8 +411,10 @@
           <h2 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg> Latest take</h2>
           <span id="latestWhen" class="card-head-meta"></span>
         </div>
-        <p id="latestText" class="latest-text"></p>
-        <p id="latestMeta" class="text-meta latest-meta"></p>
+        <button id="latestOpen" type="button" class="latest-open" data-track="history.latest-open">
+          <span id="latestText" class="latest-text"></span>
+          <span id="latestMeta" class="text-meta latest-meta"></span>
+        </button>
         <div class="latest-verbs">
           <button id="latestCopy" type="button" class="button-surface text-verb latest-copy" data-track="history.latest-copy"><svg class="icon" aria-hidden="true"><use href="#i-clipboard" /></svg> Copy</button>
           <button id="latestMore" type="button" class="icon-button history-more" aria-label="More actions" data-track="history.latest-more"><svg class="icon" aria-hidden="true"><use href="#i-ellipsis-vertical" /></svg></button>
@@ -559,9 +561,9 @@
   </dialog>
 
   <!-- A History take's sheet (#261, the vendored modal shell): the full text
-       and its one primary (Copy), Redo as a plain row, the take's facts, and
-       Delete last as danger text that a second tap confirms. Opened from the
-       row's kebab; the row's own tap still copies. -->
+       and its one primary (Copy), the player, the take's numbers, the same
+       actions as its kebab, the other facts, and Delete last as danger text
+       that a second tap confirms. Opened by a tap on the take. -->
   <dialog id="takeSheet" class="detail-dialog take-sheet" data-surface="history.take-sheet" aria-labelledby="takeSheetTitle" data-track-view="take">
     <div id="takeCard" class="detail-card take-card">
       <div class="detail-header">
@@ -571,12 +573,24 @@
       <div id="takeSheetText" class="take-sheet-text" tabindex="0" aria-label="Full text"></div>
       <div class="take-toast-anchor"><div id="takeToast" class="sheet-toast" data-sheet-toast hidden></div></div>
       <button id="takeCopy" type="button" class="button-surface detail-save-btn take-sheet-copy" data-track="take.copy"><svg class="icon" aria-hidden="true"><use href="#i-clipboard" /></svg> Copy</button>
+      <div id="takePlayer" class="take-player">
+        <audio id="takeAudio" class="take-audio" controls preload="metadata" aria-label="Recording" hidden></audio>
+        <button id="takeAudioLoad" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.load-audio" hidden><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg> <span class="take-audio-load-label">Load audio</span></button>
+        <p id="takeAudioNote" class="sheet-note take-audio-note" role="status" hidden></p>
+      </div>
+      <dl class="take-numbers">
+        <div><dt>Length</dt><dd id="takeLength"></dd></div>
+        <div><dt>Words</dt><dd id="takeWords"></dd></div>
+        <div><dt>Recorded</dt><dd id="takeRecorded"></dd></div>
+        <div><dt>File size</dt><dd id="takeSize"></dd></div>
+      </dl>
       <button id="takeRedo" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.redo"><svg class="icon" aria-hidden="true"><use href="#i-rotate-cw" /></svg> Redo transcription</button>
       <button id="takeByChannel" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.by-channel" hidden><svg class="icon" aria-hidden="true"><use href="#i-audio-lines" /></svg> <span class="take-by-channel-label">Transcribe each channel</span></button>
       <button id="takeSheetDownload" type="button" class="button-surface detail-save-btn take-sheet-download" data-track="take.download"><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg> Download audio</button>
       <button id="takeKeep" type="button" class="button-surface detail-save-btn take-sheet-keep" aria-pressed="false" title="Keep this take, audio included, out of the retention clean-up" data-track="take.keep"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg> <span class="take-keep-label">Keep this take</span></button>
+      <button id="takeShareText" type="button" class="button-surface detail-save-btn take-sheet-keep" data-track="take.share-text"><svg class="icon" aria-hidden="true"><use href="#i-send-horizontal" /></svg> Share text</button>
+      <button id="takeShareAudio" type="button" class="button-surface detail-save-btn take-sheet-keep" data-track="take.share-audio"><svg class="icon" aria-hidden="true"><use href="#i-audio-lines" /></svg> Share audio</button>
       <div class="take-sheet-facts">
-        <div class="row"><span>Length</span><span id="takeLength" class="take-sheet-value"></span></div>
         <div class="row"><span>Language</span><select id="takeLanguage" class="select-native take-sheet-select" aria-label="Language to redo in" data-track="take.language"></select></div>
         <div class="row"><span>Source</span><span id="takeSource" class="take-sheet-value"></span></div>
         <div class="row"><span>Quality</span><span id="takeQuality" class="take-sheet-value"></span></div>
