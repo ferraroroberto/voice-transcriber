@@ -54,7 +54,7 @@ flowchart TB
   subgraph webapp["app/webapp/ — FastAPI mobile PWA"]
     WEBSERVER["server.py\nwiring: create_app(), lifespan (archive cleanup on boot), static mount"]
     WEBAPPMGR["manager.py\nadopt-or-spawn uvicorn on :8443"]
-    ROUTERS["routers/\nsessions · auth · config · misc · activity · analytics · task_os · data_structure"]
+    ROUTERS["routers/\nsessions · session_history · auth · config · misc · activity · analytics · task_os · data_structure"]
     SCHEMAROUTES["src/schema_routes.py (vendored)\nSQLite tables and links, read-only, never a row"]
     MIDDLEWARE["middleware.py\nbearer-token auth, loopback bypass, event-stream ticket redeem\n(src/web/stream_tickets.py)"]
     SECHEADERS["security_headers.py\nframe · nosniff · referrer headers on every reply"]

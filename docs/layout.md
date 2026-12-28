@@ -80,7 +80,7 @@ voice-transcriber/
 │       ├── audio.py               # ffmpeg webm->wav transcode (PCM WAV copied as-is); locating it is src/audio/ffmpeg_tool.py
 │       ├── partial_worker.py      # rolling ~2s partial transcription
 │       ├── event_loop.py          # selector event-loop shim (Windows :8443 wedge fix)
-│       ├── routers/               # sessions · auth · config · misc · activity · analytics · data_structure
+│       ├── routers/               # sessions · session_history · auth · config · misc · activity · analytics · data_structure
 │       │   └── _helpers.py        # shared router helpers
 │       └── static/
 │           ├── index.html         # tabbed SPA (Record · History; Settings opens from the header gear), big-button mobile-first

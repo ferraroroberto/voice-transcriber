@@ -56,6 +56,7 @@ from app.webapp.routers import (
     config,
     data_structure,
     misc,
+    session_history,
     sessions,
     task_os,
 )
@@ -303,6 +304,7 @@ def create_app() -> FastAPI:
     app.include_router(misc.router)
     app.include_router(config.router)
     app.include_router(auth.router)
+    app.include_router(session_history.router)
     app.include_router(sessions.router)
     app.include_router(activity.router)
     app.include_router(analytics.router)
