@@ -46,6 +46,11 @@ _TAKE_SHEET_JS = """() => {
   };
 }"""
 
+_MENU_WITHOUT_SHARE = [
+    "Open take", "Copy", "Copy as Markdown", "Download audio", "Keep this take",
+    "Redo transcription", "Refresh", "Delete",
+]
+
 # Matches playwright.devices["iPhone 15 Pro Max"]["viewport"]["width"].
 _IPHONE_15_PRO_MAX_WIDTH = 430
 
@@ -103,10 +108,7 @@ def _wide_layout(page: Page, base_url: str) -> None:
     expect(menu).to_be_visible()
     # Share only exists where the browser has a share sheet; the rest is fixed.
     texts = menu.get_by_role("menuitem").all_inner_texts()
-    assert [t for t in texts if not t.startswith("Share")] == [
-        "Open take", "Copy", "Copy as Markdown", "Download audio", "Keep this take",
-        "Redo transcription", "Refresh", "Delete",
-    ], texts
+    assert [t for t in texts if not t.startswith("Share")] == _MENU_WITHOUT_SHARE, texts
     surface(page, "history.take-menu")
     page.keyboard.press("Escape")
     expect(menu).to_have_count(0)
