@@ -546,6 +546,7 @@ surfaces:
       - "Copy"
       - "Redo transcription"
       - "Download audio"
+      - "Keep this take"
       - "Length, Language (a select), Source, Quality, Served by"
       - "Delete take"
     does:
@@ -553,6 +554,7 @@ surfaces:
       - "Redo transcription sends the saved audio through again and puts the result in the Text card"
       - "the Language select starts on the take's language; redoing with another one transcribes in it and the take, its History chip and the sheet keep the new language"
       - "Delete take arms on the first tap ('Tap again to delete') and deletes on the second"
+      - "Keep this take marks the take as kept, audio included, out of every retention clean-up; tapping it again releases the take and a lock shows on a kept take's row"
     states:
       - "the preview shows at once and the full text replaces it when it arrives"
       - "a toast inside the sheet, above Copy, says a plain-HTTP copy went through, or that it could not copy"

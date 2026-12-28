@@ -20,7 +20,8 @@ The whole `archive/` folder is gitignored. Retention has two windows:
 audio (`raw.webm`, `audio.wav`) is deleted once a session is older than
 the audio window (default 30 days), while the text files and `meta.json`
 stay until the longer transcript window (default 365 days) passes and the
-whole folder goes. The sweep runs on app start.
+whole folder goes. The sweep runs on app start. A session marked ``kept``
+is skipped by every sweep, audio and text alike, until it is un-kept.
 """
 
 from __future__ import annotations
@@ -140,6 +141,8 @@ class SessionMeta:
     # processing. None on older takes and on API callers that send neither.
     quality: Optional[str] = None
     voice_processing: Optional[str] = None
+    # Out of every retention sweep while True, audio and text alike.
+    kept: bool = False
     extra: dict = field(default_factory=dict)
 
 
@@ -153,6 +156,7 @@ _META_COERCERS = {
     "raw_bytes": int,
     "transcript_chars": int,
     "incognito": bool,
+    "kept": bool,
     "extra": lambda v: dict(v or {}),
 }
 
@@ -393,41 +397,65 @@ class SessionArchive:
                 return True
         return False
 
+    def set_kept(self, session_id: str, kept: bool) -> Optional[Session]:
+        """Mark a session kept (or normal again); None when it does not exist."""
+        session = self.get(session_id)
+        if session is None:
+            return None
+        session.meta.kept = kept
+        session.write_meta()
+        logger.info(f"📌 Session {session_id} {'kept out of' if kept else 'back in'} pruning")
+        return session
+
     # ------------------------------------------------------ housekeeping
 
     def cleanup_older_than(self, days: int, text_days: Optional[int] = None) -> int:
-        """Prune sessions past their retention window; return folders removed.
+        """Prune sessions past their retention window; return folders removed."""
+        return self.sweep_older_than(days, text_days)[0]
+
+    def sweep_older_than(
+        self, days: int, text_days: Optional[int] = None
+    ) -> tuple[int, int]:
+        """Prune past the retention windows; return ``(removed, skipped_kept)``.
 
         Without ``text_days`` a session older than ``days`` is deleted whole.
         With a ``text_days`` longer than ``days``, a session between the two
         windows keeps its text and ``meta.json`` but loses its audio, and
         only one older than ``text_days`` is deleted whole. An incognito
         session never gets the longer text window: the owner asked for it
-        not to sit on disk.
+        not to sit on disk. A kept session is left whole and counted in
+        ``skipped_kept`` when it was old enough to be touched.
         """
         now = time.time()
         cutoff = now - days * 86400
         text_cutoff = now - max(text_days or days, days) * 86400
         removed = 0
         stripped = 0
+        skipped = 0
         for folder in list(self._iter_session_folders()):
             try:
                 mtime = folder.stat().st_mtime
             except OSError:
                 continue
-            if mtime < text_cutoff or (
-                mtime < cutoff and self._hydrate(folder).meta.incognito
-            ):
+            if mtime >= cutoff:
+                continue
+            meta = self._hydrate(folder).meta
+            if meta.kept:
+                skipped += 1
+                continue
+            if mtime < text_cutoff or meta.incognito:
                 shutil.rmtree(folder, ignore_errors=True)
                 removed += 1
-            elif mtime < cutoff and self._strip_audio(folder):
+            elif self._strip_audio(folder):
                 stripped += 1
         if removed:
             logger.info(f"🧹 Pruned {removed} sessions past their retention window")
         if stripped:
             logger.info(f"🧹 Dropped the audio of {stripped} sessions older than {days} days")
+        if skipped:
+            logger.info(f"📌 Left {skipped} kept sessions out of the sweep")
         self._prune_empty_date_folders()
-        return removed
+        return removed, skipped
 
     def cleanup_all(self) -> int:
         """Wipe every session. Returns the count removed."""

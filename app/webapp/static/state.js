@@ -68,6 +68,7 @@ export const els = {
   settingsToast:    document.getElementById('settingsToast'),
   takeRedo:         document.getElementById('takeRedo'),
   takeSheetDownload: document.getElementById('takeSheetDownload'),
+  takeKeep:         document.getElementById('takeKeep'),
   takeDownload:     document.getElementById('takeDownload'),
   downloadSheet:    document.getElementById('downloadSheet'),
   takeLength:       document.getElementById('takeLength'),

@@ -225,17 +225,24 @@
 }
 .take-sheet-copy .icon,
 .take-sheet-redo .icon,
-.take-sheet-download .icon { width: var(--icon-inline); height: var(--icon-inline); }
+.take-sheet-download .icon,
+.take-sheet-keep .icon { width: var(--icon-inline); height: var(--icon-inline); }
 /* Delete take below is a 48px tint; a shorter Copy or Redo would leave the
    destructive control the largest one in the sheet, and the two stacked
    buttons read as one pair only at the same height. */
 .take-sheet-copy,
 .take-sheet-redo,
-.take-sheet-download { height: 48px; min-height: 48px; }
+.take-sheet-download,
+.take-sheet-keep { height: 48px; min-height: 48px; }
 /* A surface button's tap target grows 4px on each side, so the button
    stacked under Copy needs an 8px gap. */
 .take-sheet-redo,
-.take-sheet-download { margin-top: var(--space-sm); }
+.take-sheet-download,
+.take-sheet-keep { margin-top: var(--space-sm); }
+.take-sheet-keep[aria-pressed="true"] { color: var(--accent-text); }
+/* The lock that marks a kept take in a row's meta line. */
+.kept-mark { display: inline-flex; vertical-align: middle; margin-right: var(--space-xs); }
+.kept-mark .icon { width: var(--icon-inline); height: var(--icon-inline); }
 /* The app's bare .row carries an 8px vertical margin, which would sit between
    a row's content and the next separator and push the text off centre. The
    facts block owns the space around its rows instead, so each row's content
