@@ -180,6 +180,7 @@ def _list_row(s) -> Dict[str, Any]:
         "polish_prompt_id": s.meta.polish_prompt_id,
         "polish_succeeded": s.meta.polish_succeeded,
         "raw_bytes": s.meta.raw_bytes,
+        "audio_bytes": s.audio_bytes(),
         "has_audio": s.has_audio(),
         "kept": s.meta.kept,
         "duration_seconds": s.meta.duration_seconds,

@@ -36,6 +36,12 @@ export function promptForPassword() {
   }).then(() => true);
 }
 
+// The file name a download response carries.
+export function attachmentName(response, fallback) {
+  const named = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') || '');
+  return named ? named[1] : fallback;
+}
+
 // Turn a non-2xx fetch Response into a short, readable error message.
 // The webapp returns FastAPI-shaped JSON ({"detail": "..."}) on its own
 // errors, but a Cloudflare tunnel sitting in front can intercept with

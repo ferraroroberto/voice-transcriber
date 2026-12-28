@@ -60,7 +60,7 @@ reads `📊 No takes yet today` until the first completed take of the
 day.
 
 **Select** (on the first day's heading) turns the list into a picker:
-tapping a row ticks it instead of copying it, and a bar at the bottom
+tapping a row ticks it instead of opening it, and a bar at the bottom
 offers **Copy**, which joins the picked takes' full text oldest first
 with a blank line between them, and **Cancel**. **Settings › History ›
 Delete all takes…** deletes every saved recording after a confirmation
@@ -69,29 +69,37 @@ sheet.
 Each row follows the fleet's action-row pattern — the time on the left,
 the take in the middle, one overflow button on the right:
 
-- **Tap the row** — copies the full text from disk (not the 200-char
-  preview the list payload carries) and flashes *Copied* on the row.
-- **⋮ menu** — acts on the take without opening it. *Share* hands the full
-  text to the OS share sheet (shown only where the browser has one; if the
-  browser refuses it, the text is copied instead), *Copy as Markdown* copies
-  the take as a bullet (`- text`, later lines indented), *Send to task-os*
-  (shown once **Settings → History → Send to task-os** is on) makes the take
-  an Inbox task in task-os, *Refresh* reloads the
-  list in place, and *Delete* (last, in red) opens the take with its Delete
-  already armed so the second tap there confirms. *Open take* shows the
-  take: on a phone a sheet, on a wide window the pane beside the list. It holds
-  the take's full text with one **Copy**; *Redo
-  transcription* re-runs whisper on the saved raw audio (useful when a
-  phone died mid-record and you want to pull the transcript afterwards);
-  the take's facts (*Length*, *Language*, *Source*, *Served by*), where *Language* is a select preset to the take's language, so a take dictated in the wrong language is redone in the right one; and
-  *Delete take* last, as red text: the first tap turns it into *Tap again
-  to delete*, the second calls `DELETE /api/sessions/{id}` to remove that
-  one take. Cleaner than deleting every take.
+- **Tap the take's text** (on a row or on the Latest take card) — opens the
+  take: on a phone a sheet, on a wide window the pane beside the list.
+- **The open take** holds the full text with one **Copy**, an audio player for
+  the recording, and its numbers: *Length*, *Words*, *Recorded* and *File size*
+  (the server's size of the file on disk; a two-mic take says it counts both
+  tracks, and plays and shares mic 1). Below them are *Redo transcription*
+  (re-runs whisper on the saved audio), *Download audio*, *Keep this take*,
+  *Share text* and *Share audio*, then *Language* (a select preset to the take's
+  language, so a take dictated in the wrong one is redone in the right one),
+  *Source*, *Quality* and *Served by*. *Delete take* is last, as red text: the
+  first tap turns it into *Tap again to delete*, the second calls
+  `DELETE /api/sessions/{id}` to remove that one take.
+- **⋮ menu** — the same actions without opening the take: *Copy* (the full text
+  from disk), *Share text*, *Share audio*, *Download audio*, *Keep this take*,
+  *Redo transcription* and *Delete* (last, in red: it opens the take with its
+  Delete already armed, so the second tap there confirms). It also has *Open
+  take*, *Copy as Markdown* (the take as a bullet, later lines indented),
+  *Send to task-os* (shown once **Settings → History → Send to task-os** is on,
+  it makes the take an Inbox task) and *Refresh*.
+- **Sharing** — *Share text* hands the text to the OS share sheet (copied
+  instead if the browser refuses). *Share audio* hands it the recording file.
+  Each is shown only where the browser can do it, and the audio actions and
+  player go once the take's audio is past its retention. The open take fetches
+  the recording when it opens, so its *Share audio* works on the first tap; a
+  recording over 25 MB waits for *Load audio*. From the menu a slow fetch can
+  outlive the tap, and the take then opens so a second tap shares it.
 
 Every tab's header carries one live line beside its title: Record shows
 the dictation language, or the one exception that applies (in order:
 *Transcription offline*, Incognito, the Translate route, *Polish
-unavailable*); History shows *N takes · audio kept D days*; Settings shows *All
+unavailable*); History shows *N takes · kept D days*; Settings shows *All
 services up* or names the first failing service.
 
 ### Persistent activity log

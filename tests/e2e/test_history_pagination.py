@@ -37,7 +37,7 @@ def _take(i: int) -> dict:
         # The newest take carries the served-by stamp (#261); older ones
         # predate it.
         **({"served_model": "Speech Model A", "served_host": "Box One",
-            "duration_seconds": 27} if i == 0 else {}),
+            "duration_seconds": 27, "audio_bytes": 2_400_000} if i == 0 else {}),
     }
 
 
@@ -69,11 +69,16 @@ def _phone(page: Page) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
 
 
+def _text_route(sid: str):
+    # One parameter: Playwright hands a second one the request.
+    return lambda route: route.fulfill(json={"transcript": f"full text of {sid}"})
+
+
 def _texts(page: Page, ids: list[str]) -> None:
     for sid in ids:
         page.route(
             f"**/api/sessions/{sid}/text",
-            lambda route, sid=sid: route.fulfill(json={"transcript": f"full text of {sid}"}),
+            _text_route(sid),
         )
 
 
@@ -111,7 +116,7 @@ def test_latest_card_day_groups_select_mode_and_paging(
     expect(load_more).to_be_visible()  # has_more=true → button shown
     # The header line counts the list's own `total` (#261), not the pages shown.
     expect(authed_page.locator("#historyHeadLine")).to_have_text(
-        re.compile(rf"^{_TOTAL} takes · audio kept \d+ days$")
+        re.compile(rf"^{_TOTAL} takes · kept \d+ days$")
     )
     heads = authed_page.locator("#historyGroups .day-head")
     expect(heads).to_have_count(3)  # days of takes 1-3, 4-7, 8-9
@@ -168,14 +173,13 @@ def test_latest_card_day_groups_select_mode_and_paging(
     expect(authed_page.locator("#paneHistory #cleanAll")).to_have_count(0)
 
 
-def test_row_taps_copy_and_kebab_opens_the_take_sheet(
+def test_a_tap_on_a_take_opens_the_take_sheet(
     authed_page: Page, base_url: str
 ) -> None:
-    """A take is an action-row (#213): tapping the body fetches the full text
-    to copy, and the one trailing kebab opens a menu whose Open take shows
-    the take sheet (#261): full text, Copy, Redo, the facts with Served by,
-    and Delete last, which needs a second tap and never raises the browser's
-    own confirm()."""
+    """One tap on a take's text opens it, on a row and on the Latest card
+    (#733): full text, player, the four numbers, the actions, the facts, and
+    Delete last, which needs a second tap and never raises the browser's own
+    confirm()."""
     _phone(authed_page)
     _mock_sessions(authed_page)
     full = "take number 0, and the rest of it that the preview cut"
@@ -190,16 +194,19 @@ def test_row_taps_copy_and_kebab_opens_the_take_sheet(
     authed_page.click("#tabHistory")
 
     rows = authed_page.locator("#historyGroups .take-row")
-    with authed_page.expect_request("**/api/sessions/sess-01/text"):
-        rows.first.locator(".history-main").click()
-
     sheet = authed_page.locator("#takeSheet")
-    authed_page.locator("#latestMore").click()
-    authed_page.get_by_role("menuitem", name="Open take").click()
+    rows.first.locator(".history-main").click()
+    expect(sheet.locator("#takeSheetText")).to_have_text("full text of sess-01")
+    sheet.locator(".detail-close").click()
+
+    authed_page.locator("#latestText").click()
     expect(sheet).to_be_visible()
     expect(sheet.locator("#takeSheetText")).to_have_text(full)
     expect(sheet.locator("#takeServedBy")).to_have_text("Speech Model A · Box One")
-    expect(sheet.locator("#takeLength")).to_have_text("12 words · 0:27")
+    expect(sheet.locator("#takeLength")).to_have_text("0:27")
+    expect(sheet.locator("#takeWords")).to_have_text("12")
+    expect(sheet.locator("#takeRecorded")).to_contain_text(re.compile(r"20:15|8:15\s?PM"))
+    expect(sheet.locator("#takeSize")).to_have_text("2.29 MB")
     expect(sheet.locator("#takeSource")).to_have_text("api")  # verbatim in the sheet
     for control in ("#takeCopy", "#takeRedo", "#takeDelete"):
         expect(sheet.locator(control)).to_be_visible()
@@ -256,6 +263,7 @@ _SHARE_AND_CLIPBOARD = """
 window.__shared = [];
 window.__copied = [];
 navigator.share = async (data) => { window.__shared.push(data); };
+navigator.canShare = () => true;
 window.ClipboardItem = undefined;
 Object.defineProperty(navigator, 'clipboard', {
   value: { writeText: async (t) => { window.__copied.push(t); } },
@@ -266,7 +274,7 @@ Object.defineProperty(navigator, 'clipboard', {
 def test_take_menu_shares_copies_markdown_and_arms_delete(
     authed_page: Page, base_url: str
 ) -> None:
-    """The kebab menu acts on the take without opening it: Share hands the
+    """The kebab menu acts on the take without opening it: Share text hands the
     full text to the OS share sheet, Copy as Markdown writes it as a bullet
     with continuation lines indented, and Delete opens the take with its own
     Delete already armed, so nothing is removed until the second tap. Every
@@ -287,11 +295,15 @@ def test_take_menu_shares_copies_markdown_and_arms_delete(
     menu = authed_page.get_by_role("menu")
     items = menu.get_by_role("menuitem")
     authed_page.locator("#latestMore").click()
-    expect(items).to_have_text(["Open take", "Share", "Copy as Markdown", "Download audio", "Refresh", "Delete"])
+    expect(items).to_have_text([
+        "Open take", "Copy", "Copy as Markdown", "Share text", "Share audio", "Download audio",
+        "Keep this take", "Redo transcription", "Refresh", "Delete",
+    ])
     tracks = items.evaluate_all("els => els.map(e => e.dataset.track)")
     assert tracks == [
-        "history.menu-open", "history.menu-share", "history.menu-copy-md",
-        "history.menu-download", "history.menu-refresh", "history.menu-delete",
+        "history.menu-open", "history.menu-copy", "history.menu-copy-md",
+        "history.menu-share", "history.menu-share-audio", "history.menu-download",
+        "history.menu-keep", "history.menu-redo", "history.menu-refresh", "history.menu-delete",
     ]
     # Every row's glyph exists in the page's inline sprite: a name the sprite
     # lacks draws nothing and leaves the row's label out of line.
@@ -303,7 +315,7 @@ def test_take_menu_shares_copies_markdown_and_arms_delete(
     )
     assert unresolved == [], unresolved
 
-    items.filter(has_text="Share").click()
+    items.filter(has_text="Share text").click()
     expect(menu).to_have_count(0)
     authed_page.wait_for_function("window.__shared.length === 1")
     assert authed_page.evaluate("window.__shared") == [{"text": "first line\nsecond line"}]
@@ -335,6 +347,42 @@ def test_take_menu_shares_copies_markdown_and_arms_delete(
     expect(sheet).to_be_hidden()
 
 
+def test_open_take_plays_its_audio_and_shares_the_file(authed_page: Page, base_url: str) -> None:
+    """The open take plays the recording and its Share audio hands that file
+    to the share sheet; Keep from the menu shows in the open take, and a take
+    past its audio window offers neither (#733)."""
+    _phone(authed_page)
+    _mock_sessions(authed_page)
+    authed_page.add_init_script(_SHARE_AND_CLIPBOARD)
+    _texts(authed_page, ["sess-00", "sess-01"])
+    authed_page.route("**/api/sessions/sess-00/audio?*", lambda route: route.fulfill(
+        body=b"not really audio", content_type="audio/mp4",
+        headers={"content-disposition": 'attachment; filename="take-invented.m4a"'},
+    ))
+    authed_page.route("**/api/sessions/sess-00/kept", lambda route: route.fulfill(json={"kept": True}))
+    authed_page.goto(f"{base_url}/", wait_until="domcontentloaded")
+    authed_page.click("#tabHistory")
+
+    authed_page.locator("#latestMore").click()
+    authed_page.get_by_role("menuitem", name="Keep this take").click()
+    sheet = authed_page.locator("#takeSheet")
+    authed_page.locator("#latestText").click()
+    expect(sheet.locator("#takeKeep")).to_have_text("Kept, tap to release")
+    expect(sheet.locator("#takeAudio")).to_have_attribute("src", re.compile(r"^blob:"))
+    sheet.locator("#takeShareAudio").click()
+    authed_page.wait_for_function("window.__shared.length === 1")
+    assert authed_page.evaluate(
+        "window.__shared[0].files.map(f => [f.name, f.type, f.size])"
+    ) == [["take-invented.m4a", "audio/mp4", 16]]
+    sheet.locator(".detail-close").click()
+
+    authed_page.locator("#historyGroups .take-row").first.locator(".history-main").click()
+    expect(sheet.locator("#takePlayer")).to_be_hidden()
+    expect(sheet.locator("#takeShareAudio")).to_be_hidden()
+    expect(sheet.locator("#takeShareText")).to_be_visible()
+    expect(sheet.locator("#takeSize")).to_have_text("Audio removed")
+
+
 def test_take_menu_hides_share_without_a_share_sheet(authed_page: Page, base_url: str) -> None:
     """A browser with no navigator.share (most desktops) gets no dead Share row."""
     _phone(authed_page)
@@ -344,7 +392,8 @@ def test_take_menu_hides_share_without_a_share_sheet(authed_page: Page, base_url
     authed_page.click("#tabHistory")
     authed_page.locator("#latestMore").click()
     expect(authed_page.get_by_role("menu").get_by_role("menuitem")).to_have_text(
-        ["Open take", "Copy as Markdown", "Download audio", "Refresh", "Delete"]
+        ["Open take", "Copy", "Copy as Markdown", "Download audio", "Keep this take",
+         "Redo transcription", "Refresh", "Delete"]
     )
 
 

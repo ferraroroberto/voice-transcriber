@@ -1,6 +1,6 @@
 /* History — the Latest take card, the day-grouped take list (paged),
- * Select mode for a multi-take copy, Send to task-os, the take sheet (full
- * text, Copy, Redo, facts, Delete) and Settings' delete-all action.
+ * each take's kebab, Select mode for a multi-take copy and Settings'
+ * delete-all action. What the kebab runs on one take is in take-sheet.js.
  *
  * One in-memory list (state.historyTakes, newest first) is the source of
  * truth: every page load, select toggle or refresh re-renders the card and
@@ -14,26 +14,21 @@ import { emptyStateEl } from '../_vendored/surfaces/empty-state/empty-state.js';
 import { icon } from '../_vendored/shell/icons/icons.js';
 import { createRowMenu } from '../_vendored/controls/row-menu/row-menu.js';
 import { els, state } from '../state.js';
-import { isTake } from '../record/take.js';
-import { openDownloadSheet, setTakeDownload } from '../record/download.js';
+import { openDownloadSheet } from '../record/download.js';
 import { authFetch } from '../api.js';
+import { copyText, formatWhen, capitalize, setHeadLine, showToast } from '../ui.js';
 import {
-  capitalize, copyText, formatWhen, hideToast, renderTextCard, renderTranscript,
-  setHeadLine, showToast, showToastFor,
-} from '../ui.js';
-import { mergeForAppend } from '../record/recorder.js';
+  armDelete, closeTakeSheet, copyTake, copyTakeAsMarkdown, fetchTakeText, formatClock, keepLabel,
+  languageIso, languageLabel, openTakeSheet, releaseDeletedSession, retranscribe,
+  sendTakeToTaskOs, setKept, shareAudio, shareText, wideLayout,
+} from './take-sheet.js';
+import { canShareAudio } from './take-audio.js';
 
 const HISTORY_PAGE_SIZE = 10;
 
-// The wide layout (design.md layout.wide): the same condition as the
-// vendored nav's left rail. There the take sheet's card is shown in place,
-// beside the list, instead of in a modal.
-const wideLayout = window.matchMedia('(min-width: 1100px) and (pointer: fine)');
-
-// The kebab's floating menu (vendored row-menu). Open take is the take sheet
-// (the detail pane on a wide window) that holds Copy, Redo and the facts;
-// Share, Copy as Markdown and Delete act on the take without opening it;
-// Refresh reloads the list. The Latest card and the day rows have one
+// The kebab's floating menu (vendored row-menu). Its Copy, Share, Download,
+// Keep, Redo and Delete are the open take's actions too; Refresh reloads the
+// list. The Latest card and the day rows have one
 // controller each: the Latest card's kebab is one element for the page's life,
 // the rows are rebuilt on every render.
 const rowMenu = surfaceMenu(createRowMenu());
@@ -60,20 +55,38 @@ function takeMenuItems(getTake) {
       onTap: () => openTakeSheet(getTake()),
     },
     {
-      // The share sheet is a phone feature; a browser without it hides the row.
-      label: 'Share', glyph: 'send-horizontal', dataset: { track: 'history.menu-share' },
-      hidden: () => typeof navigator.share !== 'function',
-      onTap: () => shareTake(getTake().session_id),
+      label: 'Copy', glyph: 'clipboard', dataset: { track: 'history.menu-copy' },
+      onTap: () => copyTake(getTake().session_id),
     },
     {
       label: 'Copy as Markdown', glyph: 'copy', dataset: { track: 'history.menu-copy-md' },
       onTap: () => copyTakeAsMarkdown(getTake().session_id),
     },
     {
+      // The share sheet is a phone feature; a browser without it hides the row.
+      label: 'Share text', glyph: 'send-horizontal', dataset: { track: 'history.menu-share' },
+      hidden: () => typeof navigator.share !== 'function',
+      onTap: () => shareText(getTake().session_id),
+    },
+    {
+      label: 'Share audio', glyph: 'audio-lines', dataset: { track: 'history.menu-share-audio' },
+      hidden: () => getTake().has_audio === false || !canShareAudio(),
+      onTap: () => shareAudio(getTake()),
+    },
+    {
       // Past the audio window there is nothing left to download.
       label: 'Download audio', glyph: 'download', dataset: { track: 'history.menu-download' },
       hidden: () => getTake().has_audio === false,
       onTap: () => openDownloadSheet(getTake().session_id, null, getTake().tracks),
+    },
+    {
+      label: () => keepLabel(getTake().kept), glyph: 'lock', dataset: { track: 'history.menu-keep' },
+      onTap: () => setKept(getTake(), !getTake().kept),
+    },
+    {
+      label: 'Redo transcription', glyph: 'rotate-cw', dataset: { track: 'history.menu-redo' },
+      hidden: () => getTake().has_audio === false,
+      onTap: () => retranscribe(getTake().session_id),
     },
     {
       // Off until Settings turns it on: it needs task-os running on the PC.
@@ -174,12 +187,12 @@ export function renderHistoryHeadLine() {
   if (typeof n !== 'number') return;
   const days = state.config && state.config.history_retention_days;
   const takes = `${n} take${n === 1 ? '' : 's'}`;
-  setHeadLine(els.historyHeadLine, days ? `${takes} · audio kept ${days} days` : takes);
+  setHeadLine(els.historyHeadLine, days ? `${takes} · kept ${days} days` : takes);
 }
 
 // ------------------------------------------------------------ rendering
 
-function renderHistory() {
+export function renderHistory() {
   const takes = state.historyTakes;
   const selecting = state.historySelecting;
   els.historyGroups.classList.toggle('selecting', selecting);
@@ -221,6 +234,7 @@ function renderLatestCard(s) {
   els.latestText.textContent = s.polished_preview || s.transcript_preview || '(no transcript)';
   els.latestMeta.textContent = '';
   els.latestMeta.append(...takeMeta(s));
+  els.latestOpen.onclick = () => openTakeSheet(s);
   els.latestCopy.onclick = () => copyTake(s.session_id, els.latestCopy);
   latestTake = s;
   if (!latestMenuBound) {
@@ -295,15 +309,6 @@ function rowSourceLabel(src) {
   return src;
 }
 
-function languageIso(lang) {
-  if (!lang) return '';
-  const wanted = String(lang).toLowerCase();
-  const hit = ((state.config && state.config.languages) || []).find(
-    (l) => typeof l === 'object' && (l.iso === wanted || String(l.label).toLowerCase() === wanted)
-  );
-  return hit ? hit.iso : '';
-}
-
 // A row's meta: "61 words · 0:27 · This app" as plain text, then a neutral
 // language chip only when the take is not in the default language.
 function takeMeta(s) {
@@ -348,7 +353,7 @@ function formatTime(iso) {
 
 // One take is one action-row (design.md): the time as its lead, one line
 // of text, plain meta, and one trailing kebab that opens the take menu. Tapping the
-// row copies the take; in Select mode it ticks it instead, and the lead
+// row opens the take; in Select mode it ticks it instead, and the lead
 // shows the tick.
 function renderHistoryItem(s) {
   const li = document.createElement('li');
@@ -378,9 +383,8 @@ function renderHistoryItem(s) {
     main.setAttribute('aria-pressed', String(picked));
     main.title = 'Select this take';
   }
-  // Outside Select mode the row has no title: a tap-to-copy row is a whole-row
-  // action-row named by its own text, and a "Copy …" title would make it read
-  // as a second copy button.
+  // Outside Select mode the row has no title: it is a whole-row action-row
+  // named by its own text.
 
   const preview = document.createElement('span');
   preview.className = 'preview';
@@ -395,17 +399,10 @@ function renderHistoryItem(s) {
     meta.append(when);
   }
   meta.append(...takeMeta(s));
-  // Where the "Copied" confirmation flashes (ui.js flashCopied restores the
-  // empty idle state afterwards).
-  const copiedFlag = document.createElement('span');
-  copiedFlag.className = 'history-copied';
-  copiedFlag.setAttribute('role', 'status');
-  meta.append(copiedFlag);
-
   main.append(preview, meta);
   main.addEventListener('click', () => {
     if (state.historySelecting) toggleSelected(s.session_id);
-    else copyTake(s.session_id, copiedFlag);
+    else openTakeSheet(s);
   });
   li.append(lead, main);
 
@@ -446,390 +443,6 @@ function renderSelectBar() {
 export function initSelectMode() {
   els.selectCancel.addEventListener('click', () => setSelecting(false));
   els.copySelection.addEventListener('click', onCopySelection);
-}
-
-// Full text of a take. The list payload only carries 200-char previews, so
-// fetch on demand: what the user pastes matches what's on disk.
-async function fetchTakeText(id) {
-  const r = await authFetch(`/api/sessions/${id}/text`);
-  if (!r.ok) throw new Error(await r.text());
-  const data = await r.json();
-  return data.polished || data.transcript || '';
-}
-
-// One take as a Markdown list item: continuation lines are indented so a
-// multi-line take stays inside its bullet when pasted into notes or a task.
-function asMarkdownBullet(text) {
-  const lines = text.trim().split(/\r?\n/);
-  return '- ' + lines.map((l, i) => (i && l ? '  ' + l : l)).join('\n');
-}
-
-async function copyTakeAsMarkdown(id) {
-  try {
-    const full = await fetchTakeText(id);
-    if (!full.trim()) {
-      showToast('This take has no text', 'error');
-      return;
-    }
-    if (await copyText(asMarkdownBullet(full))) showToast('Copied as Markdown');
-  } catch (err) {
-    showToast('Copy failed: ' + (err.message || err), 'error');
-  }
-}
-
-// One tap makes the take an Inbox task. The server does the call (task-os
-// trusts the PC, not the phone) and sends the same take only once, so a
-// second tap says so instead of making a duplicate.
-async function sendTakeToTaskOs(id) {
-  try {
-    const r = await authFetch(`/api/sessions/${id}/task-os`, { method: 'POST' });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.detail || `HTTP ${r.status}`);
-    showToast(data.outcome === 'created' ? 'Sent to task-os' : 'Already in task-os');
-  } catch (err) {
-    showToast("Couldn't send to task-os: " + (err.message || err), 'error');
-  }
-}
-
-// The OS share sheet, with the full text rather than the preview. Closing the
-// sheet is a choice, not an error; a browser that refuses the share (the tap's
-// activation can lapse during the fetch) gets the text on the clipboard.
-async function shareTake(id) {
-  let full;
-  try {
-    full = (await fetchTakeText(id)).trim();
-  } catch (err) {
-    showToast('Share failed: ' + (err.message || err), 'error');
-    return;
-  }
-  if (!full) {
-    showToast('This take has no text', 'error');
-    return;
-  }
-  try {
-    await navigator.share({ text: full });
-  } catch (err) {
-    if (err && err.name === 'AbortError') return;
-    if (await copyText(full)) showToast('Share unavailable — copied instead');
-  }
-}
-
-async function copyTake(id, flag) {
-  try {
-    const full = await fetchTakeText(id);
-    if (!full) {
-      showToast('This take has no text', 'error');
-      return;
-    }
-    await copyText(full, flag);
-  } catch (err) {
-    showToast('Copy failed: ' + (err.message || err), 'error');
-  }
-}
-
-// The Text card keeps showing a deleted take's text. Dropping its session id
-// makes that text an unsaved paste again (Polish stops posting to a removed
-// session, Save reappears). Only while idle: mid-take the id is still the
-// live /chunk and /finish target. `id` null means every take was removed.
-function releaseDeletedSession(id) {
-  if (!id || state.downloadId === id) setTakeDownload(null);
-  if (!isTake('idle') || !state.sessionId) return;
-  if (id && state.sessionId !== id) return;
-  state.sessionId = null;
-  renderTextCard();
-}
-
-async function deleteTake(id) {
-  try {
-    const r = await authFetch(`/api/sessions/${id}`, { method: 'DELETE' });
-    if (!r.ok) throw new Error(await r.text());
-    releaseDeletedSession(id);
-    // Refresh the whole list so counts and pagination stay correct.
-    refreshHistory();
-  } catch (err) {
-    showToast('Delete failed: ' + (err.message || err), 'error');
-  }
-}
-
-// ------------------------------------------------------------ take sheet
-
-const NOT_RECORDED = 'Not recorded';
-// How long the armed "Tap again to delete" waits for the second tap.
-const DELETE_ARM_MS = 4000;
-
-// The sheet is one shared <dialog>; it remembers which take opened it and the
-// full text once fetched (Copy reads it, so it never copies the preview).
-let sheetTake = null;
-let sheetText = '';
-let deleteArmTimer = null;
-
-// The sheet shows the stored source verbatim, "api" included; only
-// this app's own "webapp" reads as a name.
-function sourceLabel(src) {
-  if (!src) return NOT_RECORDED;
-  return src === 'webapp' ? 'This app' : src;
-}
-
-// The sheet says the preset, and when High or Studio did not get what it asked for.
-function qualityLabel(s) {
-  if (!s.quality) return NOT_RECORDED;
-  let name = capitalize(s.quality);
-  // A lossless take says what it holds, read from the file itself.
-  const format = s.master_format;
-  if (format?.codec?.startsWith('pcm') && format.sample_rate && format.channels) {
-    name += ` · lossless ${format.sample_rate / 1000} kHz, ${format.channels} ch`;
-  }
-  if (s.tracks > 1) name += ` · ${s.tracks} mic tracks`;
-  if (s.channels?.length) {
-    name += ` · ${s.channels.map((c, i) => `ch${i + 1} ${c}`).join(', ')}`;
-  }
-  if (s.quality === 'voice' || s.voice_processing === 'off') return name;
-  return s.voice_processing === 'on'
-    ? `${name} · voice processing stayed on`
-    : `${name} · processing not confirmed`;
-}
-
-function languageLabel(lang) {
-  if (!lang) return NOT_RECORDED;
-  const wanted = String(lang).toLowerCase();
-  const hit = ((state.config && state.config.languages) || []).find(
-    (l) => typeof l === 'object' && (l.iso === wanted || String(l.label).toLowerCase() === wanted)
-  );
-  return hit ? hit.label : capitalize(String(lang));
-}
-
-// The Language fact is a select so Redo can run in another language. Preset
-// to the take's own language; a take that predates the field (or holds one the
-// list no longer names) gets its own first option so nothing is silently
-// swapped, and redoing in it sends no language, as before.
-function fillTakeLanguage(lang) {
-  const sel = els.takeLanguage;
-  sel.innerHTML = '';
-  const known = languageIso(lang);
-  if (!known) sel.appendChild(new Option(languageLabel(lang), lang || ''));
-  for (const l of (state.config && state.config.languages) || []) {
-    if (typeof l === 'object') sel.appendChild(new Option(l.label, l.iso));
-  }
-  sel.value = known || lang || '';
-  sel.dataset.initial = sel.value;
-}
-
-function formatClock(sec) {
-  const total = Math.round(sec);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
-
-// "61 words · 0:27"; the word count joins once the full text has landed.
-function lengthLabel(s, text) {
-  const parts = [];
-  if (text) {
-    const words = text.trim().split(/\s+/).filter(Boolean).length;
-    parts.push(`${words} word${words === 1 ? '' : 's'}`);
-  }
-  if (typeof s.duration_seconds === 'number') parts.push(formatClock(s.duration_seconds));
-  return parts.length ? parts.join(' · ') : NOT_RECORDED;
-}
-
-function servedByLabel(s) {
-  if (!s.served_model) return NOT_RECORDED;
-  return s.served_host ? `${s.served_model} · ${s.served_host}` : s.served_model;
-}
-
-function armDelete() {
-  clearTimeout(deleteArmTimer);
-  els.takeDelete.dataset.armed = '1';
-  els.takeDelete.querySelector('.take-delete-label').textContent = 'Tap again to delete';
-  deleteArmTimer = setTimeout(disarmDelete, DELETE_ARM_MS);
-}
-
-function disarmDelete() {
-  clearTimeout(deleteArmTimer);
-  deleteArmTimer = null;
-  delete els.takeDelete.dataset.armed;
-  els.takeDelete.querySelector('.take-delete-label').textContent = 'Delete take';
-}
-
-// Mark the row whose take the wide layout's detail pane shows.
-function markOpenRow() {
-  for (const row of els.historyGroups.querySelectorAll('.take-row')) {
-    row.classList.toggle('open', row.dataset.sessionId === state.historyOpenId);
-  }
-}
-
-// Put the take card where the layout wants it: in the detail pane beside the
-// list on a wide window, in the modal sheet otherwise. Moving the one card
-// keeps one renderer and one set of handlers for both.
-function placeTakeCard() {
-  if (wideLayout.matches) {
-    if (els.takeSheet.open) els.takeSheet.close();
-    if (els.takeCard.parentElement !== els.takeDetail) els.takeDetail.append(els.takeCard);
-  } else {
-    if (els.takeCard.parentElement !== els.takeSheet) els.takeSheet.append(els.takeCard);
-    els.takeDetail.hidden = true;
-    state.historyOpenId = null;
-    markOpenRow();
-  }
-}
-
-function closeTakeSheet() {
-  if (wideLayout.matches) {
-    els.takeDetail.hidden = true;
-    state.historyOpenId = null;
-    markOpenRow();
-    disarmDelete();
-    sheetTake = null;
-  } else {
-    els.takeSheet.close();
-  }
-}
-
-async function openTakeSheet(s) {
-  if (sheetTake && sheetTake.session_id === s.session_id && wideLayout.matches && !els.takeDetail.hidden) return;
-  sheetTake = s;
-  sheetText = '';
-  disarmDelete();
-  els.takeSheetTitle.textContent = formatWhen(s.created_at);
-  // The preview fills the box at once; the full text replaces it on arrival.
-  els.takeSheetText.textContent = s.polished_preview || s.transcript_preview || '';
-  els.takeSheetText.scrollTop = 0;
-  els.takeLength.textContent = lengthLabel(s, '');
-  fillTakeLanguage(s.language);
-  els.takeSource.textContent = sourceLabel(s.source);
-  els.takeQuality.textContent = qualityLabel(s);
-  els.takeServedBy.textContent = servedByLabel(s);
-  // Past the audio window only the text is left, so there is nothing to redo.
-  els.takeRedo.hidden = s.has_audio === false;
-  els.takeSheetDownload.hidden = s.has_audio === false;
-  els.takeByChannel.hidden = s.has_audio === false
-    || ((s.channels?.length || 0) < 2 && !(s.tracks > 1));
-  els.takeByChannel.querySelector('.take-by-channel-label').textContent =
-    s.tracks > 1 ? 'Transcribe each track' : 'Transcribe each channel';
-  showKept(s.kept === true);
-  if (wideLayout.matches) {
-    state.historyOpenId = s.session_id;
-    els.takeDetail.hidden = false;
-    markOpenRow();
-  } else {
-    els.takeSheet.showModal();
-  }
-  try {
-    const full = await fetchTakeText(s.session_id);
-    if (sheetTake !== s) return;  // closed, or another take opened meanwhile
-    sheetText = full;
-    els.takeSheetText.textContent = full || '(no transcript)';
-    els.takeLength.textContent = lengthLabel(s, full);
-  } catch (err) {
-    console.warn('take text failed:', err);
-  }
-}
-
-function showKept(kept) {
-  els.takeKeep.setAttribute('aria-pressed', String(kept));
-  els.takeKeep.querySelector('.take-keep-label').textContent = kept ? 'Kept, tap to release' : 'Keep this take';
-}
-
-export function initTakeSheet() {
-  const dlg = els.takeSheet;
-  placeTakeCard();
-  wideLayout.addEventListener('change', () => {
-    placeTakeCard();
-    if (wideLayout.matches) renderHistory();
-  });
-  els.takeCard.querySelector('.detail-close').addEventListener('click', closeTakeSheet);
-  // A tap on the backdrop (the dialog element itself, outside its card) dismisses.
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-  dlg.addEventListener('close', () => {
-    disarmDelete();
-    hideToast(els.takeToast);
-    sheetTake = null;
-  });
-  els.takeCopy.addEventListener('click', () => {
-    if (!sheetText) {
-      const why = sheetTake ? 'Still loading this take' : 'This take has no text';
-      showToastFor(els.takeCopy, why, 'error');
-      return;
-    }
-    copyText(sheetText, els.takeCopy);
-  });
-  els.takeSheetDownload.addEventListener('click', () => {
-    if (sheetTake) openDownloadSheet(sheetTake.session_id, els.takeSheetDownload, sheetTake.tracks);
-  });
-  els.takeKeep.addEventListener('click', async () => {
-    const take = sheetTake;
-    if (!take) return;
-    const kept = els.takeKeep.getAttribute('aria-pressed') !== 'true';
-    try {
-      const r = await authFetch(`/api/sessions/${encodeURIComponent(take.session_id)}/kept`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kept }),
-      });
-      if (!r.ok) throw new Error(String(r.status));
-    } catch (err) {
-      console.warn('keep failed:', err);
-      showToastFor(els.takeKeep, "Couldn't change that", 'error');
-      return;
-    }
-    take.kept = kept;
-    if (sheetTake === take) showKept(kept);
-    renderHistory();
-  });
-  els.takeRedo.addEventListener('click', () => {
-    const id = sheetTake && sheetTake.session_id;
-    // Unchanged → no language query, so the server reuses the take's own.
-    const lang = els.takeLanguage.value;
-    const changed = lang !== els.takeLanguage.dataset.initial;
-    closeTakeSheet();
-    if (id) retranscribe(id, changed ? lang : '');
-  });
-  els.takeByChannel.addEventListener('click', () => {
-    const id = sheetTake && sheetTake.session_id;
-    const lang = els.takeLanguage.value;
-    const changed = lang !== els.takeLanguage.dataset.initial;
-    closeTakeSheet();
-    if (id) retranscribe(id, changed ? lang : '', true);
-  });
-  // Two taps on the same row delete: the first arms it ("Tap again to
-  // delete"), the second confirms. It disarms after a few seconds and
-  // whenever the sheet closes. Replaces the native confirm() (fleet modal
-  // contract: never the browser's own dialogs).
-  els.takeDelete.addEventListener('click', async () => {
-    const id = sheetTake && sheetTake.session_id;
-    if (!id) return;
-    if (!els.takeDelete.dataset.armed) {
-      armDelete();
-      return;
-    }
-    closeTakeSheet();
-    await deleteTake(id);
-  });
-}
-
-async function retranscribe(id, language = '', byChannel = false) {
-  // Redo repoints state.sessionId at the old take; mid-recording that would
-  // redirect the live take's remaining /chunk and /finish calls to it.
-  if (!isTake('idle')) {
-    showToast('Finish the current take first', 'error');
-    return;
-  }
-  showToast('Re-transcribing…');
-  try {
-    const query = new URLSearchParams();
-    if (language) query.set('language', language);
-    if (byChannel) query.set('by_channel', 'true');
-    const r = await authFetch(
-      `/api/sessions/${id}/retranscribe${query.size ? `?${query}` : ''}`,
-      { method: 'POST' },
-    );
-    if (!r.ok) throw new Error(await r.text());
-    const data = await r.json();
-    state.sessionId = id;
-    renderTranscript(mergeForAppend(state.transcript, data.transcript || ''));
-    refreshHistory();
-    showToast('Done');
-  } catch (err) {
-    showToast('Re-transcribe failed', 'error');
-  }
 }
 
 // Settings › History › Delete all takes: confirmed in a sheet, never

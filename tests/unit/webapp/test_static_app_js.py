@@ -274,11 +274,11 @@ class TestHistoryButtonEmphasis:
         assert 'id="cleanAll"' not in foot.group(1)
         assert 'id="cleanAll" type="button" class="button-tint danger" aria-haspopup="dialog"' in index_html
 
-    def test_history_row_is_tap_to_copy_with_one_overflow(
+    def test_history_row_is_tap_to_open_with_one_overflow(
         self, app_js: str, index_html: str
     ):
-        """A take is an action-row (design.md): tapping the body copies it and
-        one overflow button opens the take sheet. The row builds no per-row
+        """A take is an action-row (design.md): tapping the body opens it and
+        one overflow button holds its actions. The row builds no per-row
         button strip; in the sheet Copy is the surface tier and Delete comes
         last as the outlined destructive button (unfilled at rest), confirmed
         by a second tap rather than the browser's confirm() (#213, #261, #281)."""

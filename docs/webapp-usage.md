@@ -137,7 +137,7 @@ To measure the drift of your two devices, run `.venv\Scripts\python.exe scripts\
 
 ### Downloading a take's audio
 
-**Download audio** is on the Record card once a take's audio is on the PC (before the transcript lands, and after a failed one), in a take's **⋮** menu and on its take sheet. **As recorded** is the untouched original (WebM, or MP4 from an iPhone, or lossless WAV for a Studio take), named with the take's date and preset. **As WAV** converts it with ffmpeg to 16-bit PCM at the same rate and channel count; a Studio master is already WAV and comes unchanged. **Voice clean-up** (cuts rumble below 80 Hz, compresses gently, limits peaks) and **Podcast** (the same, then two-pass loudness to -16 LUFS) give a processed WAV at the master's rate and channels, with the preset in the file name; the stored original never changes. Both need ffmpeg. The browser holds the whole file while it downloads, so a very long take needs that much memory or disk on the device. A take past the audio window has nothing to download.
+**Download audio** is on the Record card once a take's audio is on the PC (before the transcript lands, and after a failed one), in a take's **⋮** menu and in the open take. **As recorded** is the untouched original (WebM, or MP4 from an iPhone, or lossless WAV for a Studio take), named with the take's date and preset. **As WAV** converts it with ffmpeg to 16-bit PCM at the same rate and channel count; a Studio master is already WAV and comes unchanged. **Voice clean-up** (cuts rumble below 80 Hz, compresses gently, limits peaks) and **Podcast** (the same, then two-pass loudness to -16 LUFS) give a processed WAV at the master's rate and channels, with the preset in the file name; the stored original never changes. Both need ffmpeg. The browser holds the whole file while it downloads, so a very long take needs that much memory or disk on the device. A take past the audio window has nothing to download.
 
 **Trim and cut silence** in the download sheet opens a second sheet with the take's waveform. Set the **In** and **Out** points with the sliders or in seconds, and switch **Cut silence** on to shorten every pause longer than 0.5, 1 or 2 seconds to that length (silence is anything below -50, -40 or -30 dB). Leading silence is cut the same way. On a two-channel take only the stretches where both channels are quiet are cut. Both apply to **As WAV**, **Voice clean-up** and **Podcast**, never to **As recorded** or the stored take, and the file name says `-trim` or `-nosilence`. Cutting silence on one track of a two-mic take moves it against the other; trimming both tracks at the same points keeps them aligned. Needs ffmpeg.
 
@@ -197,7 +197,7 @@ raise it (e.g. `-45`) if hallucinations get through anyway.
 While recording, audio is streamed to the PC every second and persisted
 to `archive/YYYY/MM/DD/HH-MM-SS-<id>/raw.webm`. If your phone dies or
 the connection drops mid-record, the partial recording is still on the
-PC — a take's **⋮** sheet in the **History** view offers *Redo transcription*,
+PC — a take in the **History** view offers *Redo transcription*,
 which replays whisper on any saved take.
 
 ### Quiet-environment gain boost
