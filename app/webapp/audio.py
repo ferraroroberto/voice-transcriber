@@ -24,7 +24,10 @@ from typing import Optional
 
 from src import runtime_files
 from src.audio.export_chain import (
-    EXPORT_PRESETS, cleanup_filter, loudness_filter, measure_filter,
+    EXPORT_PRESETS,
+    cleanup_filter,
+    loudness_filter,
+    measure_filter,
 )
 from src.audio.ffmpeg_tool import FFMPEG_INSTALL_COMMAND, find_ffmpeg
 from src.audio.master_format import probe_master_format
