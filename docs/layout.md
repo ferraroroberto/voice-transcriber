@@ -21,6 +21,7 @@ voice-transcriber/
 │   │   ├── recorder.py                # sounddevice capture
 │   │   ├── gain.py                    # quiet-env gain boost — post-silence-gate
 │   │   ├── silence.py                 # RMS dBFS gate
+│   │   ├── master_format.py           # names the master's container, codec, channels and rate from its bytes
 │   │   ├── ffmpeg_tool.py             # finds ffmpeg (PATH, vendor/, winget folders); the one install command; the installer's probe
 │   │   ├── recording_pipeline.py      # silence-gate -> gain-boost -> transcribe
 │   │   └── mic_glyph.py               # runtime state-tinted tray renderer

@@ -7,8 +7,8 @@ Layout:
         MM/
           DD/
             HH-MM-SS-<id>/
-              raw.webm                browser-uploaded audio
-              audio.wav               transcoded mono 16 kHz, fed to whisper
+              raw.webm                the master: the audio as sent, never re-encoded
+              audio.wav               derived 16 kHz mono copy, fed to whisper
               transcript.txt          whisper output
               polished.txt            LLM-hub output (only if polished)
               polish_request.json     prompt payload (only if polished)
@@ -125,6 +125,9 @@ class SessionMeta:
     # History's take sheet can show it later). None on takes made before that.
     served_model: Optional[str] = None
     served_host: Optional[str] = None
+    # Container, codec, channels and sample rate read from the master's bytes
+    # (``raw_format`` is only what the caller declared). None on older takes.
+    master_format: Optional[dict] = None
     extra: dict = field(default_factory=dict)
 
 

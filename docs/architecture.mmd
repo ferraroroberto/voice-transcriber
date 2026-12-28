@@ -98,6 +98,7 @@ flowchart TB
     SPEAKERLABEL["speaker_label.py\nstrip fabricated leading speaker labels"]
     DISFLUENCY["disfluency.py\nstrip spoken filler words (uh/um),\nconfig/disfluencies.json overrides"]
     INJECT["inject.py\nclipboard + caret paste"]
+    MASTERFORMAT["master_format.py\nnames the master's format (WAV header, else ffprobe)"]
     FFMPEGTOOL["ffmpeg_tool.py\nfinds ffmpeg (PATH, vendor/, winget folders),\nholds the one install command; installer probe"]
     STATICVER["static_versioning.py\ncontent-hash asset URLs"]
     MICGLYPH["mic_glyph.py\nruntime state-tinted tray renderer —\nsame mic.svg silhouette as brand_gen"]
@@ -158,6 +159,8 @@ flowchart TB
   TRAYPY --> FFMPEGTOOL
   AUDIOPY --> FFMPEGTOOL
   ROUTERS --> FFMPEGTOOL
+  ROUTERS --> MASTERFORMAT
+  MASTERFORMAT --> FFMPEGTOOL
 
   subgraph vendor["vendor/whisper.cpp (gitignored, fetched by setup.bat)"]
     WHISPERBIN["whisper-server(.exe) + ggml-large-v3-turbo.bin"]

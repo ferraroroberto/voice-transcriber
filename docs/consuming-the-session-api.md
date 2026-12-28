@@ -370,6 +370,15 @@ file is always named `raw.webm` regardless of the real container, and
 ffmpeg sniffs the actual format at transcode time. Send a truthful
 `Content-Type` anyway; it's recorded in `meta.json` as `raw_format`.
 
+**The raw file is the take's master.** It is never re-encoded or rewritten:
+every transcription works from a derived 16 kHz mono copy (`audio.wav`), which
+is where a stereo master is downmixed. A second `/upload` with *different*
+audio on a session that already holds a recording answers `409`; re-sending
+the same bytes is a normal retry. What the file really is goes into
+`meta.json` as `master_format` (`container`, `codec`, `channels`,
+`sample_rate`), read from its bytes; a `null` field could not be established
+(anything but WAV needs `ffprobe` for the last three).
+
 If you're a non-browser consumer with arbitrary audio, anything ffmpeg
 can decode works for the single-shot `/upload` path.
 

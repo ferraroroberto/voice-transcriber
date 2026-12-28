@@ -9,11 +9,12 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import contextlib
 import logging
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, AsyncIterator, Dict, List, Optional
 
 # Third-party imports
 from fastapi import (
@@ -28,6 +29,7 @@ from fastapi import (
 from fastapi.responses import StreamingResponse
 
 from app.webapp.audio import (
+    DEFAULT_SAMPLE_RATE,
     AudioToolMissing,
     AudioTranscodeError,
     transcode_to_wav,
@@ -39,6 +41,7 @@ from app.webapp.route_pools import AUDIO_FILES, SERVICE_CALLS, run_on
 from app.webapp.routers._helpers import current_webapp_config, maybe_json
 from src import TranscriptionClient, TranscriptionError, runtime_files
 from src.audio.gain import apply_gain_to_wav
+from src.audio.master_format import probe_master_format
 from src.audio.silence import is_silent_wav
 from src.history import activity_log
 from src.history.archive import SessionArchive, parse_created_at
@@ -138,13 +141,21 @@ async def upload_and_transcribe(
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="empty upload")
 
+    # A master is written once. The same bytes again is a retry.
     raw_path = session.raw_path()
-    runtime_files.save_bytes(raw_path, raw_bytes)
-    session.meta.raw_bytes = len(raw_bytes)
-    session.meta.raw_format = file.content_type or "audio/webm;codecs=opus"
-    session.write_meta()
+    if not raw_path.exists() or raw_path.stat().st_size == 0:
+        runtime_files.save_bytes(raw_path, raw_bytes)
+        session.meta.raw_bytes = len(raw_bytes)
+        session.meta.raw_format = file.content_type or "audio/webm;codecs=opus"
+        session.write_meta()
+    elif raw_path.stat().st_size != len(raw_bytes) or raw_path.read_bytes() != raw_bytes:
+        raise HTTPException(
+            status_code=409,
+            detail="this session already holds a recording: create a new session for another one",
+        )
 
-    return await _transcribe_session_payload(request, session, language, translate=translate)
+    async with _recording_master_format(session):
+        return await _transcribe_session_payload(request, session, language, translate=translate)
 
 
 @router.post("/api/sessions/{session_id}/chunk")
@@ -270,11 +281,12 @@ async def finish_session(
     if worker is not None:
         await worker.quiesce()
     try:
-        result = _serve_covering_partial(request, session, worker, language, translate)
-        if result is None:
-            result = await _transcribe_session_payload(
-                request, session, language, translate=translate,
-            )
+        async with _recording_master_format(session):
+            result = _serve_covering_partial(request, session, worker, language, translate)
+            if result is None:
+                result = await _transcribe_session_payload(
+                    request, session, language, translate=translate,
+                )
         # Broadcast the final transcript to any open SSE stream.
         if worker is not None:
             await worker.finalise(result.get("transcript", "") or "")
@@ -348,7 +360,8 @@ async def retranscribe(
             status_code=404,
             detail="raw audio missing — nothing to re-transcribe",
         )
-    return await _transcribe_session_payload(request, session, language, translate=translate)
+    async with _recording_master_format(session):
+        return await _transcribe_session_payload(request, session, language, translate=translate)
 
 
 async def _polish_and_persist(
@@ -632,6 +645,20 @@ async def delete_old_sessions(
 # --------------------------------------------------------------- helpers
 
 
+@contextlib.asynccontextmanager
+async def _recording_master_format(session) -> AsyncIterator[None]:
+    """Record the master's format on the take, probing beside the block's work
+    so a transcription does not wait for it. Recorded on a failed one too."""
+    probe = asyncio.ensure_future(
+        run_on(AUDIO_FILES, probe_master_format, session.raw_path())
+    )
+    try:
+        yield
+    finally:
+        session.meta.master_format = await probe
+        session.write_meta()
+
+
 async def _transcribe_session_payload(
     request: Request,
     session,
@@ -645,7 +672,7 @@ async def _transcribe_session_payload(
 
     try:
         await run_on(
-            AUDIO_FILES, transcode_to_wav, raw_path, wav_path, app_cfg.sample_rate,
+            AUDIO_FILES, transcode_to_wav, raw_path, wav_path, DEFAULT_SAMPLE_RATE,
         )
     except AudioToolMissing as exc:
         activity_log.record_event(
@@ -872,7 +899,7 @@ def _ensure_partial_worker(app: FastAPI, session) -> PartialWorker:
 
     async def _transcode(src: Path, dst: Path) -> None:
         await run_on(
-            AUDIO_FILES, transcode_to_wav, src, dst, app_cfg.sample_rate,
+            AUDIO_FILES, transcode_to_wav, src, dst, DEFAULT_SAMPLE_RATE,
         )
 
     effective_interval = interval if interval > 0 else 2.0
