@@ -389,6 +389,8 @@ html, body {
    them unevenly. */
 .mode-language { flex-basis: 100%; justify-content: center; }
 .mode-quality { flex-basis: 100%; justify-content: center; }
+.mode-item.mode-capture { flex-basis: 100%; justify-content: center; font-size: 0.875rem; font-weight: 400; }
+.mode-item.mode-capture[hidden] { display: none; }
 .mode-language .select-native { max-width: 11rem; text-overflow: ellipsis; }
 
 /* ---------- cards ---------- */

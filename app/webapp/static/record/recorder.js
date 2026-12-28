@@ -30,6 +30,7 @@ import { beginTake, endTake, isTake, transition } from './take.js';
 import {
   audioConstraintsFor, pressedQuality, recorderEnvFor, trackSettings, voiceProcessing,
 } from './quality.js';
+import { canCapturePcm, createPcmCapture } from './pcm-capture.js';
 
 // The take's mic notice (input name, level strip, silent-mic warning) is the
 // vendored mic-notice; this module only owns when it starts and ends.
@@ -138,13 +139,16 @@ async function startRecording({ forceAppend = false } = {}) {
   // The preset is fixed at the tap, so the switch is locked until the take settles.
   const take = {
     rec: null, session: null, incognito: isOn(els.incognitoToggle), micLost: false,
-    quality: pressedQuality(els.recordQuality), voiceProcessing: 'unknown',
+    quality: pressedQuality(els.recordQuality), voiceProcessing: 'unknown', pcm: null,
   };
   activeTake = take;
   lockQuality(true);
+  showCapture('');
+  // Built inside the tap for the same iOS reason as the level source.
+  if (take.quality === 'studio') take.pcm = openPcmCapture();
   take.rec = createRecorder({
     constraints: { audio: audioConstraintsFor(take.quality, buildAudioConstraints()) },
-    env: recorderEnvFor(take.quality),
+    env: take.pcm ? take.pcm.env : recorderEnvFor(take.quality),
     openSession: signal => openTakeSession(take, signal),
     onRecording: info => onTakeRecording(take, info),
     onEnd: result => onTakeEnded(take, result),
@@ -153,10 +157,34 @@ async function startRecording({ forceAppend = false } = {}) {
   await take.rec.start();
 }
 
+// Studio's lossless capture, or null when this browser cannot do it: the take is
+// then compressed, and says so.
+function openPcmCapture() {
+  if (!canCapturePcm()) {
+    showToast('This browser cannot record lossless: Studio is compressed', 'error');
+    return null;
+  }
+  return createPcmCapture({
+    onFormat: ({ sampleRate, channels }) => showCapture(
+      `Lossless · ${sampleRate / 1000} kHz · ${channels} channel${channels === 1 ? '' : 's'}`),
+    onError: () => {
+      showToast('Lossless capture failed — nothing is being recorded', 'error');
+      stopRecording('capture failed');
+    },
+  });
+}
+
+// What the take really captured, under the Quality switch; empty hides it.
+export function showCapture(text) {
+  els.recordCapture.textContent = text;
+  els.recordCapture.hidden = !text;
+}
+
 // The mic was refused or the recorder could not be built: nothing was
 // recorded, so the take is dropped and the button is usable again.
 function failStart(err, stage) {
   console.error(`[recorder] starting the take failed (${stage}):`, err);
+  activeTake?.pcm?.close();
   activeTake = null;
   lockQuality(false);
   clearTakeLevel();
@@ -267,7 +295,8 @@ async function sendAsOneUpload(take, blob) {
   try { id = await take.session; } catch (_) { /* tried once while recording */ }
   if (!id) id = await openServerSession(take);
   state.sessionId = id;
-  enqueueChunkUpload(blob);
+  // A lossless take is too large for one request through the tunnel.
+  for (const piece of take.pcm ? take.pcm.pieces(blob) : [blob]) enqueueChunkUpload(piece);
 }
 
 // The mic ending (unplugged, permission revoked) ends the recorder on its own;

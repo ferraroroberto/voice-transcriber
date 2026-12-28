@@ -3,7 +3,8 @@
  * Voice is dictation: the browser's voice processing stays on and it picks its
  * own bitrate, so nothing here touches it. High and Studio turn echo
  * cancellation, noise suppression and automatic gain off and set the bitrate.
- * Studio records compressed audio until lossless capture exists.
+ * Studio captures lossless PCM (pcm-capture.js) and keeps every channel the mic
+ * offers; its bitrate here is the fallback for a browser that cannot.
  */
 
 'use strict';
@@ -14,12 +15,15 @@ const BITRATES = {
   studio: { mono: 256000, stereo: 510000 },
 };
 
+// The most one audio node carries, so Studio gets whatever the device offers.
+const MAX_CHANNELS = 32;
+
 const PROCESSING = ['echoCancellation', 'noiseSuppression', 'autoGainControl'];
 
 // `base` is the app's device pick: true, or `{deviceId}`.
 export function audioConstraintsFor(quality, base) {
   if (!BITRATES[quality]) return base;
-  const constraints = { ...(base === true ? {} : base), channelCount: { ideal: 2 } };
+  const constraints = { ...(base === true ? {} : base), channelCount: { ideal: quality === 'studio' ? MAX_CHANNELS : 2 } };
   for (const name of PROCESSING) constraints[name] = false;
   return constraints;
 }

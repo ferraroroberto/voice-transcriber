@@ -80,6 +80,7 @@ export const els = {
   translateToggle:  document.getElementById('translateToggle'),
   micSelect:        document.getElementById('micSelect'),
   recordQuality:    document.getElementById('recordQuality'),
+  recordCapture:    document.getElementById('recordCapture'),
   settingsQuality:  document.getElementById('settingsQuality'),
   forceBuiltinMic:  document.getElementById('forceBuiltinMic'),
   gainBoostToggle:  document.getElementById('gainBoostToggle'),

@@ -134,6 +134,10 @@ higher-quality capture is never degraded by transcribing it.
 `src/audio/master_format.py` reads the master's real format into `meta.json`,
 beside the transcription rather than before it.
 
+A Studio take's master is `raw.wav`: the browser streams 24-bit PCM with a
+header whose sizes are open, and `src/audio/wav_sizes.py` writes the real ones
+when the take finishes or is redone.
+
 ### Crash recovery
 Every chunk lands on disk during recording. If the iPhone dies mid-take,
 the partial `raw.webm` is still on the PC. A take's detail sheet exposes

@@ -111,9 +111,9 @@ Three presets, the default saved in **Settings › Sound** and a **Quality** swi
 |---|---|---|
 | **Voice** (default, for dictation) | on | the browser's own |
 | **High** | off | 128 / 256 kbps |
-| **Studio** | off | 256 / 510 kbps |
+| **Studio** | off | lossless 24-bit WAV (no bitrate) |
 
-Voice processing is echo cancellation, noise suppression and automatic gain. It helps dictation and hurts a recording: levels pump and the sound smears. High and Studio ask for two channels and record them when the mic has them. Studio is not lossless yet: it records compressed audio. A History row names High and Studio, and the take sheet's **Quality** fact also says when the browser kept voice processing on, or did not report it. A browser may honour a bitrate only partly.
+Voice processing is echo cancellation, noise suppression and automatic gain. It helps dictation and hurts a recording: levels pump and the sound smears. High asks for two channels and records them when the mic has them. Studio captures PCM at the mic's own sample rate (usually 48 kHz) and keeps every channel the browser delivers; only the copy made for transcription is 16 kHz mono. Record shows what the take really captured, such as *Lossless · 48 kHz · 2 channels*, and the take sheet says it again. It is about 1 GB per hour in stereo (half that in mono), so a 30-minute take is about 520 MB; a WAV past 4 GB keeps open-ended sizes in its header, which not every editor reads. A browser without AudioWorklet records Studio compressed (256 / 510 kbps) and says so. A History row names High and Studio, and the take sheet's **Quality** fact also says when the browser kept voice processing on, or did not report it. A browser may honour a bitrate only partly.
 
 ### Incognito mode
 
