@@ -113,7 +113,8 @@ voice-transcriber/
 │           │   ├── partials.js        # rolling-transcription SSE stream
 │           │   └── polish.js          # polish-text UI flow
 │           ├── history/
-│           │   ├── history.js         # session history display
+│           │   ├── history.js         # the take list, Latest card, Select mode
+│           │   ├── take-sheet.js      # the open take and the actions on one take
 │           │   └── take-audio.js      # the open take's player and Share audio
 │           └── settings/
 │               ├── config.js          # client-side config constants

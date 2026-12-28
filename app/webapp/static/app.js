@@ -49,10 +49,10 @@ import { isTake } from './record/take.js';
 import {
   initDeleteAll,
   initSelectMode,
-  initTakeSheet,
   loadMoreHistory,
   refreshHistory,
 } from './history/history.js';
+import { initTakeSheet } from './history/take-sheet.js';
 import { onPolish, onReset, onSaveTranscript } from './record/polish.js';
 import { initDownloadSheet } from './record/download.js';
 import { refreshSecondMics, syncSecondMic } from './record/second-mic.js';
