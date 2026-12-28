@@ -14,7 +14,7 @@ import contextlib
 import logging
 import re
 from pathlib import Path
-from typing import Any, AsyncIterator, Dict, List, Optional
+from typing import Any, AsyncIterator, Dict, Optional
 
 # Third-party imports
 from fastapi import (
