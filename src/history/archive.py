@@ -8,6 +8,7 @@ Layout:
           DD/
             HH-MM-SS-<id>/
               raw.webm                the master: the audio as sent, never re-encoded
+                                        (raw.wav for a lossless Studio take)
               audio.wav               derived 16 kHz mono copy, fed to whisper
               transcript.txt          whisper output
               polished.txt            LLM-hub output (only if polished)
@@ -96,7 +97,14 @@ def _folder_date(folder: Path) -> Optional[date]:
 
 RAW_AUDIO_FILENAME = "raw.webm"
 WAV_AUDIO_FILENAME = "audio.wav"
-AUDIO_FILENAMES = (RAW_AUDIO_FILENAME, WAV_AUDIO_FILENAME)
+# A Studio take's lossless master, named for what it holds.
+LOSSLESS_AUDIO_FILENAME = "raw.wav"
+# The rolling transcription's copy of one; removed after each pass.
+LOSSLESS_SNAPSHOT_FILENAME = "partial_raw.wav"
+AUDIO_FILENAMES = (
+    RAW_AUDIO_FILENAME, LOSSLESS_AUDIO_FILENAME, LOSSLESS_SNAPSHOT_FILENAME,
+    WAV_AUDIO_FILENAME,
+)
 TRANSCRIPT_FILENAME = "transcript.txt"
 POLISHED_FILENAME = "polished.txt"
 POLISH_REQUEST_FILENAME = "polish_request.json"
@@ -165,7 +173,15 @@ class Session:
         Each chunk is appended as soon as it arrives so a connection drop
         mid-recording never loses data.
         """
-        path = self.folder / RAW_AUDIO_FILENAME
+        path = self.raw_path()
+        if (
+            self.meta.quality == "studio"
+            and not path.exists()
+            and chunk[:4] == b"RIFF" and chunk[8:12] == b"WAVE"
+        ):
+            path = self.folder / LOSSLESS_AUDIO_FILENAME
+            self.meta.raw_format = "audio/wav"
+            self.write_meta()
         with runtime_files.open_for_write(path, "ab") as fh:
             fh.write(chunk)
         size = path.stat().st_size
@@ -234,7 +250,8 @@ class Session:
         return path.read_text(encoding="utf-8") if path.exists() else None
 
     def raw_path(self) -> Path:
-        return self.folder / RAW_AUDIO_FILENAME
+        lossless = self.folder / LOSSLESS_AUDIO_FILENAME
+        return lossless if lossless.exists() else self.folder / RAW_AUDIO_FILENAME
 
     def wav_path(self) -> Path:
         return self.folder / WAV_AUDIO_FILENAME

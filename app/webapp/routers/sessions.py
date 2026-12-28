@@ -43,8 +43,9 @@ from src import TranscriptionClient, TranscriptionError, runtime_files
 from src.audio.gain import apply_gain_to_wav
 from src.audio.master_format import probe_master_format
 from src.audio.silence import is_silent_wav
+from src.audio.wav_sizes import close_wav_sizes
 from src.history import activity_log
-from src.history.archive import SessionArchive
+from src.history.archive import LOSSLESS_AUDIO_FILENAME, SessionArchive
 from src.safe_files.safe_body import limited_body, limited_upload
 from src.safe_files.safe_redact import redact
 from src.settings.app_config import resolve_iso
@@ -277,6 +278,7 @@ async def finish_session(
             detail="no chunks received — nothing to transcribe",
         )
     # Sync the on-disk reality back into meta (chunk endpoint skips this).
+    await _close_lossless_master(session)
     session.meta.raw_bytes = raw_path.stat().st_size
     body = await maybe_json(request)
     duration = body.get("duration_seconds")
@@ -371,6 +373,8 @@ async def retranscribe(
             status_code=404,
             detail="raw audio missing — nothing to re-transcribe",
         )
+    # A take that never reached /finish still has its sizes open.
+    await _close_lossless_master(session)
     async with _recording_master_format(session):
         return await _transcribe_session_payload(request, session, language, translate=translate)
 
@@ -528,6 +532,13 @@ async def get_session_text(session_id: str, request: Request) -> Dict[str, Any]:
 
 
 # --------------------------------------------------------------- helpers
+
+
+async def _close_lossless_master(session) -> None:
+    """Write a streamed WAV master's real sizes; only its header changes."""
+    path = session.raw_path()
+    if path.name == LOSSLESS_AUDIO_FILENAME:
+        await run_on(AUDIO_FILES, close_wav_sizes, path)
 
 
 @contextlib.asynccontextmanager

@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable, Dict, List, Optional
 
+from app.webapp.route_pools import AUDIO_FILES, run_on
 from src import runtime_files
 
 logger = logging.getLogger(__name__)
@@ -229,9 +230,10 @@ class PartialWorker:
 
         # Snapshot the current raw bytes to a sibling file so the
         # actively-appending raw.webm isn't read mid-write by ffmpeg.
-        snap_raw = self.session.folder / "partial_raw.webm"
+        snap_raw = self.session.folder / f"partial_raw{raw_path.suffix}"
         try:
-            runtime_files.copy_file(raw_path, snap_raw)
+            # Off the loop: a lossless take is hundreds of MB, and chunks keep arriving.
+            await run_on(AUDIO_FILES, runtime_files.copy_file, raw_path, snap_raw)
         except OSError as exc:
             logger.warning(f"⚠️  could not snapshot raw audio: {exc}")
             return
@@ -242,6 +244,9 @@ class PartialWorker:
         except Exception as exc:  # noqa: BLE001
             logger.debug(f"partial transcode skipped: {exc}")
             return
+        finally:
+            if snap_raw.suffix == ".wav":
+                snap_raw.unlink(missing_ok=True)
 
         # Stopped with more audio than this snapshot holds: its text could not
         # be served, so don't make /finish wait for whisper to produce it.

@@ -22,6 +22,7 @@ voice-transcriber/
 │   │   ├── gain.py                    # quiet-env gain boost — post-silence-gate
 │   │   ├── silence.py                 # RMS dBFS gate
 │   │   ├── master_format.py           # names the master's container, codec, channels and rate from its bytes
+│   │   ├── wav_sizes.py               # writes a streamed WAV's real sizes once the take is in
 │   │   ├── ffmpeg_tool.py             # finds ffmpeg (PATH, vendor/, winget folders); the one install command; the installer's probe
 │   │   ├── recording_pipeline.py      # silence-gate -> gain-boost -> transcribe
 │   │   └── mic_glyph.py               # runtime state-tinted tray renderer
@@ -96,6 +97,7 @@ voice-transcriber/
 │           ├── record/
 │           │   ├── recorder.js        # the app's side of a take: session, chunk upload, finish; drives the take lifecycle on the vendored recorder core
 │           │   ├── quality.js         # recording quality presets: mic constraints, bitrate, what the browser did
+│           │   ├── pcm-capture.js     # Studio's lossless capture: AudioWorklet PCM as a 24-bit WAV, in the recorder core's MediaRecorder seam
 │           │   ├── level.js           # VAD auto-stop
 │           │   ├── vad.js             # pure VAD helpers (Silence length → trigger ms)
 │           │   ├── wakelock.js        # screen wake lock during recording

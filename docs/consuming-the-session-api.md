@@ -367,11 +367,13 @@ audio/mp4
 
 So expect `audio/webm` from most clients and `audio/mp4` from iOS
 Safari. **The server doesn't care what you label it** — on disk the raw
-file is always named `raw.webm` regardless of the real container, and
+file is named `raw.webm` regardless of the real container (a WAV streamed to a
+`quality: studio` session is `raw.wav`), and
 ffmpeg sniffs the actual format at transcode time. Send a truthful
 `Content-Type` anyway; it's recorded in `meta.json` as `raw_format`.
 
-**The raw file is the take's master.** It is never re-encoded or rewritten:
+**The raw file is the take's master.** It is never re-encoded, and its audio is never rewritten
+(on a `raw.wav` only the header's two size fields are filled in at `/finish`):
 every transcription works from a derived 16 kHz mono copy (`audio.wav`), which
 is where a stereo master is downmixed. A second `/upload` with *different*
 audio on a session that already holds a recording answers `409`; re-sending
@@ -400,7 +402,7 @@ can decode works for the single-shot `/upload` path.
 ## Safety guarantees
 
 - **Chunks hit disk before `/finish`.** Every `/chunk` body is appended
-  to `archive/YYYY/MM/DD/HH-MM-SS-<id>/raw.webm` immediately. A dropped
+  to `archive/YYYY/MM/DD/HH-MM-SS-<id>/raw.webm` (or `raw.wav`) immediately. A dropped
   connection, killed process, or dead phone never loses the audio
   already streamed.
 - **Recover with `/retranscribe`.** After a crash, call it on the same

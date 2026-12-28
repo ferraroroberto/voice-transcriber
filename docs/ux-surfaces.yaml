@@ -215,6 +215,7 @@ surfaces:
       - "the mic notice slot"
       - "the Language select and the Append and Incognito switches"
       - "the Quality switch: Voice, High, Studio"
+      - "after a Studio take starts, the captured rate and channel count, such as Lossless · 48 kHz · 2 channels"
     does:
       - "Record starts a take, Stop finishes it"
       - "Continue this text starts a new take that adds to the text on screen"
@@ -609,7 +610,7 @@ surfaces:
       - "Stop after silence, a switch"
       - "Silence length, a number in seconds"
     does:
-      - "Quality saves the preset a take starts from; picking Studio says it is not lossless yet"
+      - "Quality saves the preset a take starts from; Studio records lossless audio"
       - "Boost makes a quiet recording louder before it is transcribed"
       - "Stop after silence ends the take after the silence length, with a short notice first"
   - id: settings.polish

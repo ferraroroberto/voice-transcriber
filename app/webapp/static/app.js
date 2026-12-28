@@ -37,6 +37,7 @@ import {
   onRecordToggle,
   populateMics,
   resumeRecording,
+  showCapture,
 } from './record/recorder.js';
 import { closePartialStream } from './record/partials.js';
 import { showQuality } from './record/quality.js';
@@ -255,7 +256,7 @@ function bindSwitches() {
       const seg = e.target.closest('.segmented-item');
       if (!seg) return;
       showQuality(control, seg.dataset.quality);
-      if (seg.dataset.quality === 'studio') showToast('Studio is not lossless yet: it records compressed audio');
+      if (control === els.recordQuality) showCapture('');
     });
   }
   bindSettings();

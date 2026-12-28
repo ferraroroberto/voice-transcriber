@@ -556,7 +556,12 @@ function sourceLabel(src) {
 // The sheet says the preset, and when High or Studio did not get what it asked for.
 function qualityLabel(s) {
   if (!s.quality) return NOT_RECORDED;
-  const name = capitalize(s.quality);
+  let name = capitalize(s.quality);
+  // A lossless take says what it holds, read from the file itself.
+  const format = s.master_format;
+  if (format?.codec?.startsWith('pcm') && format.sample_rate && format.channels) {
+    name += ` · lossless ${format.sample_rate / 1000} kHz, ${format.channels} ch`;
+  }
   if (s.quality === 'voice' || s.voice_processing === 'off') return name;
   return s.voice_processing === 'on'
     ? `${name} · voice processing stayed on`
