@@ -75,6 +75,29 @@ def test_each_mic_is_its_own_track_padded_to_a_shared_start(webapp_client):
     assert text == "Mic 1:\nfirst voice\n\nMic 2:\nsecond voice"
 
 
+@pytest.mark.skipif(find_ffmpeg() is None, reason="needs ffmpeg to mix and split")
+def test_both_tracks_are_mixed_and_one_channel_is_built_alone(webapp_client):
+    client, _, _ = webapp_client
+    sid = _two_mic_take(client, (f"&started_ms={START}", f"&started_ms={START + 250}"))
+    mixed = _frames(client.get(f"/api/sessions/{sid}/listen?source=both").content)
+    assert len(mixed) == RATE + RATE // 4
+    assert mixed[RATE // 8] > 0 and mixed[-RATE // 8] < 0
+    assert client.get(f"/api/sessions/{sid}/listen?source=1").status_code == 400
+
+    stereo = io.BytesIO()
+    with wave.open(stereo, "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(RATE)
+        wf.writeframes(struct.pack("<hh", 6000, -3000) * RATE)
+    two = client.post("/api/sessions", json={"channels": ["mic", "computer"]}).json()["session_id"]
+    assert client.post(f"/api/sessions/{two}/chunk", content=stereo.getvalue(),
+                       headers={"Content-Type": "audio/wav"}).status_code == 200
+    assert _frames(client.get(f"/api/sessions/{two}/listen?source=1").content) == (6000,) * RATE
+    assert _frames(client.get(f"/api/sessions/{two}/listen?source=2").content) == (-3000,) * RATE
+    assert client.get(f"/api/sessions/{two}/listen?source=both").status_code == 400
+
+
 def test_a_missing_start_is_reported_and_a_single_take_has_no_second_track(webapp_client):
     client, app, _ = webapp_client
     sid = _two_mic_take(client, (f"&started_ms={START}", ""))

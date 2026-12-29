@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import statistics
 import struct
 
 import pytest
@@ -59,6 +60,15 @@ def _power(samples: list[int], hz: int, rate: int) -> float:
     real = sum(s * math.cos(step * i) for i, s in enumerate(samples))
     imag = sum(s * math.sin(step * i) for i, s in enumerate(samples))
     return 2 * math.hypot(real, imag) / len(samples) / 0x800000
+
+
+def _steady_power(samples: list[int], hz: int, rate: int) -> float:
+    """The median ``_power`` of 100 ms windows. A busy PC can glitch the fake
+    stream; the phase jump would cancel the tone over one long window."""
+    size = rate // 10
+    return statistics.median(
+        _power(samples[i:i + size], hz, rate) for i in range(0, len(samples) - size + 1, size)
+    )
 
 
 def test_both_sources_record_as_two_separate_channels(authed_page: Page, base_url: str) -> None:
@@ -111,8 +121,8 @@ def test_both_sources_record_as_two_separate_channels(authed_page: Page, base_ur
     frames = [data[i:i + 6] for i in range(24000 * 6, 48000 * 6, 6)]
     mic = [int.from_bytes(f[:3], "little", signed=True) for f in frames]
     computer = [int.from_bytes(f[3:], "little", signed=True) for f in frames]
-    assert _power(mic, 440, rate) > 0.3 and _power(mic, 1500, rate) < 0.01
-    assert _power(computer, 1500, rate) > 0.3 and _power(computer, 440, rate) < 0.01
+    assert _steady_power(mic, 440, rate) > 0.3 and _steady_power(mic, 1500, rate) < 0.01
+    assert _steady_power(computer, 1500, rate) > 0.3 and _steady_power(computer, 440, rate) < 0.01
 
 
 def test_computer_only_is_one_channel_and_a_refused_share_says_so(

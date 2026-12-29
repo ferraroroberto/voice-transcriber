@@ -77,9 +77,11 @@ the take in the middle, one overflow button on the right:
 - **The open take** holds the full text with one **Copy**, an audio player for
   the recording, and its numbers: *Length*, *Words*, *Recorded* and *File size*
   (the server's size of the file on disk; a two-mic take says it counts both
-  tracks, and plays and shares mic 1). Below them are *Redo transcription*
-  (re-runs whisper on the saved audio), *Download audio*, *Keep this take*,
-  *Share text* and *Share audio*, then *Language* (a select preset to the take's
+  tracks; Share audio sends mic 1). A take with two sources can be played as
+  *Both* or one of them. One row holds *Share text*, *Share audio* and
+  *Download*, and the header's **⋮** holds *Redo transcription* (re-runs
+  whisper on the saved audio), *Transcribe each channel* and *Keep this take*
+  (a kept take shows a *Kept* chip by the title). Then *Language* (a select preset to the take's
   language, so a take dictated in the wrong one is redone in the right one),
   *Source*, *Quality* and *Served by*. *Delete take* is last, as red text: the
   first tap turns it into *Tap again to delete*, the second calls

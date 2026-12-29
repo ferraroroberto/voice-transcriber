@@ -169,6 +169,31 @@ def channel_to_wav(src: Path, dst: Path, channel: int, sample_rate: int = DEFAUL
     return dst
 
 
+def channel_copy_wav(src: Path, dst: Path, channel: int) -> Path:
+    """Write one channel of ``src`` (0 is the first) to ``dst`` at its own rate, for listening."""
+    _run_ffmpeg(
+        src, dst,
+        ["-vn", "-af", f"pan=mono|c0=c{channel}", "-c:a", "pcm_s16le", "-rf64", "auto"],
+    )
+    return dst
+
+
+def mix_tracks_wav(first: Path, second: Path, dst: Path, leads_ms: tuple[int, int] = (0, 0)) -> Path:
+    """Write two tracks played together to ``dst``, each after its lead silence."""
+    parts = [
+        f"[{index}:a]{','.join(_lead_filter(lead) or ['anull'])}[a{index}]"
+        for index, lead in enumerate(leads_ms)
+    ]
+    # Summed at full level with a limiter: amix's own scaling would halve both voices.
+    parts.append("[a0][a1]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[out]")
+    _run_ffmpeg(
+        first, dst,
+        ["-i", str(second), "-filter_complex", ";".join(parts), "-map", "[out]",
+         "-c:a", "pcm_s16le", "-rf64", "auto"],
+    )
+    return dst
+
+
 def _lead_filter(lead_ms: int) -> list[str]:
     """Filters that put ``lead_ms`` of silence before the audio, if any."""
     return [f"adelay={lead_ms}:all=1"] if lead_ms > 0 else []

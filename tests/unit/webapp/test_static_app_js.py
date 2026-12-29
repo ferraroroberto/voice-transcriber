@@ -290,10 +290,10 @@ class TestHistoryButtonEmphasis:
         sheet = re.search(r'<dialog id="takeSheet".*?</dialog>', index_html, re.S)
         assert sheet, "takeSheet dialog not found"
         body = sheet.group(0)
-        order = ['id="takeSheetText"', 'id="takeCopy"', 'id="takeRedo"', 'id="takeServedBy"', 'id="takeDelete"']
+        order = ['id="takeSheetText"', 'id="takeCopy"', 'id="takeSheetDownload"', 'id="takeServedBy"', 'id="takeDelete"']
         assert [body.index(i) for i in order] == sorted(body.index(i) for i in order)
-        assert re.search(r'id="takeCopy"[^>]*class="button-surface ', body)
-        assert "button-primary" not in body
+        assert re.search(r'id="takeCopy"[^>]*class="button-primary ', body)
+        assert body.count("button-primary") == 1
         assert re.search(r'id="takeDelete"[^>]*class="button-tint danger detail-save-btn"', body)
         assert "take-sheet-delete" not in body
         assert "confirm('Delete this take?')" not in app_js
