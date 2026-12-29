@@ -17,8 +17,8 @@ import { formatBytes, showToastFor } from '../ui.js';
 const AUTO_LOAD_MAX_BYTES = 25e6;
 
 // The last recording fetched, and the take the player shows.
-let cached = null;   // { id, format, file }
-let shown = null;    // { id, url, format }
+let cached = null;   // { id, path, file }
+let shown = null;    // { id, url, format, take, source }
 
 // Whether this browser's share sheet takes audio files at all.
 export function canShareAudio() {
@@ -29,16 +29,32 @@ export function canShareAudio() {
   });
 }
 
-async function fetchAudio(id, format = 'original') {
-  if (cached && cached.id === id && cached.format === format) return cached.file;
-  const r = await authFetch(`/api/sessions/${encodeURIComponent(id)}/audio?format=${format}`);
+// The sources a take can be played as, or none when there is only one.
+function sourceNames(take) {
+  if (take.tracks > 1) return ['Both', 'Mic 1', 'Mic 2'];
+  return take.channels?.length > 1 ? ['Both', 'Mic', 'Computer'] : [];
+}
+
+// Where the player reads `source` from. A mixed pair of tracks and a lone
+// channel are built by the server; the rest is a master on its disk.
+function sourcePath(take, source, format) {
+  const twoTracks = take.tracks > 1;
+  if (twoTracks ? source === 'both' : source !== 'both') return `listen?source=${source}`;
+  return `audio?format=${format}${twoTracks ? `&track=${source}` : ''}`;
+}
+
+const inHandPath = (id, path) => cached?.id === id && cached.path === path;
+
+async function fetchAudio(id, path = 'audio?format=original') {
+  if (inHandPath(id, path)) return cached.file;
+  const r = await authFetch(`/api/sessions/${encodeURIComponent(id)}/${path}`);
   if (!r.ok) throw new Error(await readErrorMessage(r));
   const blob = await r.blob();
   let name = attachmentName(r, 'take');
   // Share sheets judge a file by its extension, and `.webm` reads as video.
   if (blob.type.startsWith('audio/webm')) name = name.replace(/\.webm$/, '.weba');
   const file = new File([blob], name, { type: blob.type });
-  cached = { id, format, file };
+  cached = { id, path, file };
   return file;
 }
 
@@ -58,20 +74,43 @@ function clearPlayer() {
 }
 
 async function play(mine, format) {
+  const { source } = mine;
+  const path = sourcePath(mine.take, source, format);
   note('Loading audio…');
   try {
-    const file = await fetchAudio(mine.id, format);
-    if (shown !== mine) return;   // closed, or another take opened meanwhile
+    const file = await fetchAudio(mine.id, path);
+    // Closed, or another take or source picked meanwhile.
+    if (shown !== mine || mine.source !== source) return;
     if (mine.url) URL.revokeObjectURL(mine.url);
     mine.url = URL.createObjectURL(file);
-    mine.format = format;
+    // A file the server built is already WAV: there is no other copy to try.
+    mine.format = path.startsWith('listen') ? 'wav' : format;
     els.takeAudio.src = mine.url;
     els.takeAudio.hidden = false;
     note('');
   } catch (err) {
     console.warn('take audio failed:', err);
-    if (shown === mine) note("Couldn't load the audio");
+    if (shown === mine && mine.source === source) note("Couldn't load the audio");
   }
+}
+
+function showTracks(take) {
+  const names = sourceNames(take);
+  els.takeTracks.hidden = !names.length;
+  els.takeTracks.querySelectorAll('.segmented-item').forEach((btn, i) => {
+    btn.textContent = names[i] || '';
+    btn.setAttribute('aria-pressed', String(i === 0));
+  });
+}
+
+function pickSource(btn) {
+  if (!shown || shown.source === btn.dataset.source) return;
+  shown.source = btn.dataset.source;
+  for (const b of els.takeTracks.children) b.setAttribute('aria-pressed', String(b === btn));
+  els.takeAudio.pause();
+  els.takeAudio.hidden = true;
+  els.takeAudioLoad.hidden = true;
+  play(shown, 'original');
 }
 
 // Point the player at `take`; hidden once the take has no audio left.
@@ -80,8 +119,9 @@ export function showTakeAudio(take) {
   shown = null;
   els.takePlayer.hidden = take.has_audio === false;
   if (els.takePlayer.hidden) return;
-  shown = { id: take.session_id, url: '', format: 'original' };
-  const inHand = cached && cached.id === take.session_id;
+  shown = { id: take.session_id, url: '', format: 'original', take, source: 'both' };
+  showTracks(take);
+  const inHand = inHandPath(take.session_id, sourcePath(take, shown.source, 'original'));
   if (!inHand && take.audio_bytes > AUTO_LOAD_MAX_BYTES) {
     els.takeAudioLoad.hidden = false;
     els.takeAudioLoad.querySelector('.take-audio-load-label').textContent =
@@ -98,6 +138,10 @@ export function releaseTakeAudio() {
 }
 
 export function initTakeAudio() {
+  els.takeTracks.addEventListener('click', (e) => {
+    const btn = e.target.closest('.segmented-item');
+    if (btn) pickSource(btn);
+  });
   els.takeAudioLoad.addEventListener('click', () => {
     els.takeAudioLoad.hidden = true;
     if (shown) play(shown, 'original');
@@ -123,9 +167,10 @@ export function initTakeAudio() {
  * next tap shares it. `btn` places the toast. */
 export async function shareTakeAudio(id, btn = null) {
   try {
-    if (!(cached && cached.id === id)) showToastFor(btn, 'Preparing audio…');
-    let file = cached && cached.id === id ? cached.file : await fetchAudio(id);
-    if (!navigator.canShare({ files: [file] })) file = await fetchAudio(id, 'wav');
+    // Always the recording itself, whichever source the player is on.
+    if (!inHandPath(id, 'audio?format=original')) showToastFor(btn, 'Preparing audio…');
+    let file = await fetchAudio(id);
+    if (!navigator.canShare({ files: [file] })) file = await fetchAudio(id, 'audio?format=wav');
     if (!navigator.canShare({ files: [file] })) {
       showToastFor(btn, "This browser can't share the recording", 'error');
       return 'unsupported';

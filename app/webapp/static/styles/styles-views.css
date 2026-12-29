@@ -62,13 +62,15 @@
 }
 
 /* Day groups: the day's overline and count, and on the first group the
-   Select action. */
+   Select action. The head is the button's own height, so the gap above it,
+   below it and to its right is the one page gutter, its right edge on the
+   card's. */
 .day-head {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  min-height: var(--row-sm);
-  margin: var(--space-sm) var(--space-xs) 0;
+  min-height: var(--control-h);
+  margin: 0 0 var(--gap) var(--space-xs);
 }
 .day-count { font-variant-numeric: tabular-nums; }
 /* The vendored ghost tier draws it. Its inset is measured inside the 1px
@@ -254,21 +256,37 @@
 }
 .take-sheet-copy .icon,
 .take-sheet-redo .icon,
-.take-sheet-download .icon,
-.take-sheet-keep .icon { width: var(--icon-inline); height: var(--icon-inline); }
-/* Delete take below is a 48px tint; a shorter Copy or Redo would leave the
-   destructive control the largest one in the sheet, and the two stacked
-   buttons read as one pair only at the same height. */
+.take-action .icon { width: var(--icon-inline); height: var(--icon-inline); }
+/* Delete take below is a 48px tint; a shorter Copy would leave the
+   destructive control the largest one in the sheet. */
 .take-sheet-copy,
-.take-sheet-redo,
-.take-sheet-download,
-.take-sheet-keep { height: 48px; min-height: 48px; }
-/* A surface button's tap target grows 4px on each side, so the button
-   stacked under Copy needs an 8px gap. */
-.take-sheet-redo,
-.take-sheet-download,
-.take-sheet-keep { margin-top: var(--space-sm); }
-.take-sheet-keep[aria-pressed="true"] { color: var(--accent-text); }
+.take-sheet-redo { height: 48px; min-height: 48px; }
+.take-tracks { margin-top: var(--space-sm); }
+.take-tracks[hidden] { display: none; }
+/* The three frequent actions share one row; one that cannot work here is
+   hidden and the others take its width. */
+.take-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+.take-actions .take-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  height: auto;
+  min-height: 56px;
+  padding: var(--space-xs);
+}
+.take-actions .take-action[hidden] { display: none; }
+/* The kept chip follows the title; the kebab and close stay at the right. */
+#takeCard .detail-header { align-items: center; }
+#takeCard .detail-header h2 { flex: none; }
+#takeCard .take-more { margin-left: auto; }
 /* The lock that marks a kept take in a row's meta line. */
 .kept-mark { display: inline-flex; vertical-align: middle; margin-right: var(--space-xs); }
 .kept-mark .icon { width: var(--icon-inline); height: var(--icon-inline); }

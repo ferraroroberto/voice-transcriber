@@ -40,7 +40,7 @@ _TAKE_SHEET_JS = """() => {
   const rows = [...document.querySelectorAll('#takeDetail .take-sheet-facts .row')];
   return {
     copy: h('#takeCopy'),
-    redo: h('#takeRedo'),
+    del: h('#takeDelete'),
     gaps: rows.slice(0, -1).map((r, i) =>
       rows[i + 1].getBoundingClientRect().top - r.getBoundingClientRect().bottom),
   };
@@ -124,15 +124,15 @@ def _wide_layout(page: Page, base_url: str) -> None:
     rows.first.locator(".history-more").click()
     page.get_by_role("menuitem", name="Open take").click()
     expect(page.locator("#historyGroups .take-row.open")).to_have_count(1)
-    for control in ("#takeCopy", "#takeRedo", "#takeDelete"):
+    for control in ("#takeCopy", "#takeMore", "#takeDelete"):
         expect(detail.locator(control)).to_be_visible()
-    # Copy and Redo are one pair at one height, and each facts row's content
+    # Delete is never the larger of the sheet's controls, and each facts row's content
     # sits midway between its separators: no margin between a row and the next
     # separator (it would push the text above centre), in either theme.
     for scheme in ("light", "dark"):
         page.evaluate("t => { document.documentElement.dataset.theme = t; }", scheme)
         sheet = page.evaluate(_TAKE_SHEET_JS)
-        assert sheet["copy"] == sheet["redo"], (scheme, sheet)
+        assert sheet["copy"] >= sheet["del"] - 1, (scheme, sheet)
         assert sheet["gaps"] == [0, 0, 0], (scheme, sheet)
     page.evaluate("() => { delete document.documentElement.dataset.theme; }")
     # The picked row's tint fills the day card's content box: as far in from

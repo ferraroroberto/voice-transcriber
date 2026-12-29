@@ -208,7 +208,7 @@ def test_a_tap_on_a_take_opens_the_take_sheet(
     expect(sheet.locator("#takeRecorded")).to_contain_text(re.compile(r"20:15|8:15\s?PM"))
     expect(sheet.locator("#takeSize")).to_have_text("2.29 MB")
     expect(sheet.locator("#takeSource")).to_have_text("api")  # verbatim in the sheet
-    for control in ("#takeCopy", "#takeRedo", "#takeDelete"):
+    for control in ("#takeCopy", "#takeDelete"):
         expect(sheet.locator(control)).to_be_visible()
     # The destructive control is never the largest one in its dialog.
     heights = {
@@ -249,7 +249,9 @@ def test_a_tap_on_a_take_opens_the_take_sheet(
     rows.first.locator(".history-more").click()
     authed_page.get_by_role("menuitem", name="Open take").click()
     expect(sheet.locator("#takeServedBy")).to_have_text("Not recorded")
-    expect(sheet.locator("#takeRedo")).to_be_hidden()  # no audio left to redo
+    sheet.locator("#takeMore").click()  # no audio left to redo
+    expect(authed_page.get_by_role("menuitem")).to_have_text(["Keep this take"])
+    authed_page.keyboard.press("Escape")
     expect(delete).to_have_text("Delete take")
     sheet.locator(".detail-close").click()
     expect(sheet).to_be_hidden()
@@ -367,7 +369,12 @@ def test_open_take_plays_its_audio_and_shares_the_file(authed_page: Page, base_u
     authed_page.get_by_role("menuitem", name="Keep this take").click()
     sheet = authed_page.locator("#takeSheet")
     authed_page.locator("#latestText").click()
-    expect(sheet.locator("#takeKeep")).to_have_text("Kept, tap to release")
+    expect(sheet.locator("#takeKeptChip")).to_be_visible()
+    sheet.locator("#takeMore").click()
+    expect(authed_page.get_by_role("menuitem", name="Release this take")).to_be_visible()
+    surface(authed_page, "history.take-sheet-menu")
+    authed_page.keyboard.press("Escape")
+    expect(sheet).to_be_visible()  # Escape closed the menu, not the sheet
     expect(sheet.locator("#takeAudio")).to_have_attribute("src", re.compile(r"^blob:"))
     sheet.locator("#takeShareAudio").click()
     authed_page.wait_for_function("window.__shared.length === 1")
@@ -381,6 +388,59 @@ def test_open_take_plays_its_audio_and_shares_the_file(authed_page: Page, base_u
     expect(sheet.locator("#takeShareAudio")).to_be_hidden()
     expect(sheet.locator("#takeShareText")).to_be_visible()
     expect(sheet.locator("#takeSize")).to_have_text("Audio removed")
+
+
+def test_a_two_source_take_plays_both_or_one_and_shares_the_recording(
+    authed_page: Page, base_url: str
+) -> None:
+    """A mic-and-computer take offers Both, Mic and Computer under its player,
+    each loading its own audio; Share audio still sends the recording, and a
+    one-source take has no chooser (#742)."""
+    _phone(authed_page)
+    takes = [
+        {**_take(0), "channels": ["mic", "computer"], "has_audio": True},
+        {**_take(1), "has_audio": True},
+    ]
+    authed_page.route("**/api/sessions**", lambda route: route.fulfill(
+        json={"sessions": takes, "total": 2, "has_more": False, "offset": 0, "limit": 10}))
+    authed_page.add_init_script(_SHARE_AND_CLIPBOARD)
+    _texts(authed_page, ["sess-00", "sess-01"])
+    asked: list[str] = []
+
+    def _audio(route: Route) -> None:
+        asked.append(route.request.url.split("/api/sessions/")[1])
+        route.fulfill(body=b"not really audio", content_type="audio/mp4")
+
+    for pattern in ("**/api/sessions/*/audio?*", "**/api/sessions/*/listen?*"):
+        authed_page.route(pattern, _audio)
+    authed_page.goto(f"{base_url}/", wait_until="domcontentloaded")
+    authed_page.click("#tabHistory")
+    authed_page.locator("#latestText").click()
+
+    sheet = authed_page.locator("#takeSheet")
+    sources = sheet.locator("#takeTracks .segmented-item")
+    expect(sources).to_have_text(["Both", "Mic", "Computer"])
+    expect(sources.nth(0)).to_have_attribute("aria-pressed", "true")
+    expect(sheet.locator("#takeAudio")).to_have_attribute("src", re.compile(r"^blob:"))
+    for name, path in (("Computer", "listen?source=2"), ("Mic", "listen?source=1")):
+        with authed_page.expect_response(lambda r: r.url.endswith(path)):
+            sheet.get_by_role("button", name=name, exact=True).click()
+        expect(sheet.get_by_role("button", name=name, exact=True)).to_have_attribute(
+            "aria-pressed", "true")
+    sheet.locator("#takeShareAudio").click()
+    authed_page.wait_for_function("window.__shared.length === 1")
+    assert asked == [
+        "sess-00/audio?format=original", "sess-00/listen?source=2",
+        "sess-00/listen?source=1", "sess-00/audio?format=original",
+    ]
+    heading = sheet.locator(".take-action").all()
+    widths = {round(button.bounding_box()["width"]) for button in heading}
+    assert len(heading) == 3 and len(widths) == 1, widths
+    surface(authed_page, "history.take-sheet")
+    sheet.locator(".detail-close").click()
+
+    authed_page.locator("#historyGroups .take-row").nth(1).locator(".history-main").click()
+    expect(sheet.locator("#takeTracks")).to_be_hidden()
 
 
 def test_take_menu_hides_share_without_a_share_sheet(authed_page: Page, base_url: str) -> None:
@@ -487,13 +547,17 @@ def test_redo_runs_in_the_language_chosen_in_the_take_sheet(
     assert language.evaluate("el => getComputedStyle(el).textAlignLast") == "right"
 
     language.select_option("en")
-    sheet.locator("#takeRedo").click()
+    def _redo_from_menu() -> None:
+        sheet.locator("#takeMore").click()
+        authed_page.get_by_role("menuitem", name="Redo transcription").click()
+
+    _redo_from_menu()
     expect(authed_page.locator("#toast")).to_have_text("Done")
     assert redo_urls[-1].endswith("/api/sessions/sess-02/retranscribe?language=en"), redo_urls
 
     _open_sess_02()
     expect(language).to_have_value("es")  # the sheet reads the take, not the last redo
-    sheet.locator("#takeRedo").click()
+    _redo_from_menu()
     expect(authed_page.locator("#toast")).to_have_text("Done")
     assert redo_urls[-1].endswith("/api/sessions/sess-02/retranscribe"), redo_urls
     surface(authed_page, "history.take-sheet")

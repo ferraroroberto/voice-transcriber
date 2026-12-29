@@ -6,6 +6,7 @@
 'use strict';
 
 import { els, state } from '../state.js';
+import { createRowMenu } from '../_vendored/controls/row-menu/row-menu.js';
 import { isTake } from '../record/take.js';
 import { openDownloadSheet, setTakeDownload } from '../record/download.js';
 import { authFetch } from '../api.js';
@@ -18,6 +19,8 @@ import { refreshHistory, renderHistory } from './history.js';
 import {
   canShareAudio, initTakeAudio, releaseTakeAudio, shareTakeAudio, showTakeAudio,
 } from './take-audio.js';
+
+const sheetMenu = createRowMenu();
 
 // The wide layout (design.md layout.wide): the same condition as the
 // vendored nav's left rail. There the take sheet's card is shown in place,
@@ -305,15 +308,10 @@ export async function openTakeSheet(s) {
   els.takeQuality.textContent = qualityLabel(s);
   els.takeServedBy.textContent = servedByLabel(s);
   // Past the audio window only the text is left, so there is nothing to redo.
-  els.takeRedo.hidden = s.has_audio === false;
   els.takeSheetDownload.hidden = s.has_audio === false;
   els.takeShareText.hidden = typeof navigator.share !== 'function';
   els.takeShareAudio.hidden = s.has_audio === false || !canShareAudio();
   showTakeAudio(s);
-  els.takeByChannel.hidden = s.has_audio === false
-    || ((s.channels?.length || 0) < 2 && !(s.tracks > 1));
-  els.takeByChannel.querySelector('.take-by-channel-label').textContent =
-    s.tracks > 1 ? 'Transcribe each track' : 'Transcribe each channel';
   showKept(s.kept === true);
   if (wideLayout.matches) {
     state.historyOpenId = s.session_id;
@@ -334,12 +332,11 @@ export async function openTakeSheet(s) {
 }
 
 export function keepLabel(kept) {
-  return kept ? 'Kept, tap to release' : 'Keep this take';
+  return kept ? 'Release this take' : 'Keep this take';
 }
 
 function showKept(kept) {
-  els.takeKeep.setAttribute('aria-pressed', String(kept));
-  els.takeKeep.querySelector('.take-keep-label').textContent = keepLabel(kept);
+  els.takeKeptChip.hidden = !kept;
 }
 
 export async function setKept(take, kept, btn = null) {
@@ -360,10 +357,45 @@ export async function setKept(take, kept, btn = null) {
   renderHistory();
 }
 
+// Redo in the Language select's language; unchanged sends none, so the server
+// reuses the take's own.
+function redoOpenTake(byChannel = false) {
+  const id = sheetTake && sheetTake.session_id;
+  const lang = els.takeLanguage.value;
+  const changed = lang !== els.takeLanguage.dataset.initial;
+  closeTakeSheet();
+  if (id) retranscribe(id, changed ? lang : '', byChannel);
+}
+
+// The open take's less frequent actions, behind the sheet's kebab.
+function sheetMenuItems() {
+  const noAudio = () => sheetTake?.has_audio === false;
+  return [
+    {
+      label: 'Redo transcription', glyph: 'rotate-cw', dataset: { track: 'take.redo' },
+      hidden: noAudio,
+      onTap: () => redoOpenTake(),
+    },
+    {
+      label: () => (sheetTake?.tracks > 1 ? 'Transcribe each track' : 'Transcribe each channel'),
+      glyph: 'audio-lines', dataset: { track: 'take.by-channel' },
+      hidden: () => noAudio()
+        || ((sheetTake?.channels?.length || 0) < 2 && !(sheetTake?.tracks > 1)),
+      onTap: () => redoOpenTake(true),
+    },
+    {
+      label: () => keepLabel(sheetTake?.kept === true), glyph: 'lock', dataset: { track: 'take.keep' },
+      onTap: () => { if (sheetTake) setKept(sheetTake, sheetTake.kept !== true, els.takeMore); },
+    },
+  ];
+}
+
 export function initTakeSheet() {
   const dlg = els.takeSheet;
   initTakeAudio();
   placeTakeCard();
+  const menu = sheetMenu.attach('take', els.takeMore, sheetMenuItems());
+  menu.dataset.surface = 'history.take-sheet-menu';
   wideLayout.addEventListener('change', () => {
     placeTakeCard();
     if (wideLayout.matches) renderHistory();
@@ -372,6 +404,7 @@ export function initTakeSheet() {
   // A tap on the backdrop (the dialog element itself, outside its card) dismisses.
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   dlg.addEventListener('close', () => {
+    sheetMenu.close();
     disarmDelete();
     releaseTakeAudio();
     hideToast(els.takeToast);
@@ -388,10 +421,6 @@ export function initTakeSheet() {
   els.takeSheetDownload.addEventListener('click', () => {
     if (sheetTake) openDownloadSheet(sheetTake.session_id, els.takeSheetDownload, sheetTake.tracks);
   });
-  els.takeKeep.addEventListener('click', () => {
-    if (!sheetTake) return;
-    setKept(sheetTake, els.takeKeep.getAttribute('aria-pressed') !== 'true', els.takeKeep);
-  });
   els.takeShareText.addEventListener('click', () => {
     if (sheetTake) shareText(sheetTake.session_id, els.takeShareText);
   });
@@ -400,21 +429,6 @@ export function initTakeSheet() {
     if (await shareTakeAudio(sheetTake.session_id, els.takeShareAudio) === 'lapsed') {
       showToastFor(els.takeShareAudio, 'Audio ready: tap Share audio again');
     }
-  });
-  els.takeRedo.addEventListener('click', () => {
-    const id = sheetTake && sheetTake.session_id;
-    // Unchanged → no language query, so the server reuses the take's own.
-    const lang = els.takeLanguage.value;
-    const changed = lang !== els.takeLanguage.dataset.initial;
-    closeTakeSheet();
-    if (id) retranscribe(id, changed ? lang : '');
-  });
-  els.takeByChannel.addEventListener('click', () => {
-    const id = sheetTake && sheetTake.session_id;
-    const lang = els.takeLanguage.value;
-    const changed = lang !== els.takeLanguage.dataset.initial;
-    closeTakeSheet();
-    if (id) retranscribe(id, changed ? lang : '', true);
   });
   // Two taps on the same row delete: the first arms it ("Tap again to
   // delete"), the second confirms. It disarms after a few seconds and

@@ -574,15 +574,27 @@
     <div id="takeCard" class="detail-card take-card">
       <div class="detail-header">
         <h2 id="takeSheetTitle" tabindex="-1" autofocus>Take</h2>
+        <span id="takeKeptChip" class="lang-chip" hidden>Kept</span>
+        <button id="takeMore" type="button" class="icon-button take-more" aria-label="More actions" data-track="take.more"><svg class="icon" aria-hidden="true"><use href="#i-ellipsis-vertical" /></svg></button>
         <button type="button" class="icon-button detail-close" aria-label="Close" data-track="take.close"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
       </div>
       <div id="takeSheetText" class="take-sheet-text" tabindex="0" aria-label="Full text"></div>
       <div class="take-toast-anchor"><div id="takeToast" class="sheet-toast" data-sheet-toast hidden></div></div>
-      <button id="takeCopy" type="button" class="button-surface detail-save-btn take-sheet-copy" data-track="take.copy"><svg class="icon" aria-hidden="true"><use href="#i-clipboard" /></svg> Copy</button>
+      <button id="takeCopy" type="button" class="button-primary detail-save-btn take-sheet-copy" data-track="take.copy"><svg class="icon" aria-hidden="true"><use href="#i-clipboard" /></svg> Copy</button>
       <div id="takePlayer" class="take-player">
         <audio id="takeAudio" class="take-audio" controls preload="metadata" aria-label="Recording" hidden></audio>
         <button id="takeAudioLoad" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.load-audio" hidden><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg> <span class="take-audio-load-label">Load audio</span></button>
         <p id="takeAudioNote" class="sheet-note take-audio-note" role="status" hidden></p>
+        <div id="takeTracks" class="segmented take-tracks" role="group" aria-label="Play which source" hidden>
+          <button type="button" class="segmented-item" aria-pressed="true" data-source="both" data-track="take.source-both">Both</button>
+          <button type="button" class="segmented-item" aria-pressed="false" data-source="1" data-track="take.source-1">Mic</button>
+          <button type="button" class="segmented-item" aria-pressed="false" data-source="2" data-track="take.source-2">Computer</button>
+        </div>
+      </div>
+      <div class="take-actions">
+        <button id="takeShareText" type="button" class="button-surface take-action" data-track="take.share-text"><svg class="icon" aria-hidden="true"><use href="#i-send-horizontal" /></svg> Share text</button>
+        <button id="takeShareAudio" type="button" class="button-surface take-action" data-track="take.share-audio"><svg class="icon" aria-hidden="true"><use href="#i-audio-lines" /></svg> Share audio</button>
+        <button id="takeSheetDownload" type="button" class="button-surface take-action" data-track="take.download"><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg> Download</button>
       </div>
       <dl class="take-numbers">
         <div><dt>Length</dt><dd id="takeLength"></dd></div>
@@ -590,12 +602,6 @@
         <div><dt>Recorded</dt><dd id="takeRecorded"></dd></div>
         <div><dt>File size</dt><dd id="takeSize"></dd></div>
       </dl>
-      <button id="takeRedo" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.redo"><svg class="icon" aria-hidden="true"><use href="#i-rotate-cw" /></svg> Redo transcription</button>
-      <button id="takeByChannel" type="button" class="button-surface detail-save-btn take-sheet-redo" data-track="take.by-channel" hidden><svg class="icon" aria-hidden="true"><use href="#i-audio-lines" /></svg> <span class="take-by-channel-label">Transcribe each channel</span></button>
-      <button id="takeSheetDownload" type="button" class="button-surface detail-save-btn take-sheet-download" data-track="take.download"><svg class="icon" aria-hidden="true"><use href="#i-download" /></svg> Download audio</button>
-      <button id="takeKeep" type="button" class="button-surface detail-save-btn take-sheet-keep" aria-pressed="false" title="Keep this take, audio included, out of the retention clean-up" data-track="take.keep"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg> <span class="take-keep-label">Keep this take</span></button>
-      <button id="takeShareText" type="button" class="button-surface detail-save-btn take-sheet-keep" data-track="take.share-text"><svg class="icon" aria-hidden="true"><use href="#i-send-horizontal" /></svg> Share text</button>
-      <button id="takeShareAudio" type="button" class="button-surface detail-save-btn take-sheet-keep" data-track="take.share-audio"><svg class="icon" aria-hidden="true"><use href="#i-audio-lines" /></svg> Share audio</button>
       <div class="take-sheet-facts">
         <div class="row"><span>Language</span><select id="takeLanguage" class="select-native take-sheet-select" aria-label="Language to redo in" data-track="take.language"></select></div>
         <div class="row"><span>Source</span><span id="takeSource" class="take-sheet-value"></span></div>

@@ -621,30 +621,32 @@ surfaces:
       - "Copy"
       - "an audio player, while the take's audio is still kept; Load audio first for a recording over 25 MB"
       - "Length, Words, Recorded and File size"
-      - "Redo transcription"
-      - "Transcribe each channel, for a take with two sources; Transcribe each track, for a two-mic take"
-      - "Download audio"
-      - "Keep this take"
-      - "Share text and Share audio, each only where it can work"
+      - "a Both, Mic, Computer chooser under the player, for a take with two sources; Both, Mic 1, Mic 2 for a two-mic take"
+      - "one row of Share text, Share audio and Download, each only where it can work"
+      - "a Kept chip beside the title, for a kept take"
+      - "the kebab: Redo transcription, Transcribe each channel or track, Keep this take or Release this take"
       - "Language (a select), Source, Quality, Served by"
       - "Delete take"
     does:
       - "Copy copies the full text, on plain HTTP too"
+      - "Picking a source under the player loads that one; Share audio still sends the recording"
       - "Redo transcription sends the saved audio through again and puts the result in the Text card"
       - "the Language select starts on the take's language; redoing with another one transcribes in it and the take, its History chip and the sheet keep the new language"
       - "Transcribe each channel puts one headed block per source in the Text card"
       - "Delete take arms on the first tap ('Tap again to delete') and deletes on the second"
-      - "Keep this take marks the take as kept, audio included, out of every retention clean-up; tapping it again releases the take and a lock shows on a kept take's row"
+      - "Keep this take marks the take as kept, audio included, out of every retention clean-up; Release this take undoes it and a lock shows on a kept take's row"
     states:
       - "the preview shows at once and the full text replaces it when it arrives"
       - "a toast inside the sheet, above Copy, says a plain-HTTP copy went through, or that it could not copy"
-      - "the player, Redo, Download audio and Share audio are hidden once the audio is past its retention"
+      - "the player, Redo, Download and Share audio are hidden once the audio is past its retention"
       - "armed delete disarms after four seconds and when the sheet closes"
       - "facts a take predates say 'Not recorded'"
     why: the browser's own confirm is never used, so the second tap on the button is the confirmation.
     links:
       - to: history.download-sheet
-        via: Download audio
+        via: Download
+      - to: history.take-sheet-menu
+        via: the kebab
       - to: gestures.dismiss
         via: Escape or a tap on the backdrop
   - id: history.download-sheet
@@ -691,6 +693,20 @@ surfaces:
       - "WAV, Voice clean-up and Podcast then download only the kept part, with long pauses shortened when the switch is on; the master is not changed"
       - "Done, the close button, Escape and the backdrop all keep the choice; the download sheet says what will be cut"
     why: its fields make it an editor with one primary, which the download sheet's four choices cannot be.
+  - id: history.take-sheet-menu
+    area: history
+    title: Open take menu
+    root: data-surface
+    walk:
+      state: has-takes
+      from: history.take-sheet
+      trigger: '#takeMore'
+    reach:
+      - "the kebab in the take sheet or detail pane header"
+    holds:
+      - "Redo transcription, only while the take's audio is still kept"
+      - "Transcribe each channel or Transcribe each track, only for a take with two sources"
+      - "Keep this take, or Release this take"
   - id: history.take-detail
     area: history
     title: Take detail pane

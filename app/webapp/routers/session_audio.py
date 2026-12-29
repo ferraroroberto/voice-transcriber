@@ -16,8 +16,10 @@ from fastapi.responses import FileResponse
 from app.webapp.audio import (
     AudioToolMissing,
     AudioTranscodeError,
+    channel_copy_wav,
     export_processed_wav,
     export_wav,
+    mix_tracks_wav,
     take_waveform,
     wav_duration_seconds,
 )
@@ -181,6 +183,36 @@ async def download_audio(
         converted, media_type="audio/wav", headers=headers or None,
         filename=_download_name(session, "wav", "-".join(m for m, on in marks if on), track),
     )
+
+
+@router.get("/api/sessions/{session_id}/listen")
+async def listen_to_source(
+    session_id: str, request: Request, source: Literal["1", "2", "both"],
+) -> FileResponse:
+    """A WAV to play that no master holds: one channel of a mic-and-computer
+    take (``1`` mic, ``2`` computer), or both tracks of a two-mic take mixed.
+
+    Everything else plays from ``/audio``.
+    """
+    session, master = _take_master(request, session_id, 1)
+    two_tracks = session.track_count > 1
+    if two_tracks and source == "both":
+        _take_master(request, session_id, 2)
+    elif two_tracks or source == "both" or len(session.meta.channels or []) < 2:
+        raise HTTPException(status_code=400, detail="this take has no such source to build")
+
+    folder = Path(tempfile.mkdtemp(prefix="voice-transcriber-listen-"))
+    target = folder / "listen.wav"
+    try:
+        if two_tracks:
+            leads = (session.track_lead_ms(1) or 0, session.track_lead_ms(2) or 0)
+            await run_on(AUDIO_FILES, mix_tracks_wav, master, session.raw_path(2), target, leads)
+        else:
+            await run_on(AUDIO_FILES, channel_copy_wav, master, target, int(source) - 1)
+    except (AudioToolMissing, AudioTranscodeError) as exc:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise _ffmpeg_failure(exc, f"Source {source} of {session_id}")
+    return _ExportResponse(target, media_type="audio/wav")
 
 
 def _alignment_note(lead_ms: Optional[int]) -> str:
