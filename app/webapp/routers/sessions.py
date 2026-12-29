@@ -322,7 +322,9 @@ async def finish_session(
         await worker.quiesce()
     try:
         async with _recording_master_format(session):
-            result = _serve_covering_partial(request, session, worker, language, translate)
+            result = await _serve_covering_partial(
+                request, session, worker, language, translate,
+            )
             if result is None:
                 result = await _transcribe_session_payload(
                     request, session, language, translate=translate,
@@ -336,7 +338,7 @@ async def finish_session(
         await _shutdown_partial_worker(request.app, session_id)
 
 
-def _serve_covering_partial(
+async def _serve_covering_partial(
     request: Request,
     session: Any,
     worker: Optional[PartialWorker],
@@ -364,7 +366,7 @@ def _serve_covering_partial(
     text = worker.partial_text
     session.write_transcript(text)
     session.meta.language = language or session.meta.language
-    _ensure_duration(session)
+    await _measure_unreported_duration(session)
     # The partial passes ran on the same shared client, so its last
     # served pair is the best answer available for this take.
     served = record_served(session, request.app.state.transcription_client)
@@ -690,6 +692,26 @@ async def _transcribe_session_payload(
         "language": chosen_lang,
         **served,
     }
+
+
+async def _measure_unreported_duration(session) -> None:
+    """Give a reused-partial take a duration when the client sent none.
+
+    The partial passes delete their scratch WAV, so ``audio.wav`` is derived
+    from the raw audio here. A conversion that fails leaves the duration unknown
+    rather than failing a take whose transcript is already in hand.
+    """
+    if session.meta.duration_seconds is not None:
+        return
+    try:
+        await run_on(
+            AUDIO_FILES, transcode_to_wav,
+            session.raw_path(), session.wav_path(), DEFAULT_SAMPLE_RATE,
+        )
+    except (AudioToolMissing, AudioTranscodeError, OSError) as exc:
+        logger.warning(f"⚠️  No duration for {session.session_id}: {exc}")
+        return
+    _ensure_duration(session)
 
 
 def _ensure_duration(session) -> None:

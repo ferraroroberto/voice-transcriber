@@ -94,13 +94,13 @@ def test_finish_without_client_duration_logs_wav_length(take_ctx):
     )
 
 
-def test_partial_reuse_path_derives_duration_from_the_partial_wav(take_ctx):
+def test_partial_reuse_path_derives_duration_from_the_raw_audio(take_ctx):
     client, app, _overrides = take_ctx
     sid = client.post("/api/sessions", json={"language": "en"}).json()["session_id"]
     client.post(f"/api/sessions/{sid}/chunk", content=b"audio-bytes")
     session = app.state.archive.get(sid)
-    # The rolling worker leaves the WAV of every byte received on disk.
-    _write_wav(session.wav_path())
+    # The rolling worker deletes its scratch WAV after each pass: none is left.
+    assert not session.wav_path().exists()
     worker = app.state.partial_workers[sid]
     worker.partial_text = "partial text"
     worker.last_bytes_at_partial = session.raw_path().stat().st_size
@@ -111,6 +111,27 @@ def test_partial_reuse_path_derives_duration_from_the_partial_wav(take_ctx):
     assert _transcribed_event(sid)["duration_seconds"] == pytest.approx(
         WAV_SECONDS, abs=0.5
     )
+
+
+def test_partial_reuse_keeps_the_transcript_when_the_raw_audio_will_not_convert(
+    take_ctx, monkeypatch,
+):
+    client, app, _overrides = take_ctx
+    sid = client.post("/api/sessions", json={"language": "en"}).json()["session_id"]
+    client.post(f"/api/sessions/{sid}/chunk", content=b"audio-bytes")
+    worker = app.state.partial_workers[sid]
+    worker.partial_text = "partial text"
+    worker.last_bytes_at_partial = app.state.archive.get(sid).raw_path().stat().st_size
+
+    def _fail(*_args) -> None:
+        raise audio.AudioTranscodeError("bad container")
+
+    monkeypatch.setattr(sessions_router, "transcode_to_wav", _fail)
+
+    body = client.post(f"/api/sessions/{sid}/finish").json()
+
+    assert body["transcript"] == "partial text"
+    assert _transcribed_event(sid)["duration_seconds"] is None
 
 
 def test_wav_duration_seconds_reads_frames_over_rate(tmp_path):
