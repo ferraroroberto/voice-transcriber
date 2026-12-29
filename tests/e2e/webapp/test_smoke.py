@@ -289,6 +289,25 @@ def test_number_row_checks_on_blur(authed_page: Page, base_url: str) -> None:
     expect(field).to_have_value("2.4")
     assert posted == [{"auto_stop_silence_ms": 2400}]
 
+    # Keyboard focus is the row's own hover fill, never a ring, on both kinds of row.
+    for selector in ("#autoStopSilence", "#polishModel"):
+        page.locator(selector).focus()
+        look = page.locator(selector).evaluate(
+            """el => {
+              const row = el.closest('.row-control'), probe = document.createElement('i');
+              probe.style.background = 'var(--card-2)';
+              row.append(probe);
+              const fill = getComputedStyle(probe).backgroundColor;
+              probe.remove();
+              return { visible: el.matches(':focus-visible'), fill,
+                       row: getComputedStyle(row).backgroundColor,
+                       rings: [getComputedStyle(row).outlineStyle, getComputedStyle(el).outlineStyle] };
+            }"""
+        )
+        assert look["visible"], (selector, look)
+        assert look["row"] == look["fill"], (selector, look)
+        assert look["rings"] == ["none", "none"], (selector, look)
+
 
 def test_services_names_the_hub_asr_choice(authed_page: Page, base_url: str) -> None:
     """When setup chose the hub's ASR, an empty fallback port reads as waiting

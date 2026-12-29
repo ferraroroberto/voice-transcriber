@@ -63,6 +63,7 @@ def _assert_settings_layout(page: Page) -> None:
             if (gap < 4) out.push(`header "${h.textContent}" is ${gap}px above its card`);
           }
           for (const row of document.querySelectorAll('#settingsPanel .settings-row')) {
+            if (!row.getClientRects().length) continue;  // hidden until the app answers its setting
             const icon = row.querySelector('.settings-row-icon');
             if (icon && Math.round(icon.getBoundingClientRect().width) !== 18) {
               out.push(`row "${row.textContent.trim().slice(0, 20)}" leads with a ${icon.getBoundingClientRect().width}px glyph`);

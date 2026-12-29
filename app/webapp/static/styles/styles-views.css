@@ -316,8 +316,8 @@
 #downloadSheet .detail-save-btn + .detail-save-btn { margin-top: var(--space-sm); }
 
 /* Language is the one thing that can be changed (Redo uses it): a picker row
-   that spans the card's own 18px padding, so its hover fill and focus ring
-   reach the card's edges. */
+   that spans the card's own 18px padding, so its hover and focus
+   fill reaches the card's edges. */
 .take-card .take-language {
   --settings-pad: 18px;
   width: auto;

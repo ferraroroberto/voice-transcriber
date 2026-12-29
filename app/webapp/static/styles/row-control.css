@@ -11,26 +11,18 @@
  *
  * Contract: no box at rest, so the row's hairlines are the only edges. The
  * value is muted and the trailing glyph says what the row does. The whole row
- * is the target, and it carries the hover fill and the focus ring. A container
+ * is the target: hover and keyboard focus both fill it, with no ring. A container
  * names its kind in `data-row-surface="settings|edit|read"`; only `settings`
  * rows end in a pencil.
  */
 
 .row-control { --row-control-glyph: calc(var(--icon-inline) + var(--space-xs)); }
 @media (hover: hover) and (pointer: fine) {
-  .row-control:hover { background: color-mix(in srgb, var(--muted) 10%, transparent); }
+  .row-control:hover { background: var(--card-2); }
 }
-.row-control:has(.settings-row-input:focus) { background: var(--card-2); }
-
-/* The control's own ring would trace part of the row, so the row draws it. The
-   separators that share its band step aside, as they do for a button row. */
-.row-control:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
+/* Focus is the same fill as hover, on the row, so the control draws no ring. */
+.row-control:has(:focus-visible) { background: var(--card-2); }
 .row-control :is(.settings-row-select, .settings-row-input):focus-visible { outline: none; }
-.row-control:has(:focus-visible)::before,
-.row-control:has(:focus-visible) + .settings-row::before { background: transparent; }
 
 /* ------------------------------------------------------------------ picker */
 
