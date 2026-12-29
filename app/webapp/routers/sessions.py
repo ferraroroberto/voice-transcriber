@@ -18,8 +18,8 @@ from typing import Any, AsyncIterator, Dict, Optional
 
 # Third-party imports
 from fastapi import (
-    BackgroundTasks,
     APIRouter,
+    BackgroundTasks,
     Depends,
     FastAPI,
     File,
@@ -31,9 +31,9 @@ from fastapi import (
 from fastapi.responses import StreamingResponse
 
 from app.webapp.audio import (
+    DEFAULT_SAMPLE_RATE,
     AudioToolMissing,
     AudioTranscodeError,
-    DEFAULT_SAMPLE_RATE,
     channel_levels_db,
     transcode_to_wav,
     wav_duration_seconds,
