@@ -133,7 +133,7 @@ def _wide_layout(page: Page, base_url: str) -> None:
         page.evaluate("t => { document.documentElement.dataset.theme = t; }", scheme)
         sheet = page.evaluate(_TAKE_SHEET_JS)
         assert sheet["copy"] >= sheet["del"] - 1, (scheme, sheet)
-        assert sheet["gaps"] == [0, 0, 0], (scheme, sheet)
+        assert sheet["gaps"] == [0, 0], (scheme, sheet)
     page.evaluate("() => { delete document.documentElement.dataset.theme; }")
     # The picked row's tint fills the day card's content box: as far in from
     # each border as the Latest take card's own padding, in either theme.

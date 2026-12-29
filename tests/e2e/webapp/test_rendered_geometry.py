@@ -52,8 +52,8 @@ def _set_theme(page: Page, theme: str) -> None:
 def _assert_settings_layout(page: Page) -> None:
     """Each Settings group header clears the card under it, no row's label
     runs under its control (a wrapped or overlapped row), every number field is
-    80px at 16px, every row leads with an 18px glyph and no select is a bordered
-    pill."""
+    borderless at 16px, every row leads with an 18px glyph, and a picker covers its
+    whole row with no box."""
     problems = page.evaluate(
         """() => {
           const out = [];
@@ -75,7 +75,9 @@ def _assert_settings_layout(page: Page) -> None:
             const lead = label.closest('.settings-row-text') || label;
             for (let c = lead.nextElementSibling; c; c = c.nextElementSibling) {
               const cr = c.getBoundingClientRect();
-              if (cr.width && lr.right > cr.left + 0.5) {
+              // A picker's box is the whole row; its value starts after the padding.
+              const start = cr.left + (c.matches('.settings-row-select') ? parseFloat(getComputedStyle(c).paddingLeft) : 0);
+              if (cr.width && !c.matches('.row-control-error') && lr.right > start + 0.5) {
                 out.push(`label "${label.textContent.trim()}" overlaps its control`);
               }
             }
@@ -83,13 +85,16 @@ def _assert_settings_layout(page: Page) -> None:
           for (const f of document.querySelectorAll('#settingsPanel .settings-row-input')) {
             const r = f.getBoundingClientRect();
             const fs = parseFloat(getComputedStyle(f).fontSize);
-            if (Math.round(r.width) !== 80 || fs !== 16) out.push(`number field #${f.id} is ${r.width}px at ${fs}px text`);
+            if (fs !== 16) out.push(`number field #${f.id} is at ${fs}px text`);
+            if (getComputedStyle(f).boxShadow !== 'none') out.push(`number field #${f.id} is boxed`);
             // A fine pointer has no ::before to grow an input, so the box itself holds the floor.
             if (r.height < 44) out.push(`number field #${f.id} is ${r.height}px tall, under the 44px floor`);
           }
           for (const sel of document.querySelectorAll('#settingsPanel .settings-row-select')) {
             const cs = getComputedStyle(sel);
             if (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none') out.push(`select #${sel.id} is a bordered pill`);
+            const row = sel.closest('.settings-row').getBoundingClientRect(), box = sel.getBoundingClientRect();
+            if (box.width < row.width - 1 || box.height < row.height - 1) out.push(`select #${sel.id} does not cover its row`);
           }
           return out;
         }"""

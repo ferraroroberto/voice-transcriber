@@ -51,6 +51,7 @@ HTML_STAMPED_ASSETS = (
     "app.js",
     "styles/styles.css",
     "styles/styles-views.css",
+    "styles/row-control.css",
     "_vendored/shell/base/base.css",
     "_vendored/shell/nav/nav-tabs.css",
     "_vendored/surfaces/card/card.css",

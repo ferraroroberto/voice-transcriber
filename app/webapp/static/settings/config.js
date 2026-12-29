@@ -1,5 +1,5 @@
 /* Config + settings — loads /api/config, renders the Settings groups,
- * saves each setting as it changes, polls /api/status (the Services group),
+ * saves each setting as it changes, polls /api/status (the Info group's services),
  * and draws the Record and Settings header lines and the ffmpeg notice.
  */
 
@@ -11,6 +11,7 @@ import { authFetch, promptForPassword, readErrorMessage } from '../api.js';
 import { capitalize, copyText, isOn, renderTextCard, setHeadLine, showToast } from '../ui.js';
 import { renderHistoryHeadLine } from '../history/history.js';
 import { polishModelLabel } from './labels.js';
+import { readNumberRow, showNumberRow } from './number-row.js';
 import { pressedQuality, showQuality } from '../record/quality.js';
 import { showComputerInput } from '../record/computer-input.js';
 
@@ -110,11 +111,8 @@ export function populateConfigUI() {
 // commit or blur); a failed save shows an error toast and puts the control
 // back to the stored value. Language and Translate are per-session choices
 // and stay out of this table. `show` writes a stored value into the
-// control, `read` turns the control back into the value to save.
-const asNumber = (el, parse) => {
-  const n = parse(el.value);
-  return Number.isFinite(n) ? n : undefined;
-};
+// control, `read` turns the control back into the value to save, or
+// undefined for a number its row refused (the row says why).
 const SETTINGS = [
   // The saved preset is what a take starts from: it also sets Record's own
   // switch, which changes one take without saving.
@@ -139,7 +137,7 @@ const SETTINGS = [
   { key: 'gain_boost_enabled', el: () => els.gainBoostToggle, event: 'click',
     show: (v) => setSwitch(els.gainBoostToggle, !!v), read: () => isOn(els.gainBoostToggle) },
   { key: 'gain_boost_db', el: () => els.gainBoostDb, event: 'change',
-    show: (v) => { els.gainBoostDb.value = v ?? 12; }, read: () => asNumber(els.gainBoostDb, parseFloat) },
+    show: (v) => showNumberRow(els.gainBoostDb, v ?? 12), read: () => readNumberRow(els.gainBoostDb) },
   // Saved server-side as partial_interval_seconds (0 = off); read at the
   // start of each take, so a change mid-take applies from the next one.
   { key: 'rolling_transcription_enabled', el: () => els.liveTranscriptionToggle, event: 'click',
@@ -149,25 +147,22 @@ const SETTINGS = [
     show: (v) => setSwitch(els.vadAutoStopToggle, !!v), read: () => isOn(els.vadAutoStopToggle) },
   // Shown in seconds ("1.5 s"), stored in milliseconds.
   { key: 'auto_stop_silence_ms', el: () => els.autoStopSilence, event: 'change',
-    show: (v) => { els.autoStopSilence.value = String((v || 1500) / 1000); },
+    show: (v) => showNumberRow(els.autoStopSilence, (v || 1500) / 1000),
     read: () => {
-      const sec = asNumber(els.autoStopSilence, parseFloat);
+      const sec = readNumberRow(els.autoStopSilence);
       return sec === undefined ? undefined : Math.round(sec * 1000);
     } },
   { key: 'task_os_enabled', el: () => els.taskOsToggle, event: 'click',
     show: (v) => setSwitch(els.taskOsToggle, !!v), read: () => isOn(els.taskOsToggle) },
   { key: 'history_retention_days', el: () => els.retentionDays, event: 'change',
-    show: (v) => { els.retentionDays.value = v ?? 30; },
-    read: () => asNumber(els.retentionDays, (x) => parseInt(x, 10)) },
+    show: (v) => showNumberRow(els.retentionDays, v ?? 30),
+    read: () => readNumberRow(els.retentionDays) },
 ];
 
 async function saveSetting(setting) {
   const value = setting.read();
   const stored = state.config ? state.config[setting.key] : undefined;
-  if (value === undefined) {
-    setting.show(stored);
-    return;
-  }
+  if (value === undefined) return;
   if (value === stored) return;
   try {
     const r = await authFetch('/api/config', {
@@ -268,7 +263,7 @@ function fallbackRow(whisper) {
   return chosen ? [null, chosen] : serviceRow(whisper.running, 'Ready', 'Not running');
 }
 
-// Settings › Services: one row per probe, the value in plain words and only a
+// Settings › Info: one row per probe, the value in plain words and only a
 // down probe toned (danger). Unknown (the poll failed, or a probe has not
 // answered yet) says so.
 function renderServices(s) {
@@ -297,7 +292,7 @@ function renderServices(s) {
 }
 
 // A reply with an unanswered probe is re-asked shortly, a few times at most,
-// so the Services rows settle without the user reopening Settings.
+// so the service rows settle without the user reopening Settings.
 const STATUS_RETRY_MS = 2000;
 const STATUS_RETRY_MAX = 3;
 let statusRetryTimer = null;

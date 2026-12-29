@@ -95,6 +95,7 @@ voice-transcriber/
 │           │                      #   (base · nav · home-head · toast · text-size · segmented · usage-log · icons · card · switch · select-native · modal · empty-state · button · rec-wave · mic-notice · row-menu · data-structure)
 │           ├── styles/
 │           │   ├── styles.css         # fleet design tokens (light + dark), recorder and shared rules
+│           │   ├── row-control.css    # the borderless picker and number rows; app-neutral, written to move to the scaffold
 │           │   └── styles-views.css  # History, Settings and the wide layout; loaded after styles.css
 │           ├── record/
 │           │   ├── recorder.js        # the app's side of a take: session, chunk upload, finish; drives the take lifecycle on the vendored recorder core
@@ -120,6 +121,7 @@ voice-transcriber/
 │           │   └── take-audio.js      # the open take's player and Share audio
 │           └── settings/
 │               ├── config.js          # client-side config constants
+│               ├── number-row.js      # a number row's check on blur, its limits and its error line
 │               └── labels.js          # pure label helpers (polish-model alias → display label)
 ├── assets/                        # static files the apps ship: tray icon, Stream Deck icon
 ├── webapp/

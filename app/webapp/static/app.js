@@ -148,7 +148,7 @@ async function init() {
   bindAutoUpdate(document.getElementById('autoUpdateRow'), { fetchJson: restartGet, postJson: restartPost });
 }
 
-// Surface the loaded build (Settings › About and the page footer) so "is the
+// Surface the loaded build (Settings › Info and the page footer) so "is the
 // phone running the current code?" is answerable. Nothing here reloads the
 // page; the build-watch prompt offers a reload on a tap.
 
