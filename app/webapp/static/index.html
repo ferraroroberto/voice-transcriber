@@ -574,8 +574,9 @@
 
   <!-- A History take's sheet (#261, the vendored modal shell): the full text
        and its one primary (Copy), the player, the take's numbers, the same
-       actions as its kebab, Delete as danger text that a second tap confirms,
-       and the read-only facts last, under Info. Opened by a tap on the take. -->
+       actions as its kebab, the read-only facts under Info, and last of all
+       Delete, alone, as a danger button that a second tap confirms. Opened by a
+       tap on the take. -->
   <dialog id="takeSheet" class="detail-dialog take-sheet" data-surface="history.take-sheet" aria-labelledby="takeSheetTitle" data-track-view="take">
     <div id="takeCard" class="detail-card take-card" data-row-surface="read">
       <div class="detail-header">
@@ -609,13 +610,13 @@
         <div><dt>File size</dt><dd id="takeSize"></dd></div>
       </dl>
       <label class="settings-row row-control take-language"><span class="settings-row-label">Language</span><select id="takeLanguage" class="settings-row-select" aria-label="Language to redo in" data-track="take.language"></select><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg></label>
-      <button id="takeDelete" type="button" class="button-tint danger detail-save-btn" data-track="take.delete"><svg class="icon" aria-hidden="true"><use href="#i-trash-2" /></svg> <span class="take-delete-label">Delete take</span></button>
       <h3 class="take-info-title">Info</h3>
       <div class="take-sheet-facts">
         <div class="row"><span>Source</span><span id="takeSource" class="take-sheet-value"></span></div>
         <div class="row"><span>Quality</span><span id="takeQuality" class="take-sheet-value"></span></div>
         <div class="row"><span>Served by</span><span id="takeServedBy" class="take-sheet-value"></span></div>
       </div>
+      <button id="takeDelete" type="button" class="button-tint danger detail-save-btn" data-track="take.delete"><svg class="icon" aria-hidden="true"><use href="#i-trash-2" /></svg> <span class="take-delete-label">Delete take</span></button>
     </div>
   </dialog>
 

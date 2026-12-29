@@ -83,7 +83,8 @@ the take in the middle, one overflow button on the right:
   whisper on the saved audio), *Transcribe each channel* and *Keep this take*
   (a kept take shows a *Kept* chip by the title). Then *Language* (a select preset to the take's
   language, so a take dictated in the wrong one is redone in the right one),
-  *Source*, *Quality* and *Served by*. *Delete take* is last, as red text: the
+  *Source*, *Quality* and *Served by*. *Delete take* is last, below those
+  facts, as a red button: the
   first tap turns it into *Tap again to delete*, the second calls
   `DELETE /api/sessions/{id}` to remove that one take.
 - **⋮ menu** — the same actions without opening the take: *Copy* (the full text

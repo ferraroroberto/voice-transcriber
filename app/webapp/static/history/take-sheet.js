@@ -240,7 +240,16 @@ export function armDelete() {
   clearTimeout(deleteArmTimer);
   els.takeDelete.dataset.armed = '1';
   els.takeDelete.querySelector('.take-delete-label').textContent = 'Tap again to delete';
+  showArmedDelete();
   deleteArmTimer = setTimeout(disarmDelete, DELETE_ARM_MS);
+}
+
+// Delete is the sheet's last element, so arming it from a take's menu can leave
+// it below the fold of a short screen. Also run whenever the card resizes: the
+// full text and the player arrive later and push it down. A no-op when it is
+// already on screen.
+function showArmedDelete() {
+  if (els.takeDelete.dataset.armed) els.takeDelete.scrollIntoView({ block: 'nearest' });
 }
 
 function disarmDelete() {
@@ -394,6 +403,7 @@ export function initTakeSheet() {
   const dlg = els.takeSheet;
   initTakeAudio();
   placeTakeCard();
+  new ResizeObserver(showArmedDelete).observe(els.takeCard);
   const menu = sheetMenu.attach('take', els.takeMore, sheetMenuItems());
   menu.dataset.surface = 'history.take-sheet-menu';
   wideLayout.addEventListener('change', () => {
