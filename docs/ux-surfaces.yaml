@@ -626,8 +626,8 @@ surfaces:
       - "a Kept chip beside the title, for a kept take"
       - "the kebab: Redo transcription, Transcribe each channel or track, Keep this take or Release this take"
       - "Language, a picker row"
-      - "Delete take"
       - "Info: Source, Quality, Served by, read-only"
+      - "Delete take, last"
     does:
       - "Copy copies the full text, on plain HTTP too"
       - "Picking a source under the player loads that one; Share audio still sends the recording"

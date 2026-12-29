@@ -218,6 +218,13 @@ def test_a_tap_on_a_take_opens_the_take_sheet(
         for c in ("#takeCopy", "#takeDelete")
     }
     assert heights["#takeCopy"] >= heights["#takeDelete"] - 1
+    # Delete is the sheet's last element, below the Info facts.
+    assert sheet.locator("#takeCard > :last-child").get_attribute("id") == "takeDelete"
+    assert (
+        sheet.locator("#takeDelete").bounding_box()["y"]
+        >= sheet.locator(".take-sheet-facts").bounding_box()["y"]
+        + sheet.locator(".take-sheet-facts").bounding_box()["height"]
+    )
     surface(authed_page, "history.take-sheet")
 
     # Plain HTTP: the sheet's Copy still takes the full text, and one the
@@ -338,11 +345,14 @@ def test_take_menu_shares_copies_markdown_and_arms_delete(
     items.filter(has_text="Copy as Markdown").click()
     expect(authed_page.locator("#toast")).to_have_text(re.compile(r"^Couldn't copy"))
 
+    # On a short phone the armed button is still brought on screen.
+    authed_page.set_viewport_size({"width": 375, "height": 600})
     authed_page.locator("#latestMore").click()
     items.filter(has_text="Delete").click()
     sheet = authed_page.locator("#takeSheet")
     expect(sheet).to_be_visible()
     expect(sheet.locator("#takeDelete")).to_have_text("Tap again to delete")
+    expect(sheet.locator("#takeDelete")).to_be_in_viewport(ratio=1)
     assert deletes == []
     with authed_page.expect_request(
         lambda r: r.method == "DELETE" and r.url.endswith("/api/sessions/sess-00")

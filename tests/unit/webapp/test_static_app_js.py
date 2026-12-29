@@ -280,7 +280,7 @@ class TestHistoryButtonEmphasis:
         """A take is an action-row (design.md): tapping the body opens it and
         one overflow button holds its actions. The row builds no per-row
         button strip; in the sheet Copy is the surface tier and Delete comes
-        after every control as the outlined destructive button (unfilled at rest), confirmed
+        last, below the Info facts, as the outlined destructive button (unfilled at rest), confirmed
         by a second tap rather than the browser's confirm() (#213, #261, #281)."""
         assert "main.className = 'history-main';" in app_js
         assert "more.className = 'icon-button history-more';" in app_js
@@ -290,7 +290,7 @@ class TestHistoryButtonEmphasis:
         sheet = re.search(r'<dialog id="takeSheet".*?</dialog>', index_html, re.S)
         assert sheet, "takeSheet dialog not found"
         body = sheet.group(0)
-        order = ['id="takeSheetText"', 'id="takeCopy"', 'id="takeSheetDownload"', 'id="takeLanguage"', 'id="takeDelete"', 'id="takeServedBy"']
+        order = ['id="takeSheetText"', 'id="takeCopy"', 'id="takeSheetDownload"', 'id="takeLanguage"', 'id="takeServedBy"', 'id="takeDelete"']
         assert [body.index(i) for i in order] == sorted(body.index(i) for i in order)
         assert re.search(r'id="takeCopy"[^>]*class="button-primary ', body)
         assert body.count("button-primary") == 1
