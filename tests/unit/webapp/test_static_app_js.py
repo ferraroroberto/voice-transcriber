@@ -248,7 +248,7 @@ class TestPolishModelLabelParity:
 def styles_css() -> str:
     return "\n".join(
         (STATIC_DIR / name).read_text(encoding="utf-8")
-        for name in ("styles/styles.css", "styles/styles-views.css")
+        for name in ("styles/styles.css", "styles/row-control.css", "styles/styles-views.css")
     )
 
 
@@ -280,7 +280,7 @@ class TestHistoryButtonEmphasis:
         """A take is an action-row (design.md): tapping the body opens it and
         one overflow button holds its actions. The row builds no per-row
         button strip; in the sheet Copy is the surface tier and Delete comes
-        last as the outlined destructive button (unfilled at rest), confirmed
+        after every control as the outlined destructive button (unfilled at rest), confirmed
         by a second tap rather than the browser's confirm() (#213, #261, #281)."""
         assert "main.className = 'history-main';" in app_js
         assert "more.className = 'icon-button history-more';" in app_js
@@ -290,7 +290,7 @@ class TestHistoryButtonEmphasis:
         sheet = re.search(r'<dialog id="takeSheet".*?</dialog>', index_html, re.S)
         assert sheet, "takeSheet dialog not found"
         body = sheet.group(0)
-        order = ['id="takeSheetText"', 'id="takeCopy"', 'id="takeSheetDownload"', 'id="takeServedBy"', 'id="takeDelete"']
+        order = ['id="takeSheetText"', 'id="takeCopy"', 'id="takeSheetDownload"', 'id="takeLanguage"', 'id="takeDelete"', 'id="takeServedBy"']
         assert [body.index(i) for i in order] == sorted(body.index(i) for i in order)
         assert re.search(r'id="takeCopy"[^>]*class="button-primary ', body)
         assert body.count("button-primary") == 1
@@ -334,6 +334,15 @@ class TestHistoryButtonEmphasis:
         """A number field is the field and its unit after it, never a sign before it."""
         assert 'class="settings-row-unit">+<' not in index_html
         assert index_html.count('class="settings-row-input"') == 3
+        assert 'type="number"' not in index_html
+
+    def test_every_setting_row_control_ends_in_one_glyph(self, index_html: str):
+        """On a settings surface a picker ends in chevron-down and a number in a pencil."""
+        rows = re.findall(r'<label class="settings-row row-control">.*?</label>', index_html, re.S)
+        assert len(rows) == 6
+        for row in rows:
+            glyph = "#i-chevron-down" if "<select" in row else "#i-pencil"
+            assert re.findall(r'settings-row-chevron" aria-hidden="true"><use href="([^"]+)"', row) == [glyph]
 
 
 # ---------------------------------------------------------------------------

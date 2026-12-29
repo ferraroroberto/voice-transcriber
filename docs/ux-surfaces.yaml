@@ -625,8 +625,9 @@ surfaces:
       - "one row of Share text, Share audio and Download, each only where it can work"
       - "a Kept chip beside the title, for a kept take"
       - "the kebab: Redo transcription, Transcribe each channel or track, Keep this take or Release this take"
-      - "Language (a select), Source, Quality, Served by"
+      - "Language, a picker row"
       - "Delete take"
+      - "Info: Source, Quality, Served by, read-only"
     does:
       - "Copy copies the full text, on plain HTTP too"
       - "Picking a source under the player loads that one; Share audio still sends the recording"
@@ -736,12 +737,13 @@ surfaces:
       - "the gear in either header"
     holds:
       - "the title and a close button"
-      - "the nine groups: Dictation, Sound, Polish, History, Display, Services, Security, Data structure, About"
+      - "the nine groups: Dictation, Sound, Polish, History, Display, Security, Data structure, Updates (only while the app answers its setting), Info"
     does:
       - "the close button, Escape and the backdrop return to the tab underneath"
-      - "opening it refreshes the Services values and the Data structure rows"
+      - "opening it refreshes the service values under Info and the Data structure rows"
     states:
       - "a setting that fails to save shows a toast and keeps the old value"
+      - "a number outside its limits shows the reason under its row and is not saved"
       - "while it is open, every toast shows inside it, at the bottom of the screen, over the page"
     why: Settings is a modal page over the tab, so the tab and its nav state are untouched.
     links:
@@ -750,10 +752,10 @@ surfaces:
       - to: settings.polish
       - to: settings.history
       - to: settings.display
-      - to: settings.services
       - to: shared.security
       - to: settings.data-structure
-      - to: settings.about
+      - to: settings.updates
+      - to: settings.info
   - id: settings.dictation
     area: settings
     title: Dictation
@@ -783,9 +785,9 @@ surfaces:
     holds:
       - "Quality, the default preset: Voice, High, Studio"
       - "Boost quiet audio, a switch"
-      - "Boost amount, a number in dB"
+      - "Boost amount, a number row in dB"
       - "Stop after silence, a switch"
-      - "Silence length, a number in seconds"
+      - "Silence length, a number row in seconds"
     does:
       - "Quality saves the preset a take starts from; Studio records lossless audio"
       - "Boost makes a quiet recording louder before it is transcribed"
@@ -835,20 +837,6 @@ surfaces:
       - "Text size, Small, Default or Large"
     does:
       - "a tap applies at once and is remembered on this device"
-  - id: settings.services
-    area: settings
-    title: Services
-    root: data-surface
-    walk:
-      state: initial
-      from: settings.page
-    holds:
-      - "Transcription, Local fallback, Polish, Audio conversion, each with its state in words"
-    states:
-      - "Ready, Not running, Not reachable, Missing, On the local fallback, Down"
-      - "Local fallback reads Waiting for the hub's ASR, or Left to the hub, when setup chose the hub's speech recognition"
-      - "Unknown while a probe has not answered or the poll failed"
-      - "only a down probe is tinted"
   - id: shared.security
     area: settings
     title: Security
@@ -929,21 +917,36 @@ surfaces:
       - "a declared link is solid; one inferred from a column name is dashed and says so"
       - "a database that could not be read says why"
     why: it shows structure only, never a row of data, and reading writes nothing beside the file.
-  - id: settings.about
+  - id: settings.updates
     area: settings
-    title: About
+    title: Updates
     root: data-surface
     walk:
       state: initial
       from: settings.page
     holds:
       - "Update automatically, a switch, off until turned on"
-      - "Build, the sha and time of the loaded code"
     does:
       - "Update automatically is kept by the app, not this device: when on, the app pulls a new version as it starts and only offers the restart"
     states:
-      - "Unavailable when the version call fails"
-      - "Update automatically is hidden when the app does not answer its setting"
+      - "the group and its label are hidden when the app does not answer its setting"
+  - id: settings.info
+    area: settings
+    title: Info
+    root: data-surface
+    walk:
+      state: initial
+      from: settings.page
+    holds:
+      - "Transcription, Local fallback, Polish, Audio conversion, each with its state in words"
+      - "Build, the sha and time of the loaded code"
+    states:
+      - "Ready, Not running, Not reachable, Missing, On the local fallback, Down"
+      - "Local fallback reads Waiting for the hub's ASR, or Left to the hub, when setup chose the hub's speech recognition"
+      - "Unknown while a probe has not answered or the poll failed"
+      - "only a down probe is tinted"
+      - "Build reads Unavailable when the version call fails"
+    why: "read-only facts sit in one group, last on the page, never beside a setting."
   - id: settings.prompt-sheet
     area: settings
     title: Polish instructions sheet

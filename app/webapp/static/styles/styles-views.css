@@ -235,7 +235,9 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm) var(--gap);
-  margin: var(--gap) 0 var(--space-xs);
+  margin: var(--gap) 0 0;
+  padding-bottom: var(--gap);
+  border-bottom: 1px solid var(--line);
 }
 .take-numbers dt { color: var(--muted); font-size: var(--font-label); }
 .take-numbers dd {
@@ -303,6 +305,7 @@
 .take-card .row .take-sheet-value {
   min-width: 0;
   color: var(--muted);
+  font-size: var(--font-body-sm);
   font-weight: 400;
   text-align: right;
   overflow-wrap: anywhere;
@@ -312,20 +315,24 @@
 #downloadSheet .detail-save-btn { height: 48px; min-height: 48px; }
 #downloadSheet .detail-save-btn + .detail-save-btn { margin-top: var(--space-sm); }
 
-/* Language is the one fact that can be changed (Redo uses it): the vendored
-   select-native, right-aligned like its sibling values. */
-.take-card .row .take-sheet-select {
-  flex: 0 1 auto;
-  max-width: 60%;
-  margin: -10px 0;   /* the row's own padding takes the 44px hit box */
-  text-align-last: right;
-  text-overflow: ellipsis;
+/* Language is the one thing that can be changed (Redo uses it): a picker row
+   that spans the card's own 18px padding, so its hover and focus
+   fill reaches the card's edges. */
+.take-card .take-language {
+  --settings-pad: 18px;
+  width: auto;
+  margin: 0 -18px var(--space-sm);
 }
+.take-info-title { margin: var(--space-md) 0 0; font-size: var(--font-body); font-weight: 700; color: var(--muted); }
 
 /* ---------- Settings ---------- */
 /* The groups, rows and their trailing items are the vendored settings-group
    component (_vendored/surfaces/settings-group); only the rows below are the app's
    own. */
+/* A group whose rows are all hidden (Updates, while the app does not answer
+   its setting) goes with its label. */
+.settings-group:not(#dataStructure):not(:has(> .settings-row:not([hidden]))),
+.settings-group-label:has(+ .settings-group:not(#dataStructure):not(:has(> .settings-row:not([hidden])))) { display: none; }
 /* Text size: the segmented control is the row's one trailing item, on the
    card's inner edge like every other. */
 .settings-row > .segmented { flex: none; margin-left: auto; }

@@ -251,6 +251,64 @@ def _walk_settings_sheets(page: Page) -> None:
     expect(prompt).to_be_hidden()
 
 
+def test_number_row_checks_on_blur(authed_page: Page, base_url: str) -> None:
+    """A number row focuses from its label, refuses a value outside its limits
+    with a line under the row and no save, and saves a decimal comma."""
+    page = authed_page
+    posted: list[dict] = []
+
+    def _config(route):
+        if route.request.method != "POST":
+            route.continue_()
+            return
+        body = json.loads(route.request.post_data or "{}")
+        posted.append(body)
+        route.fulfill(json={"ok": True, "config": body})
+
+    page.route("**/api/config", _config)
+    _navigate_collecting_errors(page, base_url)
+    page.wait_for_selector("#polishStyle option", state="attached", timeout=5_000)
+    page.click("#paneRecord .home-settings")
+    field = page.locator("#autoStopSilence")
+    error = page.locator("#autoStopSilenceError")
+    page.locator("#settingsPanel .settings-row-label", has_text="Silence length").click()
+    expect(field).to_be_focused()
+
+    field.fill("99")
+    field.blur()
+    expect(error).to_have_text("Enter a number from 0.2 to 10")
+    expect(field).to_have_attribute("aria-invalid", "true")
+    expect(field).to_have_value("99")
+
+    field.fill("2,4")
+    with page.expect_response(
+        lambda r: r.url.endswith("/api/config") and r.request.method == "POST", timeout=5_000
+    ):
+        field.press("Enter")
+    expect(error).to_be_hidden()
+    expect(field).to_have_value("2.4")
+    assert posted == [{"auto_stop_silence_ms": 2400}]
+
+    # Keyboard focus is the row's own hover fill, never a ring, on both kinds of row.
+    for selector in ("#autoStopSilence", "#polishModel"):
+        page.locator(selector).focus()
+        look = page.locator(selector).evaluate(
+            """el => {
+              const row = el.closest('.row-control'), probe = document.createElement('i');
+              probe.style.background = 'var(--card-2)';
+              row.append(probe);
+              const fill = getComputedStyle(probe).backgroundColor;
+              probe.remove();
+              return { visible: el.matches(':focus-visible'), fill,
+                       row: getComputedStyle(row).backgroundColor,
+                       rings: [getComputedStyle(row).outlineStyle, getComputedStyle(el).outlineStyle] };
+            }"""
+        )
+        assert look["visible"], (selector, look)
+        assert look["row"] == look["fill"], (selector, look)
+        assert look["rings"] == ["none", "none"], (selector, look)
+
+
 def test_services_names_the_hub_asr_choice(authed_page: Page, base_url: str) -> None:
     """When setup chose the hub's ASR, an empty fallback port reads as waiting
     for it, not as a service that is down."""
@@ -264,7 +322,7 @@ def test_services_names_the_hub_asr_choice(authed_page: Page, base_url: str) -> 
     expect(page.locator("#svcFallbackValue")).to_have_text("Waiting for the hub's ASR")
     expect(page.locator("#svcFallbackValue")).not_to_have_attribute("data-tone", "danger")
     expect(page.locator("#svcTranscriptionValue")).to_have_text("Ready")
-    surface(page, "settings.services")
+    surface(page, "settings.info")
 
 
 def test_settings_sets_the_password_from_the_security_group(authed_page: Page, base_url: str) -> None:
@@ -319,7 +377,7 @@ def test_settings_save_as_they_change(authed_page: Page, base_url: str) -> None:
     """Settings (#265): inset groups with no Save button; each control posts
     only its own field the moment it changes, and a refused save puts the
     control back with an error toast. Delete all takes and the Polish prompt
-    are sheets, Services shows the probes and About the build (also the page
+    are sheets, Info shows the probes and the build (also the page
     footer's readout). Data structure lists the app's databases, each with a
     sheet. The text size scales the root font and survives a reload (fleet
     text-size setting)."""
