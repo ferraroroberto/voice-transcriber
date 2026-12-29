@@ -284,8 +284,9 @@
 }
 .take-actions .take-action[hidden] { display: none; }
 /* The kept chip follows the title; the kebab and close stay at the right. */
-#takeCard .detail-header { align-items: center; }
-#takeCard .detail-header h2 { flex: none; }
+/* The chip sits on the title's text line; centred boxes read as a superscript. */
+#takeCard .detail-header h2 { flex: none; align-self: baseline; }
+#takeKeptChip { align-self: baseline; margin-left: var(--space-sm); }
 /* Set off from the close button so their 44px targets never overlap. */
 #takeCard .take-more { margin: 0 calc(2 * var(--space-sm)) 0 auto; }
 /* The lock that marks a kept take in a row's meta line. */
