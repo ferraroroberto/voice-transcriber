@@ -12,6 +12,7 @@ import { capitalize, copyText, isOn, renderTextCard, setHeadLine, showToast } fr
 import { renderHistoryHeadLine } from '../history/history.js';
 import { polishModelLabel } from './labels.js';
 import { pressedQuality, showQuality } from '../record/quality.js';
+import { showComputerInput } from '../record/computer-input.js';
 
 export async function loadConfig() {
   // Single attempt first so we can detect 401 and prompt for the
@@ -46,6 +47,7 @@ export function applyConfigDefaults() {
     language_default: 'en',
     force_builtin_mic_default: false,
     preferred_mic_id: null,
+    computer_input_id: null,
     recording_quality: 'voice',
     history_retention_days: 30,
     // Latency-collapse defaults must mirror the server's (see
@@ -129,6 +131,9 @@ const SETTINGS = [
     read: () => els.polishStyle.value },
   { key: 'preferred_mic_id', el: () => els.micSelect, event: 'change',
     show: (v) => { els.micSelect.value = v || ''; }, read: () => els.micSelect.value || null },
+  // Picked on the Record card, beside Sources.
+  { key: 'computer_input_id', el: () => els.computerInput, event: 'change',
+    show: showComputerInput, read: () => els.computerInput.value || null },
   { key: 'force_builtin_mic_default', el: () => els.forceBuiltinMic, event: 'click',
     show: (v) => setSwitch(els.forceBuiltinMic, !!v), read: () => isOn(els.forceBuiltinMic) },
   { key: 'gain_boost_enabled', el: () => els.gainBoostToggle, event: 'click',

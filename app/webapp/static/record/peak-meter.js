@@ -4,6 +4,9 @@
  * It shows for High and Studio only, where the browser's automatic gain is off
  * and the level is the person's to set. A level check opens the mic once and
  * the take that follows records that same stream (`handOver`).
+ *
+ * A take with the computer's audio is also watched here: a computer channel
+ * that stays silent from the start is said so under the recorder.
  */
 
 'use strict';
@@ -16,6 +19,7 @@ import {
 import { pressedQuality } from './quality.js';
 import { CHANNEL_NAMES, canCaptureComputer, channelsOf } from './sources.js';
 import { releaseStreams, syncSecondMic } from './second-mic.js';
+import { syncComputerInput } from './computer-input.js';
 
 let tap = null;
 // The level check's mic request, from the tap until a take or a stop claims it.
@@ -24,6 +28,13 @@ let taking = false;
 let channels = [];
 let rows = [];
 let rowsFor = '';
+// The take's computer channel, watched until it is first heard.
+let watched = null;
+
+// The tap reports about twenty times a second: five seconds of nothing.
+const SILENT_REPORTS = 100;
+// The meter's floor (-60 dBFS) as an amplitude; anything above it is sound.
+const HEARD_PEAK = 10 ** (FLOOR_DB / 20);
 
 function metered() {
   return canMeterPeaks() && pressedQuality(els.recordQuality) !== 'voice';
@@ -91,7 +102,28 @@ function paint(index) {
   clip.title = channel.clipped ? 'Reached full scale — tap to reset' : 'No clipping';
 }
 
+function warnSilent(text) {
+  els.computerSilent.textContent = text;
+  els.computerSilent.hidden = !text;
+}
+
+function watchComputer(peaks) {
+  if (!watched) return;
+  if (peaks[watched.index] > HEARD_PEAK) {
+    watched = null;
+    warnSilent('');
+    return;
+  }
+  watched.reports += 1;
+  if (watched.reports !== SILENT_REPORTS) return;
+  console.info('[recorder] the computer track is silent after the first seconds');
+  warnSilent(watched.input
+    ? `No computer audio from ${watched.input}: is the app playing into it?`
+    : 'No computer audio: is the app playing through your default output?');
+}
+
 function onPeaks(peaks) {
+  watchComputer(peaks);
   layout(peaks.length);
   const now = performance.now();
   peaks.forEach((peak, i) => {
@@ -107,6 +139,7 @@ function sync() {
   els.levelCheck.hidden = taking;
   els.levelCheck.setAttribute('aria-pressed', String(Boolean(check)));
   els.levelCheck.textContent = check ? 'Stop check' : 'Check level';
+  syncComputerInput();
 }
 
 // Drop the graph; the bars fall to silence and a lit clip latch stays lit.
@@ -166,11 +199,18 @@ export function handOver() {
 
 /* The take's live stream. */
 export function meterTake(stream) {
-  if (tap) tap.connect(stream);
+  if (!tap) return;
+  const index = channelsOf(stream)?.indexOf('computer') ?? -1;
+  if (index >= 0) {
+    watched = { index, reports: 0, input: stream.getAudioTracks()[0].computerInput };
+  }
+  tap.connect(stream);
 }
 
 /* The take stopped recording, or never started. */
 export function endMeter() {
+  watched = null;
+  warnSilent('');
   closeTap();
 }
 
@@ -190,5 +230,6 @@ export function initPeakMeter() {
   // A check holds the inputs it opened, so another choice ends it.
   els.recordSources.addEventListener('click', stopLevelCheck);
   els.secondMic.addEventListener('change', stopLevelCheck);
+  els.computerInput.addEventListener('change', stopLevelCheck);
   sync();
 }

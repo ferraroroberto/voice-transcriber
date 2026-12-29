@@ -39,6 +39,7 @@ import { channelsOf, markRecording, openSources, selectedSources } from './sourc
 import {
   createSecondTrack, listSecondMics, openMicPair, releaseStreams, stampStart,
 } from './second-mic.js';
+import { listComputerInputs } from './computer-input.js';
 
 // The take's mic notice (input name, level strip, silent-mic warning) is the
 // vendored mic-notice; this module only owns when it starts and ends.
@@ -115,6 +116,7 @@ export async function populateMics() {
       els.micSelect.appendChild(opt);
     }
     listSecondMics(inputs);
+    listComputerInputs(inputs);
   } catch (err) { /* iOS sometimes refuses pre-grant — fine */ }
 }
 
@@ -324,6 +326,7 @@ function runsUnattended(take) {
 
 function lockQuality(locked) {
   els.secondMic.disabled = locked;
+  els.computerInput.disabled = locked;
   for (const control of [els.recordQuality, els.recordSources]) {
     for (const seg of control.querySelectorAll('.segmented-item')) seg.disabled = locked;
   }
@@ -417,7 +420,10 @@ let stopWatchingMic = null;
 function watchMicEnd(take, stream) {
   const tracks = stream.getAudioTracks();
   const onEnded = () => {
-    const reason = tracks[0]?.lostSource === 'computer' ? 'computer-lost' : 'mic-lost';
+    let reason = 'mic-lost';
+    if (tracks[0]?.lostSource === 'computer') {
+      reason = tracks[0].computerInput ? 'computer-input-lost' : 'computer-lost';
+    }
     take.lostReason = reason;
     stopRecording(reason);
   };
@@ -446,6 +452,7 @@ const SELF_STOP_NOTES = {
   'recorder-stopped': 'The recorder stopped',
   'mic-lost': 'The mic was disconnected',
   'computer-lost': 'Computer audio sharing stopped',
+  'computer-input-lost': 'The computer audio input was disconnected',
   'second-mic-lost': 'The second mic was disconnected',
   'second-mic-failed': 'The second mic stopped recording',
 };

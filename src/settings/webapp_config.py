@@ -106,6 +106,8 @@ class WebappConfig:
     transcript_retention_days: int = DEFAULT_TRANSCRIPT_RETENTION_DAYS
     force_builtin_mic_default: bool = False
     preferred_mic_id: Optional[str] = None
+    # Audio input the computer side of a take records from; None is the share prompt.
+    computer_input_id: Optional[str] = None
     # Bearer token enforced when the request did NOT come from a
     # loopback / tailnet IP. Empty string disables enforcement entirely.
     auth_token: str = ""
@@ -146,7 +148,8 @@ class WebappConfig:
 # polish-model picks, the mic pick and the hub URL fall back to their default
 # even when a stale/empty value was persisted.
 _OR_ABSENT_FIELDS = frozenset(
-    {"polish_model_default", "polish_models_available", "preferred_mic_id", "llm_hub_url"}
+    {"polish_model_default", "polish_models_available", "preferred_mic_id",
+     "computer_input_id", "llm_hub_url"}
 )
 
 

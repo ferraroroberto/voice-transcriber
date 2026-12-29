@@ -8,6 +8,9 @@
  * the recorder sees a single ordinary stream. Stopping that stream's track
  * releases every source; a source that ends on its own ends it too.
  *
+ * The computer side is a screen or tab share, or an input device picked in its
+ * place (computer-input.js).
+ *
  * Offered for High and Studio only, in Chrome and Edge on a computer: Voice is
  * dictation, and other browsers cannot share audio.
  */
@@ -84,7 +87,22 @@ export class SourceError extends Error {
   }
 }
 
-async function askComputer() {
+// The audio as the device delivers it: processing meant for a voice would gate
+// and pump a call or music.
+const UNPROCESSED = Object.freeze({
+  echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+});
+
+async function askInput(deviceId) {
+  try {
+    return await navigator.mediaDevices.getUserMedia(
+      { audio: { ...UNPROCESSED, deviceId: { exact: deviceId } } });
+  } catch (err) {
+    throw new SourceError('The computer audio input could not be opened', { cause: err });
+  }
+}
+
+async function askShare() {
   // Without it, sharing a tab brings that tab to the front.
   const controller = globalThis.CaptureController ? new CaptureController() : null;
   controller?.setFocusBehavior?.('no-focus-change');
@@ -93,7 +111,7 @@ async function askComputer() {
     display = await navigator.mediaDevices.getDisplayMedia({
       // A picture cannot be left out; one frame a second keeps it cheap.
       video: { frameRate: 1 },
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      audio: { ...UNPROCESSED },
       systemAudio: 'include',
       ...(controller && { controller }),
     });
@@ -116,7 +134,8 @@ export async function askMic(constraints) {
 }
 
 /* The stream for `kind` ('computer' or 'both'); `constraints` is the mic's. Call
- * it inside a tap: the share prompt is only allowed there, so it is asked first.
+ * it inside a tap: the share prompt is only allowed there, so the computer side
+ * is asked first.
  */
 export async function openSources(kind, constraints) {
   const held = [];
@@ -126,18 +145,26 @@ export async function openSources(kind, constraints) {
     context?.close().catch(() => {});
   };
   try {
-    const computer = await askComputer();
+    const deviceId = els.computerInput.value;
+    const computer = await (deviceId ? askInput(deviceId) : askShare());
     held.push(computer);
     const streams = { computer };
     if (kind === 'both') {
       streams.mic = await askMic(constraints);
       held.push(streams.mic);
+      if (deviceId && trackSettings(streams.mic).deviceId === deviceId) {
+        throw new SourceError('Mic and computer are one device: choose another computer input');
+      }
     }
     // At the first source's own rate, so the mic is not resampled.
     const rate = trackSettings(streams[CHANNELS[kind][0]]).sampleRate;
     context = new AudioContext(rate ? { sampleRate: rate } : undefined);
     await context.resume();
-    return mix(context, CHANNELS[kind], streams, release);
+    const mixed = mix(context, CHANNELS[kind], streams, release);
+    if (deviceId) {
+      mixed.getAudioTracks()[0].computerInput = computer.getAudioTracks()[0].label || 'the input';
+    }
+    return mixed;
   } catch (err) {
     release();
     throw err;

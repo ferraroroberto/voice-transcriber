@@ -56,6 +56,7 @@ import { initTakeSheet } from './history/take-sheet.js';
 import { onPolish, onReset, onSaveTranscript } from './record/polish.js';
 import { initDownloadSheet } from './record/download.js';
 import { refreshSecondMics, syncSecondMic } from './record/second-mic.js';
+import { syncComputerInput } from './record/computer-input.js';
 import { initBuildWatch } from './_vendored/shell/build-watch/build-watch.js';
 
 captureTokenFromURL();
@@ -276,6 +277,7 @@ function bindSwitches() {
     const seg = e.target.closest('.segmented-item');
     if (seg) showSources(seg.dataset.sources);
     syncSecondMic();
+    syncComputerInput();
   });
   // The second mic is never the first one, and a plugged or pulled device changes the list.
   els.micSelect.addEventListener('change', refreshSecondMics);

@@ -267,6 +267,37 @@ surfaces:
       - "take: 'Recording computer audio'"
       - "hidden once the capture is released"
     why: recording other people needs their consent, so capturing them is never silent.
+  - id: record.computer-input
+    area: record
+    title: Computer audio source
+    root: data-surface
+    walk:
+      state: quality-high
+    reach:
+      - "Sources: Computer or Both"
+    holds:
+      - "the Computer from select: the screen or tab share, or an audio input"
+      - "that a share hears the default output only, and what to pick behind a mixer"
+    does:
+      - "the pick is saved as it changes"
+      - "with an input picked, Record opens that input and no share prompt; one that cannot open, or is the mic itself, is named in a toast and nothing records"
+    states:
+      - "locked while a take runs"
+      - "a saved input that is not listed: 'Saved input (not found)'"
+    why: a share cannot hear an app that a mixer sends to another output.
+  - id: record.computer-silent
+    area: record
+    title: Silent computer audio warning
+    root: data-surface
+    walk:
+      state: recording
+    reach:
+      - "a take with computer audio whose computer channel is silent for the first five seconds"
+    holds:
+      - "a line saying no computer audio is arriving and where to look: the default output, or the picked input by name"
+    states:
+      - "hidden once the channel is heard, and when the take ends"
+    why: a silent track is otherwise found only after the call.
   - id: record.two-mics
     area: record
     title: Two mics

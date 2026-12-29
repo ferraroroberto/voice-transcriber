@@ -74,6 +74,7 @@ async def patch_config(request: Request) -> Dict[str, Any]:
         "polish_prompt_default",
         "force_builtin_mic_default",
         "preferred_mic_id",
+        "computer_input_id",
         "history_retention_days",
         "transcript_retention_days",
         "vad_auto_stop_enabled",
