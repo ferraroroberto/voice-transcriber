@@ -15,7 +15,7 @@ import re
 import wave
 from urllib.parse import parse_qs, urlparse
 
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Locator, Page, Route, expect
 
 from tests.e2e._helpers import PLAIN_HTTP
 from tests.e2e._surface import surface
@@ -69,6 +69,13 @@ def _phone(page: Page) -> None:
     """These stories cover the phone layout; Chromium's default 1280px window
     is the wide one (#266), whose take detail is a pane, not a sheet."""
     page.set_viewport_size({"width": 390, "height": 844})
+
+
+def _assert_delete_is_last(sheet: Locator) -> None:
+    """Delete take is the sheet's last element, below the Info facts."""
+    assert sheet.locator("#takeCard > :last-child").get_attribute("id") == "takeDelete"
+    facts = sheet.locator(".take-sheet-facts").bounding_box()
+    assert sheet.locator("#takeDelete").bounding_box()["y"] >= facts["y"] + facts["height"]
 
 
 def _text_route(sid: str):
@@ -218,13 +225,7 @@ def test_a_tap_on_a_take_opens_the_take_sheet(
         for c in ("#takeCopy", "#takeDelete")
     }
     assert heights["#takeCopy"] >= heights["#takeDelete"] - 1
-    # Delete is the sheet's last element, below the Info facts.
-    assert sheet.locator("#takeCard > :last-child").get_attribute("id") == "takeDelete"
-    assert (
-        sheet.locator("#takeDelete").bounding_box()["y"]
-        >= sheet.locator(".take-sheet-facts").bounding_box()["y"]
-        + sheet.locator(".take-sheet-facts").bounding_box()["height"]
-    )
+    _assert_delete_is_last(sheet)
     surface(authed_page, "history.take-sheet")
 
     # Plain HTTP: the sheet's Copy still takes the full text, and one the

@@ -63,6 +63,19 @@ def _box(page: Page, selector: str) -> dict:
     return box
 
 
+def _assert_take_sheet_geometry(page: Page) -> None:
+    # Delete is never the larger of the sheet's controls, and each facts row's content
+    # sits midway between its separators: no margin between a row and the next
+    # separator (it would push the text above centre), in either theme.
+    for scheme in ("light", "dark"):
+        page.evaluate("t => { document.documentElement.dataset.theme = t; }", scheme)
+        sheet = page.evaluate(_TAKE_SHEET_JS)
+        assert sheet["copy"] >= sheet["del"] - 1, (scheme, sheet)
+        assert sheet["gaps"] == [0, 0], (scheme, sheet)
+        assert sheet["below"] > 0, (scheme, sheet)  # Delete is under the Info facts
+    page.evaluate("() => { delete document.documentElement.dataset.theme; }")
+
+
 def _wide_layout(page: Page, base_url: str) -> None:
     page.route("**/api/sessions?*", lambda route: route.fulfill(json={
         "sessions": [
@@ -128,16 +141,7 @@ def _wide_layout(page: Page, base_url: str) -> None:
     expect(page.locator("#historyGroups .take-row.open")).to_have_count(1)
     for control in ("#takeCopy", "#takeMore", "#takeDelete"):
         expect(detail.locator(control)).to_be_visible()
-    # Delete is never the larger of the sheet's controls, and each facts row's content
-    # sits midway between its separators: no margin between a row and the next
-    # separator (it would push the text above centre), in either theme.
-    for scheme in ("light", "dark"):
-        page.evaluate("t => { document.documentElement.dataset.theme = t; }", scheme)
-        sheet = page.evaluate(_TAKE_SHEET_JS)
-        assert sheet["copy"] >= sheet["del"] - 1, (scheme, sheet)
-        assert sheet["gaps"] == [0, 0], (scheme, sheet)
-        assert sheet["below"] > 0, (scheme, sheet)  # Delete is under the Info facts
-    page.evaluate("() => { delete document.documentElement.dataset.theme; }")
+    _assert_take_sheet_geometry(page)
     # The picked row's tint fills the day card's content box: as far in from
     # each border as the Latest take card's own padding, in either theme.
     for scheme in ("light", "dark"):
