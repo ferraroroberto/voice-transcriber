@@ -419,7 +419,7 @@ export function initTakeSheet() {
     copyText(sheetText, els.takeCopy);
   });
   els.takeSheetDownload.addEventListener('click', () => {
-    if (sheetTake) openDownloadSheet(sheetTake.session_id, els.takeSheetDownload, sheetTake.tracks);
+    if (sheetTake) openDownloadSheet(sheetTake.session_id, els.takeSheetDownload, sheetTake);
   });
   els.takeShareText.addEventListener('click', () => {
     if (sheetTake) shareText(sheetTake.session_id, els.takeShareText);

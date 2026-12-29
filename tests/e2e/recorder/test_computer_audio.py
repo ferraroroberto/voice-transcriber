@@ -18,10 +18,14 @@ import math
 import re
 import statistics
 import struct
+import subprocess
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, Request, Route, expect
 
+from src.audio.ffmpeg_tool import find_ffmpeg
+from src.no_window import NO_WINDOW
 from tests.e2e._helpers import mock_session_apis, start_recording
 from tests.e2e._surface import surface
 
@@ -52,6 +56,20 @@ _FAKE_INPUTS = """() => {
     document.dispatchEvent(new Event('visibilitychange'));
   };
 }"""
+
+
+def _open(page: Page, base_url: str) -> None:
+    """Load the page with no saved "Computer from" input, whatever this PC has saved."""
+
+    def _config(route: Route) -> None:
+        if route.request.method != "GET":
+            route.fallback()
+            return
+        answer = route.fetch()
+        route.fulfill(response=answer, json={**answer.json(), "computer_input_id": ""})
+
+    page.route("**/api/config", _config)
+    page.goto(f"{base_url}/", wait_until="domcontentloaded")
 
 
 def _power(samples: list[int], hz: int, rate: int) -> float:
@@ -86,7 +104,7 @@ def test_both_sources_record_as_two_separate_channels(authed_page: Page, base_ur
 
     page.on("request", _keep)
     page.add_init_script(f"({_FAKE_INPUTS})()")
-    page.goto(f"{base_url}/", wait_until="domcontentloaded")
+    _open(page, base_url)
     if not page.evaluate("Boolean(navigator.userAgentData)"):
         pytest.skip("this browser is not offered the source picker")
 
@@ -125,13 +143,71 @@ def test_both_sources_record_as_two_separate_channels(authed_page: Page, base_ur
     assert _steady_power(computer, 1500, rate) > 0.3 and _steady_power(computer, 440, rate) < 0.01
 
 
+@pytest.mark.skipif(find_ffmpeg() is None, reason="needs ffmpeg to decode Opus")
+def test_a_high_take_encodes_both_sources_apart_and_offers_each(
+    authed_page: Page, base_url: str, tmp_path: Path,
+) -> None:
+    page = authed_page
+    mock_session_apis(page, "spoken words")
+    chunks: list[bytes] = []
+    page.on("request", lambda r: chunks.append(r.post_data_buffer or b"")
+            if r.url.split("?")[0].endswith("/chunk") else None)
+    page.add_init_script(f"({_FAKE_INPUTS})()")
+    _open(page, base_url)
+    if not page.evaluate("Boolean(navigator.userAgentData)"):
+        pytest.skip("this browser is not offered the source picker")
+    page.click('#recordQuality [data-quality="high"]')
+    page.click('#recordSources [data-sources="both"]')
+    start_recording(page)
+    page.wait_for_timeout(2500)
+    page.click("#recordBtn")
+    expect(page.locator("#recordBtn")).to_have_attribute("aria-pressed", "false", timeout=10_000)
+
+    master = tmp_path / "take.webm"
+    master.write_bytes(b"".join(chunks))
+    pcm = subprocess.run(
+        [str(find_ffmpeg()), "-v", "error", "-i", str(master), "-ar", "48000", "-f", "s24le", "-"],
+        check=True, capture_output=True, creationflags=NO_WINDOW, timeout=60,
+    ).stdout
+    # Six bytes a frame: a mono file would fail both checks below.
+    frames = [pcm[i:i + 6] for i in range(24000 * 6, len(pcm) - 6, 6)]
+    mic = [int.from_bytes(f[:3], "little", signed=True) for f in frames]
+    computer = [int.from_bytes(f[3:], "little", signed=True) for f in frames]
+    assert _steady_power(mic, 440, 48000) > 0.3 and _steady_power(mic, 1500, 48000) < 0.01
+    assert _steady_power(computer, 1500, 48000) > 0.3 and _steady_power(computer, 440, 48000) < 0.01
+
+    asked: list[str] = []
+
+    def _audio(route: Route) -> None:
+        asked.append(route.request.url.split("/audio?")[1])
+        route.fulfill(body=b"audio", content_type="audio/wav",
+                      headers={"Content-Disposition": 'attachment; filename="take.wav"'})
+
+    page.route("**/api/sessions/*/audio**", _audio)
+    sheet = page.locator("#downloadSheet")
+    sources = sheet.locator("#downloadTrack .segmented-item")
+    original = sheet.locator('[data-format="original"]')
+    for source, choice in (("Both", "original"), ("Mic", "wav"), ("Computer", "wav")):
+        page.click("#takeDownload")
+        expect(sources).to_have_text(["Both", "Mic", "Computer"])
+        expect(sources.nth(0)).to_have_attribute("aria-pressed", "true")
+        sheet.get_by_role("button", name=source, exact=True).click()
+        expect(original).to_be_visible(visible=source == "Both")
+        expect(sheet.locator("#downloadOriginalNote")).to_be_visible(visible=source == "Both")
+        if source == "Computer":
+            surface(page, "history.download-sheet")
+        with page.expect_download():
+            sheet.locator(f'[data-format="{choice}"]').click()
+    assert asked == ["format=original", "format=wav&track=1", "format=wav&track=2"]
+
+
 def test_computer_only_is_one_channel_and_a_refused_share_says_so(
     authed_page: Page, base_url: str,
 ) -> None:
     page = authed_page
     mock_session_apis(page, "spoken words")
     page.add_init_script(f"({_FAKE_INPUTS})()")
-    page.goto(f"{base_url}/", wait_until="domcontentloaded")
+    _open(page, base_url)
     if not page.evaluate("Boolean(navigator.userAgentData)"):
         pytest.skip("this browser is not offered the source picker")
     page.click('#recordQuality [data-quality="studio"]')
@@ -173,7 +249,7 @@ def test_a_silent_computer_track_is_warned_about_until_it_is_heard(
     page = authed_page
     mock_session_apis(page, "spoken words")
     page.add_init_script(f"({_FAKE_INPUTS})(); ({_SILENT_SHARE})()")
-    page.goto(f"{base_url}/", wait_until="domcontentloaded")
+    _open(page, base_url)
     if not page.evaluate("Boolean(navigator.userAgentData)"):
         pytest.skip("this browser is not offered the source picker")
     page.click('#recordQuality [data-quality="studio"]')

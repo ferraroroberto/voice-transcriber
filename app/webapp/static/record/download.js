@@ -11,36 +11,63 @@ import { els, state } from '../state.js';
 import { authFetch, attachmentName, readErrorMessage } from '../api.js';
 import { showToastFor } from '../ui.js';
 import { initTrim, resetTrim, setTrimTrack, trimParams } from './trim.js';
+import { takeTracks } from './tracks.js';
 
 // The browser reads the blob after the click returns, so the URL outlives it.
 const REVOKE_AFTER_MS = 60000;
 
+const TWO_MICS_NOTE = 'WAV and processed copies are padded so both tracks start together; '
+  + 'As recorded is not. Two devices still drift apart over a long take.';
+const CHANNELS_NOTE = 'Both is one file with a source on each side: mic left, computer right. '
+  + 'A single source is a WAV or processed copy of it alone.';
+
 // The take the sheet downloads, and the button that opened it (null from a
-// menu): the toast is shown where that button can be seen.
+// menu): the toast is shown where that button can be seen. `twoMics` says a
+// source is a master of its own, not a channel of one.
 let sheetId = null;
 let sheetOrigin = null;
+let twoMics = false;
 
-export function openDownloadSheet(id, origin = null, tracks = 1) {
+export function openDownloadSheet(id, origin = null, take = {}) {
   sheetId = id;
   sheetOrigin = origin;
-  els.downloadTracks.hidden = !(tracks > 1);
-  pickTrack('1');
-  resetTrim(id);
+  twoMics = take.tracks > 1;
+  // Two mics are two files, so there is no one file of both to hand out.
+  const tracks = takeTracks(take).filter((t) => !(twoMics && t.source === 'both'));
+  els.downloadTracks.hidden = !tracks.length;
+  els.downloadTracksNote.textContent = twoMics ? TWO_MICS_NOTE : CHANNELS_NOTE;
+  for (const seg of els.downloadTrack.querySelectorAll('.segmented-item')) {
+    const track = tracks.find((t) => t.source === seg.dataset.source);
+    seg.hidden = !track;
+    seg.textContent = track?.label || '';
+  }
+  pickDownloadSource(tracks[0]?.source || 'both');
+  resetTrim(id, pickedTrack());
   els.downloadSheet.showModal();
 }
 
 // The recorder card's button: shown once a take's audio is on the PC, whatever
 // its transcription does; null hides it.
-export function setTakeDownload(id, tracks = 1) {
+export function setTakeDownload(id, take = {}) {
   state.downloadId = id;
-  state.downloadTracks = tracks;
+  state.downloadTake = take;
   els.takeDownload.hidden = !id;
 }
 
-function pickTrack(track) {
+// The `track` the picked source asks the server for; '' for the whole take.
+function pickedTrack() {
+  const seg = els.downloadTrack.querySelector('[aria-pressed="true"]');
+  return !els.downloadTracks.hidden && seg.dataset.source !== 'both' ? seg.dataset.source : '';
+}
+
+function pickDownloadSource(source) {
   for (const seg of els.downloadTrack.querySelectorAll('.segmented-item')) {
-    seg.setAttribute('aria-pressed', String(seg.dataset.mic === track));
+    seg.setAttribute('aria-pressed', String(seg.dataset.source === source));
   }
+  // One channel cut out of a file has no untouched original.
+  const cutOut = !twoMics && source !== 'both';
+  els.downloadSheet.querySelector('[data-format="original"]').hidden = cutOut;
+  els.downloadOriginalNote.hidden = cutOut;
 }
 
 async function download({ format, preset }) {
@@ -52,9 +79,8 @@ async function download({ format, preset }) {
     // As recorded is the master itself, so trim and silence cutting skip it.
     const edit = format === 'original' ? {} : trimParams();
     const query = new URLSearchParams({ ...(preset ? { preset } : { format }), ...edit });
-    if (!els.downloadTracks.hidden) {
-      query.set('track', els.downloadTrack.querySelector('[aria-pressed="true"]').dataset.mic);
-    }
+    const track = pickedTrack();
+    if (track) query.set('track', track);
     const r = await authFetch(`/api/sessions/${id}/audio?${query}`);
     if (!r.ok) throw new Error(await readErrorMessage(r));
     const url = URL.createObjectURL(await r.blob());
@@ -88,10 +114,10 @@ export function initDownloadSheet() {
   els.downloadTrack.addEventListener('click', (e) => {
     const seg = e.target.closest('.segmented-item');
     if (!seg) return;
-    pickTrack(seg.dataset.mic);
-    setTrimTrack(seg.dataset.mic);
+    pickDownloadSource(seg.dataset.source);
+    setTrimTrack(pickedTrack());
   });
   els.takeDownload.addEventListener('click', () => {
-    openDownloadSheet(state.downloadId, els.takeDownload, state.downloadTracks);
+    openDownloadSheet(state.downloadId, els.takeDownload, state.downloadTake);
   });
 }

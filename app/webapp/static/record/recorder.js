@@ -70,7 +70,6 @@ function clearTakeLevel() {
 // Record-button label states, sentence case: the mic glyph over
 // "Record" at rest (matches the idle markup in index.html), a stop square
 // over "Stop" while the mic is live, a spinner while the take finishes.
-const LABEL_RECORD = icon('mic') + 'Record';
 const LABEL_STOP = '<span class="rec-stop" aria-hidden="true"></span>Stop';
 const LABEL_BUSY = '<span class="rec-spinner" aria-hidden="true"></span>';
 
@@ -619,7 +618,7 @@ async function onTakeEnded(take, result) {
     if (take.second) await settleSecondTrack(take);
     await flushUploads();
     // The audio is whole on the PC, so it can be downloaded before the text is.
-    setTakeDownload(state.sessionId, take.second ? 2 : 1);
+    setTakeDownload(state.sessionId, { tracks: take.second ? 2 : 1, channels: take.channels });
 
     const elapsedSec = Math.max(0, (Date.now() - state.startedAt) / 1000);
     els.recordStatus.textContent =
@@ -691,7 +690,7 @@ async function onTakeEnded(take, result) {
     els.recordBtn.disabled = false;
     lockQuality(false);
     releaseMeter();
-    els.recordLabel.innerHTML = LABEL_RECORD;
+    els.recordLabel.innerHTML = icon('mic') + 'Record';
     els.recordTimer.hidden = true;
     els.recordBtn.setAttribute('aria-pressed', 'false');
     finishNote = '';

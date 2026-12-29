@@ -77,7 +77,7 @@ function takeMenuItems(getTake) {
       // Past the audio window there is nothing left to download.
       label: 'Download audio', glyph: 'download', dataset: { track: 'history.menu-download' },
       hidden: () => getTake().has_audio === false,
-      onTap: () => openDownloadSheet(getTake().session_id, null, getTake().tracks),
+      onTap: () => openDownloadSheet(getTake().session_id, null, getTake()),
     },
     {
       label: () => keepLabel(getTake().kept), glyph: 'lock', dataset: { track: 'history.menu-keep' },
@@ -477,7 +477,7 @@ export function initDeleteAll() {
 export async function onCopySelection() {
   const btn = els.copySelection;
   if (!state.historySelected.size) return;
-  const restoreLabel = btn.innerHTML;
+  const restoreLabel = [...btn.childNodes];
   btn.disabled = true;
   btn.textContent = '…';
   try {
@@ -491,7 +491,7 @@ export async function onCopySelection() {
       const text = (await fetchTakeText(id).catch(() => '')).trim();
       if (text) parts.push(text);
     }
-    btn.innerHTML = restoreLabel;
+    btn.replaceChildren(...restoreLabel);
     if (!parts.length) {
       showToast('Selected takes have no text', 'error');
       return;
@@ -503,7 +503,7 @@ export async function onCopySelection() {
   } catch (err) {
     showToast('Copy failed: ' + (err.message || err), 'error');
   } finally {
-    btn.innerHTML = restoreLabel;
+    btn.replaceChildren(...restoreLabel);
     btn.disabled = state.historySelected.size === 0;
   }
 }

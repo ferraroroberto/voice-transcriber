@@ -16,7 +16,7 @@ import { setSwitch } from '../_vendored/controls/switch/switch.js';
 const STEP_S = 0.1;
 
 let takeId = null;
-let track = '1';
+let track = '';   // the `track` asked for; '' is the whole take
 // Seconds of the loaded track; 0 until its waveform has arrived.
 let duration = 0;
 let peaks = [];
@@ -97,7 +97,7 @@ async function load() {
   const ticket = loading;
   $('trimSummary').textContent = 'Reading the waveform…';
   try {
-    const r = await authFetch(`/api/sessions/${takeId}/waveform?track=${track}`);
+    const r = await authFetch(`/api/sessions/${takeId}/waveform${track ? `?track=${track}` : ''}`);
     if (!r.ok) throw new Error(await readErrorMessage(r));
     const data = await r.json();
     if (ticket !== loading) return;
@@ -125,9 +125,9 @@ function showApplied() {
 }
 
 /* Nothing cut, for the take the download sheet is about to show. */
-export function resetTrim(id) {
+export function resetTrim(id, first = '') {
   takeId = id;
-  track = '1';
+  track = first;
   setSwitch($('cutSilence'), false);
   $('silenceOptions').hidden = true;
   reset();

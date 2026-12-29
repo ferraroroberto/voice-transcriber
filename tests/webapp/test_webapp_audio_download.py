@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import array
 import io
 import json
+import logging
+import math
 import subprocess
 import wave
 
@@ -120,3 +123,61 @@ def test_export_presets_leave_the_master_and_podcast_hits_its_loudness(webapp_cl
     plain = client.get(f"/api/sessions/{sid}/audio")
     assert plain.content == source.read_bytes()
     assert "x-export-chain" not in plain.headers
+
+
+def _left_right(wav_bytes: bytes) -> list[list[int]]:
+    """The samples of each channel of a 16-bit WAV."""
+    with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
+        count = wf.getnchannels()
+        samples = array.array("h", wf.readframes(wf.getnframes()))
+    return [list(samples[c::count]) for c in range(count)]
+
+
+def _power(samples: list[int], hz: int, rate: int = 48000) -> float:
+    step = 2 * math.pi * hz / rate
+    real = sum(s * math.cos(step * i) for i, s in enumerate(samples))
+    imag = sum(s * math.sin(step * i) for i, s in enumerate(samples))
+    return 2 * math.hypot(real, imag) / len(samples) / 0x8000
+
+
+@pytest.mark.skipif(find_ffmpeg() is None, reason="needs ffmpeg to split channels")
+def test_a_mic_and_computer_take_downloads_as_both_or_one_source(webapp_client, tmp_path, caplog):
+    client, _, _ = webapp_client
+    source = tmp_path / "both.webm"
+    # Mic 440 Hz on the left, computer 1500 Hz on the right.
+    subprocess.run(
+        [str(find_ffmpeg()), "-loglevel", "error",
+         "-f", "lavfi", "-i", "sine=frequency=440:duration=1:sample_rate=48000",
+         "-f", "lavfi", "-i", "sine=frequency=1500:duration=1:sample_rate=48000",
+         "-filter_complex", "[0:a][1:a]join=inputs=2:channel_layout=stereo", "-c:a", "libopus",
+         str(source)],
+        check=True, creationflags=NO_WINDOW, timeout=60,
+    )
+    sid = client.post(
+        "/api/sessions", json={"quality": "high", "channels": ["mic", "computer"]},
+    ).json()["session_id"]
+    client.post(f"/api/sessions/{sid}/chunk", content=source.read_bytes())
+    base = f"/api/sessions/{sid}/audio"
+
+    both = client.get(f"{base}?format=wav")
+    assert both.headers["content-disposition"].endswith('-high-both.wav"')
+    left, right = _left_right(both.content)
+    assert _power(left, 440) > 0.05 and _power(left, 1500) < 0.01
+    assert _power(right, 1500) > 0.05 and _power(right, 440) < 0.01
+    assert client.get(base).content == source.read_bytes()
+
+    for track, name, own, other in ((1, "mic", 440, 1500), (2, "computer", 1500, 440)):
+        for query, suffix in (("format=wav", ""), ("preset=cleanup", "-cleanup")):
+            res = client.get(f"{base}?{query}&track={track}")
+            assert res.status_code == 200, res.text
+            assert res.headers["content-disposition"].endswith(
+                f'-high-track{track}-{name}{suffix}.wav"')
+            (only,) = _left_right(res.content)
+            assert _power(only, own) > 0.05 and _power(only, other) < 0.01
+        assert client.get(f"{base}?track={track}").status_code == 400
+        assert client.get(f"/api/sessions/{sid}/waveform?track={track}").status_code == 200
+
+    with caplog.at_level(logging.INFO):
+        client.post(f"/api/sessions/{sid}/finish", json={})
+    said = [r.getMessage() for r in caplog.records if "channels in the file" in r.getMessage()]
+    assert said and "2 channels" in said[0] and "mic -" in said[0] and "computer -" in said[0], said

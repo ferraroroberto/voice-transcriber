@@ -82,7 +82,7 @@ def test_both_tracks_are_mixed_and_one_channel_is_built_alone(webapp_client):
     mixed = _frames(client.get(f"/api/sessions/{sid}/listen?source=both").content)
     assert len(mixed) == RATE + RATE // 4
     assert mixed[RATE // 8] > 0 and mixed[-RATE // 8] < 0
-    assert client.get(f"/api/sessions/{sid}/listen?source=1").status_code == 400
+    assert client.get(f"/api/sessions/{sid}/listen?source=1").status_code == 422
 
     stereo = io.BytesIO()
     with wave.open(stereo, "wb") as wf:
@@ -93,8 +93,9 @@ def test_both_tracks_are_mixed_and_one_channel_is_built_alone(webapp_client):
     two = client.post("/api/sessions", json={"channels": ["mic", "computer"]}).json()["session_id"]
     assert client.post(f"/api/sessions/{two}/chunk", content=stereo.getvalue(),
                        headers={"Content-Type": "audio/wav"}).status_code == 200
-    assert _frames(client.get(f"/api/sessions/{two}/listen?source=1").content) == (6000,) * RATE
-    assert _frames(client.get(f"/api/sessions/{two}/listen?source=2").content) == (-3000,) * RATE
+    assert _frames(client.get(f"/api/sessions/{two}/audio?format=wav&track=1").content) == (6000,) * RATE
+    assert _frames(client.get(f"/api/sessions/{two}/audio?format=wav&track=2").content) == (-3000,) * RATE
+    # Its one file already holds both, so there is nothing to mix.
     assert client.get(f"/api/sessions/{two}/listen?source=both").status_code == 400
 
 

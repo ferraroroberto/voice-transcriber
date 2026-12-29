@@ -11,6 +11,7 @@
 import { els } from '../state.js';
 import { authFetch, attachmentName, readErrorMessage } from '../api.js';
 import { formatBytes, showToastFor } from '../ui.js';
+import { takeTracks } from '../record/tracks.js';
 
 // A voice take is well under this. A long lossless one is not, so opening it
 // waits for a tap before pulling it over the network.
@@ -29,18 +30,12 @@ export function canShareAudio() {
   });
 }
 
-// The sources a take can be played as, or none when there is only one.
-function sourceNames(take) {
-  if (take.tracks > 1) return ['Both', 'Mic 1', 'Mic 2'];
-  return take.channels?.length > 1 ? ['Both', 'Mic', 'Computer'] : [];
-}
-
 // Where the player reads `source` from. A mixed pair of tracks and a lone
 // channel are built by the server; the rest is a master on its disk.
 function sourcePath(take, source, format) {
-  const twoTracks = take.tracks > 1;
-  if (twoTracks ? source === 'both' : source !== 'both') return `listen?source=${source}`;
-  return `audio?format=${format}${twoTracks ? `&track=${source}` : ''}`;
+  if (source === 'both') return take.tracks > 1 ? 'listen?source=both' : `audio?format=${format}`;
+  // A channel cut out of its file only comes as WAV.
+  return `audio?format=${take.tracks > 1 ? format : 'wav'}&track=${source}`;
 }
 
 const inHandPath = (id, path) => cached?.id === id && cached.path === path;
@@ -84,7 +79,7 @@ async function play(mine, format) {
     if (mine.url) URL.revokeObjectURL(mine.url);
     mine.url = URL.createObjectURL(file);
     // A file the server built is already WAV: there is no other copy to try.
-    mine.format = path.startsWith('listen') ? 'wav' : format;
+    mine.format = path.startsWith('listen') || path.includes('format=wav') ? 'wav' : format;
     els.takeAudio.src = mine.url;
     els.takeAudio.hidden = false;
     note('');
@@ -95,10 +90,10 @@ async function play(mine, format) {
 }
 
 function showTracks(take) {
-  const names = sourceNames(take);
-  els.takeTracks.hidden = !names.length;
+  const tracks = takeTracks(take);
+  els.takeTracks.hidden = !tracks.length;
   els.takeTracks.querySelectorAll('.segmented-item').forEach((btn, i) => {
-    btn.textContent = names[i] || '';
+    btn.textContent = tracks[i]?.label || '';
     btn.setAttribute('aria-pressed', String(i === 0));
   });
 }
