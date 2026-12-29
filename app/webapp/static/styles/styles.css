@@ -414,6 +414,9 @@ body:has(.computer-audio:not([hidden])) { padding-top: calc(3 * var(--space-md))
 /* The wide layout's side rail is pinned to the top on its own. */
 body:has(.computer-audio:not([hidden])) > .tabs { margin-top: calc(3 * var(--space-md)); }
 #sourcesItem[hidden] { display: none; }
+/* Four equal segments beside the label are too narrow for "Computer". */
+#sourcesItem { flex-wrap: wrap; }
+#recordSources { flex: 0 0 100%; }
 #twoMicsSegment[hidden] { display: none; }
 /* The second mic's picker and what two devices are good for, under Sources. */
 .two-mics { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }

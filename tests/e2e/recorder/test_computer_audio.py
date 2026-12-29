@@ -244,6 +244,9 @@ def test_the_computer_side_records_from_a_chosen_input_and_the_pick_is_saved(
         picker.select_option(label="Stream mix")
     assert saved == [{"computer_input_id": "mix-1"}]
 
+    # No source label is cut off, with all four on offer.
+    assert page.evaluate("""() => [...document.querySelectorAll('#recordSources .segmented-item')]
+        .filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent)""") == []
     start_recording(page)
     expect(picker).to_be_disabled()
     expect(page.locator(".peak-name")).to_have_text(["Mic", "Computer"])
