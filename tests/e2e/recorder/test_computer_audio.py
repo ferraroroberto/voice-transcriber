@@ -5,6 +5,9 @@ Both inputs are synthetic tones of their own pitch (mic 440 Hz, computer
 channel of the uploaded WAV must hold its own tone and none of the other. Only
 the session API is mocked. ``desktop_only``: the source picker is Chromium's.
 
+A silent computer track is warned about, and the computer side can come from an
+input device (2300 Hz here) with no share prompt.
+
 To watch it fail: in ``sources.js`` connect both ``mono`` nodes to merger input 0.
 """
 
@@ -16,7 +19,7 @@ import re
 import struct
 
 import pytest
-from playwright.sync_api import Page, Request, expect
+from playwright.sync_api import Page, Request, Route, expect
 
 from tests.e2e._helpers import mock_session_apis, start_recording
 from tests.e2e._surface import surface
@@ -134,4 +137,133 @@ def test_computer_only_is_one_channel_and_a_refused_share_says_so(
     page.click("#recordBtn")
     expect(page.locator("#toast")).to_contain_text("Computer audio was not shared")
     expect(page.locator("#computerAudio")).to_be_hidden()
+    expect(page.locator("#recordBtn")).to_be_enabled()
+
+
+# A share that carries no sound until `__unmute` is called.
+_SILENT_SHARE = """() => {
+  navigator.mediaDevices.getDisplayMedia = async () => {
+    const ctx = new AudioContext({ sampleRate: 48000 });
+    await ctx.resume();
+    const osc = ctx.createOscillator();
+    const level = ctx.createGain();
+    level.gain.value = 0;
+    const out = ctx.createMediaStreamDestination();
+    osc.connect(level).connect(out);
+    osc.start();
+    window.__unmute = () => { level.gain.value = 0.5; };
+    return out.stream;
+  };
+}"""
+
+
+def test_a_silent_computer_track_is_warned_about_until_it_is_heard(
+    authed_page: Page, base_url: str,
+) -> None:
+    page = authed_page
+    mock_session_apis(page, "spoken words")
+    page.add_init_script(f"({_FAKE_INPUTS})(); ({_SILENT_SHARE})()")
+    page.goto(f"{base_url}/", wait_until="domcontentloaded")
+    if not page.evaluate("Boolean(navigator.userAgentData)"):
+        pytest.skip("this browser is not offered the source picker")
+    page.click('#recordQuality [data-quality="studio"]')
+    page.click('#recordSources [data-sources="both"]')
+    warning = page.locator("#computerSilent")
+    start_recording(page)
+    expect(warning).to_be_hidden()
+    expect(warning).to_have_text(
+        "No computer audio: is the app playing through your default output?", timeout=12_000)
+    surface(page, "record.computer-silent")
+    page.evaluate("window.__unmute()")
+    expect(warning).to_be_hidden()
+    page.click("#recordBtn")
+    expect(page.locator("#recordBtn")).to_have_attribute("aria-pressed", "false", timeout=10_000)
+
+
+# Two inputs: the mic (440 Hz) and a mixer's stream mix (2300 Hz). The share
+# prompt must never open.
+_FAKE_DEVICES = """() => {
+  const tone = async (hz, deviceId) => {
+    const ctx = new AudioContext({ sampleRate: 48000 });
+    await ctx.resume();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = hz;
+    const level = ctx.createGain();
+    level.gain.value = 0.5;
+    const out = ctx.createMediaStreamDestination();
+    out.channelCount = 1;
+    osc.connect(level).connect(out);
+    osc.start();
+    const track = out.stream.getAudioTracks()[0];
+    const settings = track.getSettings.bind(track);
+    track.getSettings = () => ({ ...settings(), deviceId });
+    return out.stream;
+  };
+  navigator.mediaDevices.enumerateDevices = async () => [
+    { kind: 'audioinput', deviceId: 'mic-1', groupId: 'a', label: 'Desk mic' },
+    { kind: 'audioinput', deviceId: 'mix-1', groupId: 'b', label: 'Stream mix' },
+  ];
+  window.__asked = [];
+  navigator.mediaDevices.getUserMedia = ({ audio }) => {
+    const id = audio?.deviceId?.exact || 'mic-1';
+    window.__asked.push(id);
+    return tone(id === 'mix-1' ? 2300 : 440, id);
+  };
+  navigator.mediaDevices.getDisplayMedia = () => { throw new Error('share prompt opened'); };
+}"""
+
+
+def test_the_computer_side_records_from_a_chosen_input_and_the_pick_is_saved(
+    authed_page: Page, base_url: str,
+) -> None:
+    page = authed_page
+    mock_session_apis(page, "spoken words")
+    saved: list[dict] = []
+    chunks: list[bytes] = []
+
+    def _config(route: Route) -> None:
+        if route.request.method != "POST":
+            route.fallback()
+            return
+        patch = json.loads(route.request.post_data or "{}")
+        saved.append(patch)
+        route.fulfill(json={"ok": True, "config": patch})
+
+    page.route("**/api/config", _config)
+    page.on("request", lambda r: chunks.append(r.post_data_buffer or b"")
+            if r.url.split("?")[0].endswith("/chunk") else None)
+    page.add_init_script(f"({_FAKE_DEVICES})()")
+    page.goto(f"{base_url}/", wait_until="domcontentloaded")
+    if not page.evaluate("Boolean(navigator.userAgentData)"):
+        pytest.skip("this browser is not offered the source picker")
+    picker = page.locator("#computerInput")
+    page.click('#recordQuality [data-quality="studio"]')
+    expect(picker).to_be_hidden()
+    page.click('#recordSources [data-sources="both"]')
+    with page.expect_response(lambda r: r.url.endswith("/api/config") and r.request.method == "POST"):
+        picker.select_option(label="Stream mix")
+    assert saved == [{"computer_input_id": "mix-1"}]
+
+    start_recording(page)
+    expect(picker).to_be_disabled()
+    expect(page.locator(".peak-name")).to_have_text(["Mic", "Computer"])
+    page.wait_for_timeout(1500)
+    surface(page, "record.computer-input")
+    page.click("#recordBtn")
+    expect(page.locator("#recordBtn")).to_have_attribute("aria-pressed", "false", timeout=10_000)
+
+    take = b"".join(chunks)
+    _, channels, rate = struct.unpack("<HHI", take[20:28])
+    assert channels == 2
+    data = take[44:]
+    frames = [data[i:i + 6] for i in range(24000 * 6, 48000 * 6, 6)]
+    computer = [int.from_bytes(f[3:], "little", signed=True) for f in frames]
+    assert _power(computer, 2300, rate) > 0.3 and _power(computer, 440, rate) < 0.01
+
+    # The mic itself is refused as the computer side.
+    picker.select_option(label="Desk mic")
+    page.evaluate("""() => { const select = document.querySelector('#micSelect');
+        select.value = 'mic-1'; }""")
+    page.click("#recordBtn")
+    expect(page.locator("#toast")).to_contain_text("Mic and computer are one device")
     expect(page.locator("#recordBtn")).to_be_enabled()

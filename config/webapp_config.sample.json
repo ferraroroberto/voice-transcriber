@@ -22,6 +22,7 @@
   "transcript_retention_days": 365,
   "force_builtin_mic_default": false,
   "preferred_mic_id": null,
+  "computer_input_id": null,
   "recording_quality": "voice",
   "auth_token": "",
   "auth_password": "",

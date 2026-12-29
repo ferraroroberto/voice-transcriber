@@ -419,6 +419,12 @@ body:has(.computer-audio:not([hidden])) > .tabs { margin-top: calc(3 * var(--spa
 .two-mics { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .two-mics[hidden] { display: none; }
 .two-mics .select-native { max-width: 14rem; text-overflow: ellipsis; }
+/* Where the computer side comes from, under Sources. */
+.computer-from { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.computer-from[hidden] { display: none; }
+.computer-from .select-native { max-width: 14rem; text-overflow: ellipsis; }
+.computer-silent { margin: 0; color: var(--attention-text); font-size: var(--font-label); text-align: center; }
+.computer-silent[hidden] { display: none; }
 #downloadTracks .segmented { margin-bottom: var(--space-sm); }
 
 /* The download sheet's way into trimming, and the trim sheet's controls. */

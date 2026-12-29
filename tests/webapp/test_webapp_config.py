@@ -170,6 +170,7 @@ class TestLoadWebappConfig:
             "history_retention_days": 7,
             "force_builtin_mic_default": True,
             "preferred_mic_id": "mic-xyz",
+            "computer_input_id": "mix-xyz",
             "auth_token": "deadbeef",
             "auth_password": "shibboleth",
             "silence_dbfs_threshold": -42.0,
@@ -184,6 +185,7 @@ class TestLoadWebappConfig:
         assert cfg.history_retention_days == 7
         assert cfg.force_builtin_mic_default is True
         assert cfg.preferred_mic_id == "mic-xyz"
+        assert cfg.computer_input_id == "mix-xyz"
         assert cfg.auth_token == "deadbeef"
         assert cfg.auth_password == "shibboleth"
         assert cfg.silence_dbfs_threshold == pytest.approx(-42.0)

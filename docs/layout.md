@@ -101,6 +101,7 @@ voice-transcriber/
 │           │   ├── quality.js         # recording quality presets: mic constraints, bitrate, what the browser did
 │           │   ├── pcm-capture.js     # Studio's lossless capture: AudioWorklet PCM as a 24-bit WAV, in the recorder core's MediaRecorder seam
 │           │   ├── sources.js         # computer audio, alone or beside the mic: one channel each, and its on-screen indicator
+│           │   ├── computer-input.js  # the Computer from picker: the share prompt or an input device
 │           │   ├── second-mic.js      # two mics on two devices: opens the pair, records the second as its own track, stamps each start
 │           │   ├── level.js           # VAD auto-stop
 │           │   ├── peak-meter.js      # High/Studio level meter and level check
