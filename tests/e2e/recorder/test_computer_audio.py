@@ -193,6 +193,7 @@ def test_a_high_take_encodes_both_sources_apart_and_offers_each(
         expect(sources.nth(0)).to_have_attribute("aria-pressed", "true")
         sheet.get_by_role("button", name=source, exact=True).click()
         expect(original).to_be_visible(visible=source == "Both")
+        expect(sheet.locator("#downloadOriginalNote")).to_be_visible(visible=source == "Both")
         if source == "Computer":
             surface(page, "history.download-sheet")
         with page.expect_download():

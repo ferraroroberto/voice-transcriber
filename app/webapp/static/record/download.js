@@ -67,6 +67,7 @@ function pickDownloadSource(source) {
   // One channel cut out of a file has no untouched original.
   const cutOut = !twoMics && source !== 'both';
   els.downloadSheet.querySelector('[data-format="original"]').hidden = cutOut;
+  els.downloadOriginalNote.hidden = cutOut;
 }
 
 async function download({ format, preset }) {

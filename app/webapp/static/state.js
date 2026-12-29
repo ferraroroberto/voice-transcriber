@@ -109,6 +109,7 @@ export const els = {
   downloadTracks:   document.getElementById('downloadTracks'),
   downloadTrack:    document.getElementById('downloadTrack'),
   downloadTracksNote: document.getElementById('downloadTracksNote'),
+  downloadOriginalNote: document.getElementById('downloadOriginalNote'),
   sourcesItem:      document.getElementById('sourcesItem'),
   computerBanner:   document.getElementById('computerAudio'),
   settingsQuality:  document.getElementById('settingsQuality'),
