@@ -286,7 +286,8 @@
 /* The kept chip follows the title; the kebab and close stay at the right. */
 #takeCard .detail-header { align-items: center; }
 #takeCard .detail-header h2 { flex: none; }
-#takeCard .take-more { margin-left: auto; }
+/* Set off from the close button so their 44px targets never overlap. */
+#takeCard .take-more { margin: 0 calc(2 * var(--space-sm)) 0 auto; }
 /* The lock that marks a kept take in a row's meta line. */
 .kept-mark { display: inline-flex; vertical-align: middle; margin-right: var(--space-xs); }
 .kept-mark .icon { width: var(--icon-inline); height: var(--icon-inline); }

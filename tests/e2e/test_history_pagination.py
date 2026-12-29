@@ -448,6 +448,13 @@ def test_a_two_source_take_plays_both_or_one_and_shares_the_recording(
     actions = sheet.locator(".take-action").all()
     widths = {round(button.bounding_box()["width"]) for button in actions}
     assert len(actions) == 3 and len(widths) == 1, widths
+    # The header's kebab and close keep separate tap targets.
+    assert authed_page.evaluate("""() => {
+      const edge = (s, side) => { const e = document.querySelector(s);
+        return e.getBoundingClientRect()[side]
+          + (side === 'left' ? 1 : -1) * (parseFloat(getComputedStyle(e, '::before')[side]) || 0); };
+      return edge('#takeCard .detail-close', 'left') - edge('#takeMore', 'right');
+    }""") >= 0
     surface(authed_page, "history.take-sheet")
     sheet.locator(".detail-close").click()
 
