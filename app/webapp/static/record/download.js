@@ -39,15 +39,20 @@ export function openDownloadSheet(id, origin = null, take = {}) {
   for (const seg of els.downloadTrack.querySelectorAll('.segmented-item')) {
     const track = tracks.find((t) => t.source === seg.dataset.source);
     seg.hidden = !track;
-    seg.textContent = track?.label || '';
+    seg.textContent = track ? sourceName(track) : '';
   }
   pickDownloadSource(tracks[0]?.source || 'both');
   resetTrim(id, pickedTrack());
   els.downloadSheet.showModal();
 }
 
+// "Track 1 (mic)": the number the file name carries, and what it holds.
+function sourceName({ source, label }) {
+  return source === 'both' ? label : `Track ${source} (${label.toLowerCase()})`;
+}
+
 // The recorder card's button: shown once a take's audio is on the PC, whatever
-// its transcription does; null hides it.
+// its transcription does; null hides it, as for a take that turned out empty.
 export function setTakeDownload(id, take = {}) {
   state.downloadId = id;
   state.downloadTake = take;

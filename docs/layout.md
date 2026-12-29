@@ -81,6 +81,7 @@ voice-transcriber/
 │       ├── middleware.py          # bearer-token auth, loopback bypass, event-stream ticket redeem
 │       ├── security_headers.py    # X-Frame-Options, nosniff and Referrer-Policy on every reply
 │       ├── audio.py               # ffmpeg webm->wav transcode (PCM WAV copied as-is); locating it is src/audio/ffmpeg_tool.py
+│       ├── capture_log.py         # what each source of a multi-source take delivered, at info level in the server log
 │       ├── partial_worker.py      # rolling ~2s partial transcription
 │       ├── event_loop.py          # selector event-loop shim (Windows :8443 wedge fix)
 │       ├── routers/               # sessions · by_source · session_history · session_audio · auth · config · misc · activity · analytics · data_structure
@@ -103,6 +104,8 @@ voice-transcriber/
 │           │   ├── pcm-capture.js     # Studio's lossless capture: AudioWorklet PCM as a 24-bit WAV, in the recorder core's MediaRecorder seam
 │           │   ├── sources.js         # computer audio, alone or beside the mic: one channel each, and its on-screen indicator
 │           │   ├── tracks.js          # the sources inside one take (channels or tracks), for the player and the download sheet
+│           │   ├── devices.js         # which physical input a device id names, aliases resolved
+│           │   ├── channel-watch.js   # warns of a silent source in a computer-audio take, and measures each for the log
 │           │   ├── computer-input.js  # the Computer from picker: the share prompt or an input device
 │           │   ├── second-mic.js      # two mics on two devices: opens the pair, records the second as its own track, stamps each start
 │           │   ├── level.js           # VAD auto-stop

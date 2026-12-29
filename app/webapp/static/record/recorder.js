@@ -270,7 +270,8 @@ function failStart(err, stage) {
   lockQuality(false);
   releaseMeter();
   clearTakeLevel();
-  els.recordStatus.textContent = '';
+  // The toast goes; that nothing records must stay in sight.
+  els.recordStatus.textContent = err?.userMessage ? `Not recording. ${err.userMessage}` : '';
   const refused = err?.userMessage || 'Mic permission denied';
   showToast(stage === 'mic' ? refused : 'Could not start recording', 'error');
   transition('idle', 'start failed');
@@ -430,6 +431,9 @@ function watchMicEnd(take, stream) {
   stopWatchingMic = () => tracks.forEach(t => t.removeEventListener('ended', onEnded));
 }
 
+// What the sources of the take just stopped delivered (peak-meter.js), or null.
+let captured = null;
+
 // Everything a take owes on the way out of `recording`, whatever ended it:
 // a tap, silence, backgrounding, the recorder or the mic. Safe to call twice.
 // The recorder core releases the mic itself when the take ends.
@@ -437,7 +441,7 @@ function endCapture() {
   stopTimer();
   teardownLevelMeter();
   clearTakeLevel();
-  endMeter();
+  captured = endMeter();
   releaseWakeLock();
   // The /finish call will broadcast a `final` SSE event then close the
   // worker; closing here too frees the connection a fraction earlier.
@@ -636,7 +640,9 @@ async function onTakeEnded(take, result) {
     const r = await authFetch(finishUrl, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ duration_seconds: elapsedSec }),
+      body: JSON.stringify({
+        duration_seconds: elapsedSec, ...(captured && { capture: captured }),
+      }),
       // When the take is being finalised because the app was backgrounded,
       // keepalive lets the request outlive an iOS page freeze/discard.
       keepalive: state.backgroundFinalized,
@@ -655,6 +661,8 @@ async function onTakeEnded(take, result) {
         ? 'Mic 1 was silent: open the take in History to transcribe each track'
         : `Empty audio (${data.dbfs} dBFS) — skipped`;
       showToast(take.second ? 'Mic 1 was silent' : 'Empty audio — nothing transcribed');
+      // The second mic of a pair may still hold a voice.
+      if (!take.second) setTakeDownload(null);
       refreshHistory();
       return;
     }

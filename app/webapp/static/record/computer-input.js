@@ -9,16 +9,15 @@
 'use strict';
 
 import { els } from '../state.js';
+import { isAlias } from './devices.js';
 import { selectedSources } from './sources.js';
 
-// Chrome lists these beside the real devices they stand for.
-const ALIASES = ['default', 'communications'];
 const SHARE = 'Screen or tab share';
 
 /* Offer `inputs` (enumerateDevices' audio inputs), keeping the current pick. */
 export function listComputerInputs(inputs) {
   const picked = els.computerInput.value;
-  const devices = inputs.filter((d) => d.deviceId && !ALIASES.includes(d.deviceId));
+  const devices = inputs.filter((d) => d.deviceId && !isAlias(d.deviceId));
   els.computerInput.replaceChildren(new Option(SHARE, ''),
     ...devices.map((d, i) => new Option(d.label || `Input ${i + 1}`, d.deviceId)));
   showComputerInput(picked);
