@@ -10,11 +10,9 @@
 
 import { els } from '../state.js';
 import { createRecorder } from '../_vendored/controls/recorder/recorder.js';
+import { isAlias } from './devices.js';
 import { audioConstraintsFor, recorderEnvFor } from './quality.js';
 import { SourceError, askMic, selectedSources, showSources } from './sources.js';
-
-// Chrome lists these beside the real devices they stand for.
-const ALIASES = ['default', 'communications'];
 
 /* Offer the second mic from `inputs` (enumerateDevices' audio inputs); the
  * "2 mics" choice is only there when there is a second device to pick.
@@ -22,7 +20,7 @@ const ALIASES = ['default', 'communications'];
 export function listSecondMics(inputs) {
   const first = els.micSelect.value;
   const firstGroup = inputs.find((d) => d.deviceId === (first || 'default'))?.groupId;
-  const others = inputs.filter((d) => d.deviceId && !ALIASES.includes(d.deviceId)
+  const others = inputs.filter((d) => d.deviceId && !isAlias(d.deviceId)
     && d.deviceId !== first && !(firstGroup && d.groupId === firstGroup));
   const picked = els.secondMic.value;
   els.secondMic.replaceChildren(...others.map((d, i) => new Option(d.label || `Mic ${i + 2}`, d.deviceId)));

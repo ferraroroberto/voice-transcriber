@@ -141,7 +141,9 @@ def _power(samples: list[int], hz: int, rate: int = 48000) -> float:
 
 
 @pytest.mark.skipif(find_ffmpeg() is None, reason="needs ffmpeg to split channels")
-def test_a_mic_and_computer_take_downloads_as_both_or_one_source(webapp_client, tmp_path, caplog):
+def test_a_mic_and_computer_take_downloads_as_both_or_one_source(
+    webapp_client, tmp_path, caplog, monkeypatch,
+):
     client, _, _ = webapp_client
     source = tmp_path / "both.webm"
     # Mic 440 Hz on the left, computer 1500 Hz on the right.
@@ -177,7 +179,14 @@ def test_a_mic_and_computer_take_downloads_as_both_or_one_source(webapp_client, 
         assert client.get(f"{base}?track={track}").status_code == 400
         assert client.get(f"/api/sessions/{sid}/waveform?track={track}").status_code == 200
 
-    with caplog.at_level(logging.INFO):
-        client.post(f"/api/sessions/{sid}/finish", json={})
+    capture = {"context": "running", "rate": 48000, "devices": "two", "sources": [
+        {"name": "mic", "device": "a1b2", "source_db": -20.5, "recorded_db": -20.5},
+        {"name": "computer\nforged line", "source_db": None, "recorded_db": None}]}
+    # At the level the server runs at, which must not drop these lines.
+    monkeypatch.setattr(logging.getLogger(), "level", logging.WARNING)
+    client.post(f"/api/sessions/{sid}/finish", json={"capture": capture})
     said = [r.getMessage() for r in caplog.records if "channels in the file" in r.getMessage()]
     assert said and "2 channels" in said[0] and "mic -" in said[0] and "computer -" in said[0], said
+    (report,) = [r.getMessage() for r in caplog.records if "browser capture" in r.getMessage()]
+    assert "mic device=a1b2" in report and "source_db=-20.5" in report
+    assert "source_db=none" in report and "\n" not in report

@@ -43,7 +43,7 @@ import {
 import { closePartialStream } from './record/partials.js';
 import { initPeakMeter, stopLevelCheck } from './record/peak-meter.js';
 import { showQuality } from './record/quality.js';
-import { showSources } from './record/sources.js';
+import { pickSources, restoreSources } from './record/sources.js';
 import { acquireWakeLock } from './record/wakelock.js';
 import { isTake } from './record/take.js';
 import {
@@ -273,9 +273,10 @@ function bindSwitches() {
     });
   }
   bindSettings();
+  restoreSources();
   els.recordSources.addEventListener('click', (e) => {
     const seg = e.target.closest('.segmented-item');
-    if (seg) showSources(seg.dataset.sources);
+    if (seg) pickSources(seg.dataset.sources);
     syncSecondMic();
     syncComputerInput();
   });

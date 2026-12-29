@@ -262,6 +262,9 @@ html, body {
    card has no title of its own). */
 .record-zone {
   display: grid;
+  /* The card's width, never the widest child's: a long device name would push
+     the level meter out of the card. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 10px;
   padding-top: 2px;
@@ -367,6 +370,8 @@ html, body {
 /* Mode switches (Append, Incognito) under the record button: a glyph and a
    plain label beside the vendored switch, which brings its own 44px target. */
 .record-modes {
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -421,14 +426,18 @@ body:has(.computer-audio:not([hidden])) > .tabs { margin-top: calc(3 * var(--spa
 /* The second mic's picker and what two devices are good for, under Sources. */
 .two-mics { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .two-mics[hidden] { display: none; }
-.two-mics .select-native { max-width: 14rem; text-overflow: ellipsis; }
+/* Never wider than the card, whatever the device is called. */
+.two-mics, .computer-from { min-width: 0; max-width: 100%; }
+.two-mics .mode-item, .computer-from .mode-item { max-width: 100%; }
+.two-mics .select-native { min-width: 0; max-width: 14rem; text-overflow: ellipsis; }
 /* Where the computer side comes from, under Sources. */
 .computer-from { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .computer-from[hidden] { display: none; }
-.computer-from .select-native { max-width: 14rem; text-overflow: ellipsis; }
+.computer-from .select-native { min-width: 0; max-width: 14rem; text-overflow: ellipsis; }
 .computer-silent { margin: 0; color: var(--attention-text); font-size: var(--font-label); text-align: center; }
 .computer-silent[hidden] { display: none; }
-#downloadTracks .segmented { margin-bottom: var(--space-sm); }
+/* Segments as wide as their labels: "Track 2 (computer)" does not fit a third. */
+#downloadTracks .segmented { margin-bottom: var(--space-sm); grid-auto-columns: auto; }
 #downloadSheet .segmented-item[hidden], #downloadSheet .detail-save-btn[hidden] { display: none; }
 
 /* The download sheet's way into trimming, and the trim sheet's controls. */

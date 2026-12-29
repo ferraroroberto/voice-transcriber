@@ -214,6 +214,8 @@ Query params (both optional):
   (`:8091`, speak-X-get-English). Default `false`.
 
 Optional JSON body: `{ "duration_seconds": 12.4 }` (recorded in meta).
+The web page also sends `capture`, its own account of each source of a
+mic-and-computer take; it only reaches the server log.
 Without it the server measures the take from its audio.
 
 Response:

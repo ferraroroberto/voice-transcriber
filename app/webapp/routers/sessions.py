@@ -34,10 +34,10 @@ from app.webapp.audio import (
     DEFAULT_SAMPLE_RATE,
     AudioToolMissing,
     AudioTranscodeError,
-    channel_levels_db,
     transcode_to_wav,
     wav_duration_seconds,
 )
+from app.webapp.capture_log import log_capture_report, log_channel_levels
 from app.webapp.middleware import require_authenticated
 from app.webapp.partial_worker import PartialWorker, encode_sse
 from app.webapp.route_pools import AUDIO_FILES, SERVICE_CALLS, run_on
@@ -311,8 +311,9 @@ async def finish_session(
     await _close_lossless_master(session)
     session.meta.raw_bytes = raw_path.stat().st_size
     if len(session.meta.channels or []) > 1:
-        background.add_task(_log_channel_levels, session)
+        background.add_task(log_channel_levels, session)
     body = await maybe_json(request)
+    log_capture_report(session_id, body.get("capture"))
     duration = body.get("duration_seconds")
     if isinstance(duration, (int, float)):
         session.meta.duration_seconds = float(duration)
@@ -341,19 +342,6 @@ async def finish_session(
     finally:
         # Also on a failed transcription: a stopped worker is never reaped.
         await _shutdown_partial_worker(request.app, session_id)
-
-
-async def _log_channel_levels(session) -> None:
-    """Say what each channel of a multi-source take holds, so a quiet or silent
-    source can be told from one the player or a download merely hid."""
-    sid, names = session.session_id, session.meta.channels
-    try:
-        levels = await run_on(AUDIO_FILES, channel_levels_db, session.raw_path())
-    except (AudioToolMissing, AudioTranscodeError) as exc:
-        logger.info(f"ℹ️  take {sid}: channel levels unknown ({redact(exc)})")
-        return
-    said = ", ".join(f"{name} {level:.1f} dBFS" for name, level in zip(names, levels))
-    logger.info(f"ℹ️  take {sid}: {len(levels)} channels in the file; RMS {said or 'unknown'}")
 
 
 async def _serve_covering_partial(

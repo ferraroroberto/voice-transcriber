@@ -5,7 +5,7 @@ Both inputs are synthetic tones of their own pitch (mic 440 Hz, computer
 channel of the uploaded WAV must hold its own tone and none of the other. Only
 the session API is mocked. ``desktop_only``: the source picker is Chromium's.
 
-A silent computer track is warned about, and the computer side can come from an
+A silent source is warned about, and the computer side can come from an
 input device (2300 Hz here) with no share prompt.
 
 To watch it fail: in ``sources.js`` connect both ``mono`` nodes to merger input 0.
@@ -187,14 +187,17 @@ def test_a_high_take_encodes_both_sources_apart_and_offers_each(
     sheet = page.locator("#downloadSheet")
     sources = sheet.locator("#downloadTrack .segmented-item")
     original = sheet.locator('[data-format="original"]')
-    for source, choice in (("Both", "original"), ("Mic", "wav"), ("Computer", "wav")):
+    page.set_viewport_size({"width": 390, "height": 844})
+    for source, choice in (("Both", "original"), ("Track 1 (mic)", "wav"), ("Track 2 (computer)", "wav")):
         page.click("#takeDownload")
-        expect(sources).to_have_text(["Both", "Mic", "Computer"])
+        expect(sources).to_have_text(["Both", "Track 1 (mic)", "Track 2 (computer)"])
         expect(sources.nth(0)).to_have_attribute("aria-pressed", "true")
         sheet.get_by_role("button", name=source, exact=True).click()
         expect(original).to_be_visible(visible=source == "Both")
         expect(sheet.locator("#downloadOriginalNote")).to_be_visible(visible=source == "Both")
-        if source == "Computer":
+        assert sheet.evaluate("""(s) => [...s.querySelectorAll('#downloadTrack .segmented-item')]
+            .filter((i) => i.scrollWidth > i.clientWidth).map((i) => i.textContent)""") == []
+        if source == "Track 2 (computer)":
             surface(page, "history.download-sheet")
         with page.expect_download():
             sheet.locator(f'[data-format="{choice}"]').click()
@@ -266,8 +269,8 @@ def test_a_silent_computer_track_is_warned_about_until_it_is_heard(
     expect(page.locator("#recordBtn")).to_have_attribute("aria-pressed", "false", timeout=10_000)
 
 
-# Two inputs: the mic (440 Hz) and a mixer's stream mix (2300 Hz). The share
-# prompt must never open.
+# Two inputs of one mixer, so of one group: the mic (440 Hz), which is also the
+# system default, and the stream mix (2300 Hz). The share prompt must never open.
 _FAKE_DEVICES = """() => {
   const tone = async (hz, deviceId) => {
     const ctx = new AudioContext({ sampleRate: 48000 });
@@ -286,12 +289,13 @@ _FAKE_DEVICES = """() => {
     return out.stream;
   };
   navigator.mediaDevices.enumerateDevices = async () => [
+    { kind: 'audioinput', deviceId: 'default', groupId: 'a', label: 'Default - Desk mic' },
     { kind: 'audioinput', deviceId: 'mic-1', groupId: 'a', label: 'Desk mic' },
-    { kind: 'audioinput', deviceId: 'mix-1', groupId: 'b', label: 'Stream mix' },
+    { kind: 'audioinput', deviceId: 'mix-1', groupId: 'a', label: 'Stream mix (Virtual Audio Mixer Device)' },
   ];
   window.__asked = [];
   navigator.mediaDevices.getUserMedia = ({ audio }) => {
-    const id = audio?.deviceId?.exact || 'mic-1';
+    const id = audio?.deviceId?.exact || 'default';
     window.__asked.push(id);
     return tone(id === 'mix-1' ? 2300 : 440, id);
   };
@@ -327,7 +331,7 @@ def test_the_computer_side_records_from_a_chosen_input_and_the_pick_is_saved(
     expect(picker).to_be_hidden()
     page.click('#recordSources [data-sources="both"]')
     with page.expect_response(lambda r: r.url.endswith("/api/config") and r.request.method == "POST"):
-        picker.select_option(label="Stream mix")
+        picker.select_option(value="mix-1")
     assert saved == [{"computer_input_id": "mix-1"}]
 
     # No source label is cut off, with all four on offer.
@@ -349,10 +353,64 @@ def test_the_computer_side_records_from_a_chosen_input_and_the_pick_is_saved(
     computer = [int.from_bytes(f[3:], "little", signed=True) for f in frames]
     assert _power(computer, 2300, rate) > 0.3 and _power(computer, 440, rate) < 0.01
 
-    # The mic itself is refused as the computer side.
+    # The long device name pushes nothing out of the card.
+    for width in (390, 1280):
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.evaluate("""() => {
+            const card = document.querySelector('.recorder-card').getBoundingClientRect();
+            return [...document.querySelectorAll('.recorder-card *')].filter((e) => {
+                const box = e.getBoundingClientRect();
+                return box.width && (box.right > card.right || box.left < card.left);
+            }).map((e) => e.id || String(e.className));
+        }""") == [], width
+
+    # The mic itself is refused as the computer side, picked by name or as the
+    # system default, and nothing records.
     picker.select_option(label="Desk mic")
-    page.evaluate("""() => { const select = document.querySelector('#micSelect');
-        select.value = 'mic-1'; }""")
+    chunks.clear()
+    for mic in ("mic-1", ""):
+        page.evaluate("(id) => { document.querySelector('#micSelect').value = id; }", mic)
+        page.click("#recordBtn")
+        expect(page.locator("#recordStatus")).to_have_text(
+            "Not recording. Mic and computer are one device: choose another computer input")
+        expect(page.locator("#recordBtn")).to_be_enabled()
+        expect(page.locator("#recordBtn")).to_have_attribute("aria-pressed", "false")
+    assert chunks == []
+
+    # A reload keeps the pick, so the next tap cannot record the mic alone unseen.
+    page.reload(wait_until="domcontentloaded")
+    expect(page.locator('#recordSources [data-sources="both"]')).to_have_attribute("aria-pressed", "true")
+
+
+def test_an_empty_both_take_names_each_silent_source_and_offers_no_download(
+    authed_page: Page, base_url: str,
+) -> None:
+    page = authed_page
+    mock_session_apis(page, "")
+    finished: list[dict] = []
+
+    def _finish(route: Route) -> None:
+        finished.append(json.loads(route.request.post_data or "{}"))
+        route.fulfill(json={"transcript": "", "silent": True, "dbfs": -120})
+
+    page.route("**/api/sessions/*/finish**", _finish)
+    page.add_init_script(
+        f"({_FAKE_INPUTS})(); ({_SILENT_SHARE})();"
+        "navigator.mediaDevices.getUserMedia = () => navigator.mediaDevices.getDisplayMedia();")
+    _open(page, base_url)
+    if not page.evaluate("Boolean(navigator.userAgentData)"):
+        pytest.skip("this browser is not offered the source picker")
+    page.click('#recordQuality [data-quality="high"]')
+    page.click('#recordSources [data-sources="both"]')
+    start_recording(page)
+    warning = page.locator("#computerSilent")
+    expect(warning).to_contain_text("No sound from the mic", timeout=12_000)
+    expect(warning).to_contain_text("No computer audio")
     page.click("#recordBtn")
-    expect(page.locator("#toast")).to_contain_text("Mic and computer are one device")
-    expect(page.locator("#recordBtn")).to_be_enabled()
+    expect(page.locator("#recordStatus")).to_contain_text("Empty audio", timeout=10_000)
+    expect(page.locator("#takeDownload")).to_be_hidden()
+
+    # What the server logs, so a silent take can be traced to a source.
+    sources = finished[0]["capture"]["sources"]
+    assert [(s["name"], s["source_db"], s["recorded_db"]) for s in sources] == [
+        ("mic", None, None), ("computer", None, None)]

@@ -18,6 +18,7 @@
 'use strict';
 
 import { els } from '../state.js';
+import { compareDevices } from './devices.js';
 import { pressedQuality, trackSettings } from './quality.js';
 
 export const CHANNEL_NAMES = Object.freeze({
@@ -44,6 +45,23 @@ export function showSources(value) {
   for (const seg of els.recordSources.querySelectorAll('.segmented-item')) {
     seg.setAttribute('aria-pressed', String(seg.dataset.sources === value));
   }
+}
+
+// A reload (a new build, a pull to refresh) must not turn a Both take into a mic
+// one unseen. A new tab starts on Mic.
+const KEPT = 'voice-transcriber.sources';
+
+/* The person picked `value`: show it, and keep it for this tab. */
+export function pickSources(value) {
+  showSources(value);
+  try { sessionStorage.setItem(KEPT, value); } catch (_) { /* storage blocked: not kept */ }
+}
+
+/* Show this tab's last pick, if it had one. */
+export function restoreSources() {
+  let kept = null;
+  try { kept = sessionStorage.getItem(KEPT); } catch (_) { /* storage blocked */ }
+  if (CHANNELS[kept] || kept === 'mics') showSources(kept);
 }
 
 /* The channel labels of a stream, or null for a plain mic. */
@@ -133,6 +151,26 @@ export async function askMic(constraints) {
   }
 }
 
+// Whether the mic is the picked computer input. Both ids are logged, shortened:
+// they are what a wrong answer here is read from.
+async function checkDevices(mic, computer) {
+  const [a, b] = [mic, computer].map((s) => trackSettings(s).deviceId);
+  let inputs = [];
+  try {
+    inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+  } catch (err) {
+    console.warn('[recorder] the inputs could not be listed:', err);
+  }
+  const devices = compareDevices(a, b, inputs);
+  console.info(`[recorder] mic ${shortId(a)}, computer ${shortId(b)}: devices ${devices}`);
+  if (devices === 'one') {
+    throw new SourceError('Mic and computer are one device: choose another computer input');
+  }
+  return devices;
+}
+
+const shortId = (id) => (id ? id.slice(0, 8) : null);
+
 /* The stream for `kind` ('computer' or 'both'); `constraints` is the mic's. Call
  * it inside a tap: the share prompt is only allowed there, so the computer side
  * is asked first.
@@ -149,18 +187,17 @@ export async function openSources(kind, constraints) {
     const computer = await (deviceId ? askInput(deviceId) : askShare());
     held.push(computer);
     const streams = { computer };
+    let devices = 'share';
     if (kind === 'both') {
       streams.mic = await askMic(constraints);
       held.push(streams.mic);
-      if (deviceId && trackSettings(streams.mic).deviceId === deviceId) {
-        throw new SourceError('Mic and computer are one device: choose another computer input');
-      }
+      if (deviceId) devices = await checkDevices(streams.mic, computer);
     }
     // At the first source's own rate, so the mic is not resampled.
     const rate = trackSettings(streams[CHANNELS[kind][0]]).sampleRate;
     context = new AudioContext(rate ? { sampleRate: rate } : undefined);
     await context.resume();
-    const mixed = mix(context, CHANNELS[kind], streams, release);
+    const mixed = mix(context, CHANNELS[kind], streams, release, devices);
     if (deviceId) {
       mixed.getAudioTracks()[0].computerInput = computer.getAudioTracks()[0].label || 'the input';
     }
@@ -179,21 +216,56 @@ function discrete(node, count, interpretation = 'discrete') {
   return node;
 }
 
-function mix(context, labels, streams, release) {
+function mix(context, labels, streams, release, devices) {
   // The track's channel count is fixed when the node is built.
   const out = new MediaStreamAudioDestinationNode(context, {
     channelCount: labels.length, channelCountMode: 'explicit', channelInterpretation: 'discrete',
   });
   const merger = context.createChannelMerger(labels.length);
+  const probes = [];
   labels.forEach((label, index) => {
     // `speakers` folds a stereo source into its one channel.
     const mono = discrete(context.createGain(), 1, 'speakers');
     context.createMediaStreamSource(streams[label]).connect(mono);
     mono.connect(merger, 0, index);
+    probes.push(context.createAnalyser());
+    mono.connect(probes[index]);
   });
   merger.connect(out);
-  dressTrack(out.stream.getAudioTracks()[0], context, labels, streams, release);
+  const track = out.stream.getAudioTracks()[0];
+  dressTrack(track, context, labels, streams, release);
+  describeCapture(track, context, labels, streams, probes, devices);
   return out.stream;
+}
+
+// What each source delivers before the mix, for the log (channel-watch.js).
+function describeCapture(track, context, labels, streams, probes, devices) {
+  const samples = new Float32Array(probes[0].fftSize);
+  const peaks = labels.map(() => 0);
+  track.sampleSources = () => probes.forEach((probe, i) => {
+    probe.getFloatTimeDomainData(samples);
+    for (const v of samples) peaks[i] = Math.max(peaks[i], Math.abs(v));
+  });
+  track.captureInfo = () => ({
+    context: context.state,
+    rate: context.sampleRate,
+    devices,
+    sources: labels.map((name, i) => {
+      const source = streams[name].getAudioTracks()[0];
+      const settings = trackSettings(streams[name]);
+      return {
+        name,
+        device: shortId(settings.deviceId),
+        group: shortId(settings.groupId),
+        rate: settings.sampleRate,
+        channels: settings.channelCount,
+        muted: source.muted,
+        enabled: source.enabled,
+        state: source.readyState,
+        peak: peaks[i],
+      };
+    }),
+  });
 }
 
 // The mixed track answers for its sources: their settings, their end, their release.

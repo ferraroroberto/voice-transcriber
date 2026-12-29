@@ -5,7 +5,7 @@
  * and the level is the person's to set. A level check opens the mic once and
  * the take that follows records that same stream (`handOver`).
  *
- * A take with the computer's audio is also watched here: a computer channel
+ * A take with the computer's audio is also watched (channel-watch.js): a channel
  * that stays silent from the start is said so under the recorder.
  */
 
@@ -13,6 +13,7 @@
 
 import { els } from '../state.js';
 import { showToast } from '../ui.js';
+import { createChannelWatch } from './channel-watch.js';
 import {
   FLOOR_DB, SILENT_CHANNEL, canMeterPeaks, createPeakTap, nextChannel,
 } from './peak-level.js';
@@ -28,13 +29,8 @@ let taking = false;
 let channels = [];
 let rows = [];
 let rowsFor = '';
-// The take's computer channel, watched until it is first heard.
-let watched = null;
-
-// The tap reports about twenty times a second: five seconds of nothing.
-const SILENT_REPORTS = 100;
-// The meter's floor (-60 dBFS) as an amplitude; anything above it is sound.
-const HEARD_PEAK = 10 ** (FLOOR_DB / 20);
+// The channels of the take in flight, when it carries the computer's audio.
+let watch = null;
 
 function metered() {
   return canMeterPeaks() && pressedQuality(els.recordQuality) !== 'voice';
@@ -107,23 +103,8 @@ function warnSilent(text) {
   els.computerSilent.hidden = !text;
 }
 
-function watchComputer(peaks) {
-  if (!watched) return;
-  if (peaks[watched.index] > HEARD_PEAK) {
-    watched = null;
-    warnSilent('');
-    return;
-  }
-  watched.reports += 1;
-  if (watched.reports !== SILENT_REPORTS) return;
-  console.info('[recorder] the computer track is silent after the first seconds');
-  warnSilent(watched.input
-    ? `No computer audio from ${watched.input}: is the app playing into it?`
-    : 'No computer audio: is the app playing through your default output?');
-}
-
 function onPeaks(peaks) {
-  watchComputer(peaks);
+  watch?.take(peaks);
   layout(peaks.length);
   const now = performance.now();
   peaks.forEach((peak, i) => {
@@ -200,18 +181,19 @@ export function handOver() {
 /* The take's live stream. */
 export function meterTake(stream) {
   if (!tap) return;
-  const index = channelsOf(stream)?.indexOf('computer') ?? -1;
-  if (index >= 0) {
-    watched = { index, reports: 0, input: stream.getAudioTracks()[0].computerInput };
-  }
+  const labels = channelsOf(stream);
+  if (labels) watch = createChannelWatch(stream.getAudioTracks()[0], labels, warnSilent);
   tap.connect(stream);
 }
 
-/* The take stopped recording, or never started. */
+/* The take stopped recording, or never started. Returns what each of its sources
+ * delivered, for a take with the computer's audio; null for any other. */
 export function endMeter() {
-  watched = null;
+  const captured = watch?.end() ?? null;
+  watch = null;
   warnSilent('');
   closeTap();
+  return captured;
 }
 
 /* The take has settled: the check is offered again. */
