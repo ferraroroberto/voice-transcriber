@@ -77,7 +77,7 @@ function takeMenuItems(getTake) {
       // Past the audio window there is nothing left to download.
       label: 'Download audio', glyph: 'download', dataset: { track: 'history.menu-download' },
       hidden: () => getTake().has_audio === false,
-      onTap: () => openDownloadSheet(getTake().session_id, null, getTake().tracks),
+      onTap: () => openDownloadSheet(getTake().session_id, null, getTake()),
     },
     {
       label: () => keepLabel(getTake().kept), glyph: 'lock', dataset: { track: 'history.menu-keep' },

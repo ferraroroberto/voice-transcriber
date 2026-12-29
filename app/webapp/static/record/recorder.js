@@ -619,7 +619,7 @@ async function onTakeEnded(take, result) {
     if (take.second) await settleSecondTrack(take);
     await flushUploads();
     // The audio is whole on the PC, so it can be downloaded before the text is.
-    setTakeDownload(state.sessionId, take.second ? 2 : 1);
+    setTakeDownload(state.sessionId, { tracks: take.second ? 2 : 1, channels: take.channels });
 
     const elapsedSec = Math.max(0, (Date.now() - state.startedAt) / 1000);
     els.recordStatus.textContent =

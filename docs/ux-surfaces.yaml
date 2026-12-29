@@ -664,6 +664,7 @@ surfaces:
       - "Trim and cut silence, with what it will cut once something is chosen"
       - "As recorded, As WAV, Voice clean-up and Podcast"
       - "for a two-mic take, a Mic 1 / Mic 2 switch and that WAV and processed copies are padded to start together while As recorded is not"
+      - "for a mic-and-computer take, a Both / Mic / Computer switch and that Both keeps mic left and computer right; a single source offers no As recorded"
     does:
       - "As recorded downloads the master byte for byte, named with the take's date and preset"
       - "As WAV downloads 16-bit PCM WAV at the master's rate and channels; a lossless Studio master is already WAV and comes unchanged"

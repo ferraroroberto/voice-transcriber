@@ -255,9 +255,11 @@ The master byte for byte, with its content type and a `take-<date>_<time>-<prese
 
 A converted copy (`format=wav` or a preset) can also be edited: `start` and `end` (seconds) trim it, and `cut_silence=true` shortens every pause longer than `silence_min` seconds (0.2 to 10, default 1) below `silence_db` (-80 to -10, default -40) to that length. `X-Export-Chain` names the edit and the file name gains `-trim` / `-nosilence`. `400` for an edit of the recording as recorded or `end` not after `start`, `422` when nothing is left.
 
+`?track=1|2` picks one mic of a two-device take, or one source of a take recorded with `channels: ["mic", "computer"]` (`1` mic, `2` computer). One source of the latter exists only as `format=wav` or a `preset`; asking for it as recorded is a `400`. Without `track` the file holds every channel. Names end `-track1`, `-track2`, `-both`, `-track1-mic` or `-track2-computer`.
+
 ### `GET /api/sessions/{id}/waveform` — length and peaks
 
-`{"duration_seconds": 11.0, "peaks": [0.0, 0.27, …]}`: up to 400 peaks (0 to 1) of the channels mixed down, on the same timeline `start` and `end` cut. `?track=2` picks the second device. Errors: `404` as above, `503` without ffmpeg.
+`{"duration_seconds": 11.0, "peaks": [0.0, 0.27, …]}`: up to 400 peaks (0 to 1) of the channels mixed down, on the same timeline `start` and `end` cut. `?track=1|2` picks a device or a source, as for `/audio`. Errors: `404` as above, `503` without ffmpeg.
 
 ### `POST /api/sessions/{id}/upload` — single-shot
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 # Standard library imports
 import logging
+import re
 import struct
 import subprocess
 import wave
@@ -169,15 +170,6 @@ def channel_to_wav(src: Path, dst: Path, channel: int, sample_rate: int = DEFAUL
     return dst
 
 
-def channel_copy_wav(src: Path, dst: Path, channel: int) -> Path:
-    """Write one channel of ``src`` (0 is the first) to ``dst`` at its own rate, for listening."""
-    _run_ffmpeg(
-        src, dst,
-        ["-vn", "-af", f"pan=mono|c0=c{channel}", "-c:a", "pcm_s16le", "-rf64", "auto"],
-    )
-    return dst
-
-
 def mix_tracks_wav(first: Path, second: Path, dst: Path, leads_ms: tuple[int, int] = (0, 0)) -> Path:
     """Write two tracks played together to ``dst``, each after its lead silence."""
     parts = [
@@ -199,9 +191,30 @@ def _lead_filter(lead_ms: int) -> list[str]:
     return [f"adelay={lead_ms}:all=1"] if lead_ms > 0 else []
 
 
-def export_wav(src: Path, dst: Path, lead_ms: int = 0, edit: ExportEdit = ExportEdit()) -> Path:
-    """Decode ``src`` to 16-bit PCM WAV at ``dst``, keeping its rate and channels."""
-    filters = [*_lead_filter(lead_ms), *edit_filters(edit)]
+def _channel_filter(channel: Optional[int]) -> list[str]:
+    """Filters that keep one channel of the source (0 is the first), if one is named."""
+    return [] if channel is None else [f"pan=mono|c0=c{channel}"]
+
+
+def channel_levels_db(src: Path) -> list[float]:
+    """RMS level of each channel of ``src`` in dBFS, ``-inf`` for digital silence."""
+    log = _run_ffmpeg(
+        src, "-",
+        ["-vn", "-af", "astats=measure_perchannel=RMS_level:measure_overall=none", "-f", "null"],
+        log_level="info",
+    )
+    return [float(value) for value in re.findall(r"RMS level dB:\s*(\S+)", log)]
+
+
+def export_wav(
+    src: Path, dst: Path, lead_ms: int = 0, edit: ExportEdit = ExportEdit(),
+    channel: Optional[int] = None,
+) -> Path:
+    """Decode ``src`` to 16-bit PCM WAV at ``dst``, keeping its rate.
+
+    Every channel is kept unless ``channel`` names the one to write alone.
+    """
+    filters = [*_channel_filter(channel), *_lead_filter(lead_ms), *edit_filters(edit)]
     chain = ["-af", ",".join(filters)] if filters else []
     # ``-rf64 auto`` keeps a take past 4 GiB readable.
     _run_ffmpeg(src, dst, ["-vn", *chain, "-c:a", "pcm_s16le", "-rf64", "auto"])
@@ -210,13 +223,14 @@ def export_wav(src: Path, dst: Path, lead_ms: int = 0, edit: ExportEdit = Export
 
 def export_processed_wav(
     src: Path, dst: Path, preset: str, lead_ms: int = 0, edit: ExportEdit = ExportEdit(),
+    channel: Optional[int] = None,
 ) -> Path:
     """Write ``src`` through an export preset to a 16-bit PCM WAV at ``dst``.
 
-    The master's rate and channels are kept; ``src`` is only read. ``edit`` runs
-    before the preset, on the take with its lead silence in place.
+    The master's rate and channels are kept (or only ``channel``); ``src`` is only
+    read. ``edit`` runs before the preset, on the take with its lead silence in place.
     """
-    before = [*_lead_filter(lead_ms), *edit_filters(edit)]
+    before = [*_channel_filter(channel), *_lead_filter(lead_ms), *edit_filters(edit)]
     wav_args = ["-c:a", "pcm_s16le", "-rf64", "auto"]
     if not EXPORT_PRESETS[preset].two_pass_loudness:
         chain = ",".join([*before, cleanup_filter()])
@@ -237,16 +251,18 @@ def export_processed_wav(
     return dst
 
 
-def take_waveform(src: Path, folder: Path, buckets: int, lead_ms: int = 0) -> tuple[float, list[float]]:
+def take_waveform(
+    src: Path, folder: Path, buckets: int, lead_ms: int = 0, channel: Optional[int] = None,
+) -> tuple[float, list[float]]:
     """``(seconds, peaks)`` of ``src`` as a converted copy would play it.
 
     ``folder`` takes the throwaway mono PCM the peaks are read from.
     """
     pcm = folder / "waveform.pcm"
-    lead = _lead_filter(lead_ms)
+    filters = [*_channel_filter(channel), *_lead_filter(lead_ms)]
     _run_ffmpeg(
         src, pcm,
-        ["-vn", *(["-af", *lead] if lead else []), "-ac", "1", "-ar", str(WAVEFORM_RATE),
+        ["-vn", *(["-af", ",".join(filters)] if filters else []), "-ac", "1", "-ar", str(WAVEFORM_RATE),
          "-c:a", "pcm_s16le", "-f", "s16le"],
     )
     return waveform_peaks(pcm, buckets)

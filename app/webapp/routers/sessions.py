@@ -18,6 +18,7 @@ from typing import Any, AsyncIterator, Dict, Optional
 
 # Third-party imports
 from fastapi import (
+    BackgroundTasks,
     APIRouter,
     Depends,
     FastAPI,
@@ -30,9 +31,10 @@ from fastapi import (
 from fastapi.responses import StreamingResponse
 
 from app.webapp.audio import (
-    DEFAULT_SAMPLE_RATE,
     AudioToolMissing,
     AudioTranscodeError,
+    DEFAULT_SAMPLE_RATE,
+    channel_levels_db,
     transcode_to_wav,
     wav_duration_seconds,
 )
@@ -285,6 +287,7 @@ async def session_events(session_id: str, request: Request) -> StreamingResponse
 async def finish_session(
     session_id: str,
     request: Request,
+    background: BackgroundTasks,
     language: Optional[str] = None,
     translate: bool = False,
 ) -> Dict[str, Any]:
@@ -307,6 +310,8 @@ async def finish_session(
     # Sync the on-disk reality back into meta (chunk endpoint skips this).
     await _close_lossless_master(session)
     session.meta.raw_bytes = raw_path.stat().st_size
+    if len(session.meta.channels or []) > 1:
+        background.add_task(_log_channel_levels, session)
     body = await maybe_json(request)
     duration = body.get("duration_seconds")
     if isinstance(duration, (int, float)):
@@ -336,6 +341,19 @@ async def finish_session(
     finally:
         # Also on a failed transcription: a stopped worker is never reaped.
         await _shutdown_partial_worker(request.app, session_id)
+
+
+async def _log_channel_levels(session) -> None:
+    """Say what each channel of a multi-source take holds, so a quiet or silent
+    source can be told from one the player or a download merely hid."""
+    sid, names = session.session_id, session.meta.channels
+    try:
+        levels = await run_on(AUDIO_FILES, channel_levels_db, session.raw_path())
+    except (AudioToolMissing, AudioTranscodeError) as exc:
+        logger.info(f"ℹ️  take {sid}: channel levels unknown ({redact(exc)})")
+        return
+    said = ", ".join(f"{name} {level:.1f} dBFS" for name, level in zip(names, levels))
+    logger.info(f"ℹ️  take {sid}: {len(levels)} channels in the file; RMS {said or 'unknown'}")
 
 
 async def _serve_covering_partial(

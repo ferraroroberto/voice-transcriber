@@ -108,6 +108,7 @@ export const els = {
   computerSilent:   document.getElementById('computerSilent'),
   downloadTracks:   document.getElementById('downloadTracks'),
   downloadTrack:    document.getElementById('downloadTrack'),
+  downloadTracksNote: document.getElementById('downloadTracksNote'),
   sourcesItem:      document.getElementById('sourcesItem'),
   computerBanner:   document.getElementById('computerAudio'),
   settingsQuality:  document.getElementById('settingsQuality'),
@@ -127,7 +128,7 @@ export const els = {
 export const state = {
   sessionId:   null,
   downloadId:  null,        // the take the recorder card's Download audio gets
-  downloadTracks: 1,        // how many mic tracks that take holds
+  downloadTake: {},         // that take's {tracks, channels}
   // Tracks the most recent incognito session so we can DELETE it
   // from the server when the user starts another recording or hits
   // Reset — keeps incognito sessions from piling up on disk even

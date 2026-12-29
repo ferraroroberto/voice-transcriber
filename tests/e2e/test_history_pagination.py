@@ -434,7 +434,7 @@ def test_a_two_source_take_plays_both_or_one_and_shares_the_recording(
     expect(sources).to_have_text(["Both", "Mic", "Computer"])
     expect(sources.nth(0)).to_have_attribute("aria-pressed", "true")
     expect(sheet.locator("#takeAudio")).to_have_attribute("src", re.compile(r"^blob:"))
-    for name, path in (("Computer", "listen?source=2"), ("Mic", "listen?source=1")):
+    for name, path in (("Computer", "audio?format=wav&track=2"), ("Mic", "audio?format=wav&track=1")):
         with authed_page.expect_response(lambda r: r.url.endswith(path)):
             sheet.get_by_role("button", name=name, exact=True).click()
         expect(sheet.get_by_role("button", name=name, exact=True)).to_have_attribute(
@@ -443,7 +443,8 @@ def test_a_two_source_take_plays_both_or_one_and_shares_the_recording(
     authed_page.wait_for_function("window.__shared.length === 1")
     assert asked[0] == "sess-00/audio?format=original"
     # A browser that cannot decode the original also asks for its WAV copy.
-    assert [u for u in asked if "listen" in u] == ["sess-00/listen?source=2", "sess-00/listen?source=1"]
+    assert [u for u in asked if "track=" in u] == [
+        "sess-00/audio?format=wav&track=2", "sess-00/audio?format=wav&track=1"]
     assert authed_page.evaluate("window.__shared[0].files.map(f => f.name)") == ["recording.wav"]
     actions = sheet.locator(".take-action").all()
     widths = {round(button.bounding_box()["width"]) for button in actions}

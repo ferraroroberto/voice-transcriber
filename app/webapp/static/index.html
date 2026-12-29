@@ -623,10 +623,11 @@
       <div class="settings-sheet-body">
         <div id="downloadTracks" hidden>
           <div class="segmented" id="downloadTrack" role="group" aria-label="Track to download">
-            <button type="button" class="segmented-item" aria-pressed="true" data-mic="1" data-track="download.mic-1">Mic 1</button>
-            <button type="button" class="segmented-item" aria-pressed="false" data-mic="2" data-track="download.mic-2">Mic 2</button>
+            <button type="button" class="segmented-item" aria-pressed="true" data-source="both" data-track="download.source-both">Both</button>
+            <button type="button" class="segmented-item" aria-pressed="false" data-source="1" data-track="download.source-1">Mic</button>
+            <button type="button" class="segmented-item" aria-pressed="false" data-source="2" data-track="download.source-2">Computer</button>
           </div>
-          <p class="sheet-note">WAV and processed copies are padded so both tracks start together; As recorded is not. Two devices still drift apart over a long take.</p>
+          <p id="downloadTracksNote" class="sheet-note"></p>
         </div>
         <p class="sheet-note">As recorded is the untouched original. WAV opens in any audio editor and is much larger.</p>
         <p class="sheet-note">Clean-up is a processed WAV: high-pass, gentle compression and a limiter. Podcast adds loudness at -16 LUFS. The original stays as it is.</p>
