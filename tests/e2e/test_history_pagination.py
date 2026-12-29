@@ -10,7 +10,9 @@ stay one group (#264). All text is invented.
 
 from __future__ import annotations
 
+import io
 import re
+import wave
 from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import Page, Route, expect
@@ -407,9 +409,19 @@ def test_a_two_source_take_plays_both_or_one_and_shares_the_recording(
     _texts(authed_page, ["sess-00", "sess-01"])
     asked: list[str] = []
 
+    # Audio the browser can decode, or the player retries with a WAV copy.
+    clip = io.BytesIO()
+    with wave.open(clip, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(8000)
+        wf.writeframes(bytes(1600))
+
     def _audio(route: Route) -> None:
         asked.append(route.request.url.split("/api/sessions/")[1])
-        route.fulfill(body=b"not really audio", content_type="audio/mp4")
+        name = "listen.wav" if "/listen" in route.request.url else "recording.wav"
+        route.fulfill(body=clip.getvalue(), content_type="audio/wav",
+                      headers={"content-disposition": f'attachment; filename="{name}"'})
 
     for pattern in ("**/api/sessions/*/audio?*", "**/api/sessions/*/listen?*"):
         authed_page.route(pattern, _audio)
@@ -429,17 +441,17 @@ def test_a_two_source_take_plays_both_or_one_and_shares_the_recording(
             "aria-pressed", "true")
     sheet.locator("#takeShareAudio").click()
     authed_page.wait_for_function("window.__shared.length === 1")
-    assert asked == [
-        "sess-00/audio?format=original", "sess-00/listen?source=2",
-        "sess-00/listen?source=1", "sess-00/audio?format=original",
-    ]
-    heading = sheet.locator(".take-action").all()
-    widths = {round(button.bounding_box()["width"]) for button in heading}
-    assert len(heading) == 3 and len(widths) == 1, widths
+    assert asked[0] == "sess-00/audio?format=original"
+    # A browser that cannot decode the original also asks for its WAV copy.
+    assert [u for u in asked if "listen" in u] == ["sess-00/listen?source=2", "sess-00/listen?source=1"]
+    assert authed_page.evaluate("window.__shared[0].files.map(f => f.name)") == ["recording.wav"]
+    actions = sheet.locator(".take-action").all()
+    widths = {round(button.bounding_box()["width"]) for button in actions}
+    assert len(actions) == 3 and len(widths) == 1, widths
     surface(authed_page, "history.take-sheet")
     sheet.locator(".detail-close").click()
 
-    authed_page.locator("#historyGroups .take-row").nth(1).locator(".history-main").click()
+    authed_page.locator("#historyGroups .take-row").first.locator(".history-main").click()
     expect(sheet.locator("#takeTracks")).to_be_hidden()
 
 
