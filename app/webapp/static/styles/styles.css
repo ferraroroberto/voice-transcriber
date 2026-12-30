@@ -36,17 +36,17 @@
   --deficit: var(--danger-text);
   /* danger tint recipe the vendored button.css `.danger` reads (its `--deficit`
      base is this app's --danger) */
-  --deficit-soft: color-mix(in srgb, var(--danger) 12%, transparent);
-  --deficit-border-soft: color-mix(in srgb, var(--danger) 30%, transparent);
+  --deficit-soft: color-mix(in srgb, var(--danger) 16%, transparent);
+  --deficit-border-soft: color-mix(in srgb, var(--danger) 28%, transparent);
   --attention: #9a6700;     /* attention — the resume affordance */
   --attention-text: #7d4e00; /* attention text (5.75:1 on its tint) */
   /* derived surface roles (mapped onto the neutral tokens above) */
   --input-bg: var(--card-off);
   --control-border: #818b98; /* input/select boundary + switch off-track (3:1 vs card) */
-  --toggle-knob: #ffffff;
+  --toggle-knob: var(--accent-fg);
   --close-bg: transparent; /* glyph-only controls draw nothing at rest */
   /* the modal/login scrim is theme-invariant by design — it dims content */
-  --scrim: rgba(0, 0, 0, 0.5);
+  --scrim: rgba(0, 0, 0, 0.5); /* palette-role-exempt: a scrim dims whatever page lies under it, the same in both themes */
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --accent-border-soft: color-mix(in srgb, var(--accent) 24%, transparent);
   --accent-border-strong: color-mix(in srgb, var(--accent) 28%, transparent);
@@ -122,8 +122,8 @@
   --on: #3fb950;            /* success */
   --danger: #f85149;
   --danger-text: #ff7b72;
-  --danger-fill: #da3633;   /* white text 4.6:1 (danger itself gives 3.35) */
-  --on-fill: #238636;       /* white text 4.6:1 (on itself gives 2.3) */
+  --danger-fill: color-mix(in srgb, var(--danger) 82%, black);   /* white text 4.8:1 (danger itself gives 3.35) */
+  --on-fill: color-mix(in srgb, var(--on) 68%, black);       /* white text over 4.5:1 (on itself gives 2.3) */
   --deficit: var(--danger-fill);  /* the vendored error toast: white holds over near-black */
   --attention: #d29922;
   --attention-text: #e3b341;
@@ -136,7 +136,7 @@
   --tabbar-bg: rgba(42, 45, 52, 0.55);
   --tabbar-border: rgba(255, 255, 255, 0.14);
   --tabbar-pill: rgba(255, 255, 255, 0.14);
-  --tabbar-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.6);
+  --tabbar-shadow: 0 10px 30px -6px rgba(1, 4, 9, 0.6);
 }
 
 /* P3 wide-gamut twins — saturated tokens only; neutrals are sRGB by design.
@@ -286,7 +286,6 @@ html, body {
   background: var(--accent-fill);
   color: var(--accent-fg);
   border: 1px solid var(--accent-border-strong);
-  box-shadow: var(--shadow);
   display: grid;
   place-items: center;
   font-size: var(--font-label);
@@ -304,7 +303,7 @@ html, body {
   animation: pulse 1.2s ease-in-out infinite;
 }
 @keyframes pulse {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 35%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 28%, transparent); }
   50%      { box-shadow: 0 0 0 18px color-mix(in srgb, var(--danger) 0%, transparent); }
 }
 /* Finishing: the one disabled recipe (button-disabled), no shadow. */
@@ -324,14 +323,14 @@ html, body {
 .rec-stop {
   width: 26px;
   height: 26px;
-  border-radius: 6px;
+  border-radius: 6px; /* radius-role-exempt: the corners of the stop glyph, not of a surface */
   background: currentColor;
 }
 .rec-spinner {
   display: inline-block;
   width: 1.75rem;
   height: 1.75rem;
-  border: 2.5px solid color-mix(in srgb, currentColor 30%, transparent);
+  border: 2.5px solid color-mix(in srgb, currentColor 28%, transparent);
   border-top-color: currentColor;
   border-radius: 50%;
   animation: rec-spin 0.9s linear infinite;
@@ -502,7 +501,7 @@ body:has(.computer-audio:not([hidden])) > .tabs { margin-top: calc(3 * var(--spa
    copy icon button. */
 .ffmpeg-notice {
   background: color-mix(in srgb, var(--attention) 16%, var(--card));
-  border-color: color-mix(in srgb, var(--attention) 30%, transparent);
+  border-color: color-mix(in srgb, var(--attention) 28%, transparent);
 }
 .ffmpeg-notice .card-title { color: var(--attention-text); }
 .ffmpeg-notice-text { margin: var(--space-sm) 0 var(--gap); }

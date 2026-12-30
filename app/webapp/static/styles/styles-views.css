@@ -51,14 +51,12 @@
 .latest-foot .icon { width: var(--icon-inline); height: var(--icon-inline); }
 
 /* The overline role (design.md typography.overline): list group headers
-   only, the one legal caps use. */
+   only, in sentence case. */
 .overline {
   color: var(--muted);
-  font-size: var(--font-caption);
+  font-size: var(--font-body-sm);
   font-weight: 600;
   line-height: 1.1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* Day groups: the day's overline and count, and on the first group the
@@ -201,7 +199,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--card);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow); /* shadow-layer-exempt: the select bar floats over the list it acts on */
 }
 @media (pointer: coarse) {
   .select-bar {
