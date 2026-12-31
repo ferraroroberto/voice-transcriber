@@ -284,7 +284,7 @@ surfaces:
       - "with an input picked, Record opens that input and no share prompt; one that cannot open, or is the mic itself, is named in a toast and nothing records"
     states:
       - "locked while a take runs"
-      - "a saved input that is not listed: 'Saved input (not found)'"
+      - "a saved input that is not listed: 'Input not found'"
     why: a share cannot hear an app that a mixer sends to another output.
   - id: record.computer-silent
     area: record

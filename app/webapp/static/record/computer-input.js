@@ -12,7 +12,7 @@ import { els } from '../state.js';
 import { isAlias } from './devices.js';
 import { selectedSources } from './sources.js';
 
-const SHARE = 'Screen or tab share';
+const SHARE = 'Screen share';
 
 /* Offer `inputs` (enumerateDevices' audio inputs), keeping the current pick. */
 export function listComputerInputs(inputs) {
@@ -29,7 +29,7 @@ export function listComputerInputs(inputs) {
 export function showComputerInput(deviceId) {
   const value = deviceId || '';
   const listed = [...els.computerInput.options].some((o) => o.value === value);
-  if (!listed) els.computerInput.add(new Option('Saved input (not found)', value));
+  if (!listed) els.computerInput.add(new Option('Input not found', value));
   els.computerInput.value = value;
 }
 
