@@ -29,7 +29,7 @@ export function listComputerInputs(inputs) {
 export function showComputerInput(deviceId) {
   const value = deviceId || '';
   const listed = [...els.computerInput.options].some((o) => o.value === value);
-  if (!listed) els.computerInput.add(new Option('Input not found', value));
+  if (!listed) els.computerInput.add(new Option('Not found', value));
   els.computerInput.value = value;
 }
 
