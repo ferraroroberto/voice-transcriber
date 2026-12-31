@@ -114,4 +114,8 @@ def test_download_from_the_take_and_from_history(authed_page: Page, base_url: st
     surface(page, "history.download-sheet")
     page.click("#openTrim")
     expect(page.locator("#trimPoints")).to_be_visible()
+    # Keyboard focus is the row's fill alone: neither field in it draws a ring.
+    for field in ("#trimStart", "#trimStartBox"):
+        ring = page.locator(field).evaluate("el => { el.focus(); return getComputedStyle(el).outlineStyle; }")
+        assert ring == "none", field
     surface(page, "history.trim")
