@@ -55,7 +55,7 @@
   <link rel="stylesheet" href="/static/_vendored/controls/mic-notice/mic-notice.css?v=__VENDORED_CONTROLS_MIC_NOTICE_MIC_NOTICE_CSS__">
   <link rel="stylesheet" href="/static/styles/styles.css?v=__STYLES_STYLES_CSS__">
   <link rel="stylesheet" href="/static/_vendored/surfaces/settings-group/settings-group.css?v=__VENDORED_SURFACES_SETTINGS_GROUP_SETTINGS_GROUP_CSS__">
-  <link rel="stylesheet" href="/static/styles/row-control.css?v=__STYLES_ROW_CONTROL_CSS__">
+  <link rel="stylesheet" href="/static/_vendored/controls/row-control/row-control.css?v=__VENDORED_CONTROLS_ROW_CONTROL_ROW_CONTROL_CSS__">
   <link rel="stylesheet" href="/static/_vendored/access/security-settings/security-settings.css?v=__VENDORED_ACCESS_SECURITY_SETTINGS_SECURITY_SETTINGS_CSS__">
   <link rel="stylesheet" href="/static/styles/styles-views.css?v=__STYLES_STYLES_VIEWS_CSS__">
   <title>Whisper</title>
@@ -338,7 +338,9 @@
             <button id="levelCheck" type="button" class="button-surface text-verb" aria-pressed="false" data-track="record.level-check">Check level</button>
           </div>
           <div class="record-modes">
-            <label class="mode-item mode-language" title="The language the next take is transcribed in"><svg class="icon" aria-hidden="true"><use href="#i-globe" /></svg><span>Language</span><select id="languageSelect" class="select-native" aria-label="Language" data-track="record.language"></select></label>
+            <div class="row-control-group" data-row-surface="edit">
+              <label class="settings-row row-control" title="The language the next take is transcribed in"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-globe" /></svg><span class="settings-row-label">Language</span><select id="languageSelect" class="settings-row-select" aria-label="Language" data-track="record.language"></select><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg></label>
+            </div>
             <div class="mode-item" title="Append the next take to the current text instead of replacing it"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg><span>Append</span><button id="appendToggle" type="button" class="toggle" role="switch" aria-checked="false"
                     aria-label="Append" data-track="record.append"><span class="knob"></span><span class="toggle-label">OFF</span></button></div>
             <div class="mode-item" title="Don't save the next take to History"><svg class="icon" aria-hidden="true"><use href="#i-venetian-mask" /></svg><span>Incognito</span><button id="incognitoToggle" type="button" class="toggle" role="switch" aria-checked="false"
@@ -359,13 +361,15 @@
               </div>
             </div>
             <div class="computer-from" id="computerFrom" data-surface="record.computer-input" hidden>
-              <label class="mode-item mode-quality"><svg class="icon" aria-hidden="true"><use href="#i-volume-2" /></svg><span>Computer from</span>
-                <select id="computerInput" class="select-native" data-track="record.computer-input"><option value="">Screen or tab share</option></select></label>
+              <div class="row-control-group" data-row-surface="edit">
+                <label class="settings-row row-control"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-volume-2" /></svg><span class="settings-row-label">Computer</span><select id="computerInput" class="settings-row-select" data-track="record.computer-input"><option value="">Screen share</option></select><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg></label>
+              </div>
               <p class="sheet-note">A share hears your default output only. If a mixer sends the app elsewhere, pick the mixer's stream mix.</p>
             </div>
             <div class="two-mics" id="twoMics" data-surface="record.two-mics" hidden>
-              <label class="mode-item mode-quality"><svg class="icon" aria-hidden="true"><use href="#i-mic" /></svg><span>Second mic</span>
-                <select id="secondMic" class="select-native" data-track="record.second-mic"></select></label>
+              <div class="row-control-group" data-row-surface="edit">
+                <label class="settings-row row-control"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mic" /></svg><span class="settings-row-label">Second mic</span><select id="secondMic" class="settings-row-select" data-track="record.second-mic"></select><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down" /></svg></label>
+              </div>
               <p class="sheet-note">Two devices drift apart over time. Use them for two voices, not as stereo: each mic is its own track.</p>
             </div>
             <div class="mode-item mode-capture" id="recordCapture" hidden></div>
@@ -510,7 +514,6 @@
       <h3 class="settings-group-label" id="settingsGroupHistory">History</h3>
       <section class="card settings-group" data-surface="settings.history" aria-labelledby="settingsGroupHistory">
         <label class="settings-row row-control"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-clock" /></svg><span class="settings-row-label">Keep audio for</span><span class="settings-row-number"><input id="retentionDays" type="text" class="settings-row-input" inputmode="numeric" pattern="[0-9]+" data-min="1" data-max="365" autocomplete="off" aria-label="Keep audio for, in days" aria-describedby="retentionDaysError" data-track="settings.keep-audio"><span class="settings-row-unit">days</span></span><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-pencil" /></svg><span id="retentionDaysError" class="row-control-error" role="alert" hidden></span></label>
-        <div class="settings-row setting-action"><button id="cleanAll" type="button" class="button-tint danger" aria-haspopup="dialog" aria-controls="deleteAllSheet" data-track="settings.delete-all"><svg class="icon" aria-hidden="true"><use href="#i-trash-2" /></svg> Delete all takes…</button></div>
         <label class="settings-row" title="Adds Send to task-os to a take's menu: one tap makes the take an Inbox task. Needs task-os running on this PC."><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-circle-check" /></svg><span class="settings-row-text"><span class="settings-row-label">Send to task-os</span><span class="settings-row-hint">Adds a take as a task</span></span><button id="taskOsToggle" type="button" class="toggle" role="switch" aria-checked="false"
                 aria-label="Send to task-os" data-track="settings.task-os"><span class="knob"></span><span class="toggle-label">OFF</span></button></label>
       </section>
@@ -567,6 +570,11 @@
           <span id="svcAudioValue" class="settings-row-value">…</span>
         </div>
         <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-info" /></svg><span class="settings-row-label">Build</span><span id="buildInfo" class="settings-row-value" title="Which build of the webapp this device loaded (issue #13)">…</span></div>
+      </section>
+
+      <!-- The destructive action stands alone, below the facts. -->
+      <section class="card settings-group settings-destructive">
+        <div class="settings-row setting-action"><button id="cleanAll" type="button" class="button-tint danger" aria-haspopup="dialog" aria-controls="deleteAllSheet" data-track="settings.delete-all"><svg class="icon" aria-hidden="true"><use href="#i-trash-2" /></svg> Delete all takes…</button></div>
       </section>
     </div>
     <div class="settings-toast-anchor"><div id="settingsToast" class="sheet-toast" data-sheet-toast role="status" aria-live="polite" hidden></div></div>
@@ -662,15 +670,23 @@
         <p id="trimSummary" class="sheet-note" role="status"></p>
         <div id="trimPoints" hidden>
           <canvas id="trimWave" class="trim-wave" role="img" aria-label="Waveform of the take, with the kept part highlighted"></canvas>
-          <div class="trim-point">
-            <label for="trimStartBox">In</label>
-            <input type="range" id="trimStart" class="trim-range" min="0" step="0.1" aria-label="In point" data-track="trim.trim-in">
-            <input type="text" id="trimStartBox" class="trim-box" inputmode="decimal" autocomplete="off" data-track="trim.trim-in-seconds">
-          </div>
-          <div class="trim-point">
-            <label for="trimEndBox">Out</label>
-            <input type="range" id="trimEnd" class="trim-range" min="0" step="0.1" aria-label="Out point" data-track="trim.trim-out">
-            <input type="text" id="trimEndBox" class="trim-box" inputmode="decimal" autocomplete="off" data-track="trim.trim-out-seconds">
+          <div class="row-control-group" data-row-surface="edit">
+            <div class="settings-row row-control trim-point">
+              <label class="settings-row-label" for="trimStartBox">In</label>
+              <input type="range" id="trimStart" class="trim-range" min="0" step="0.1" aria-label="In point" data-track="trim.trim-in">
+              <span class="settings-row-number">
+                <input type="text" id="trimStartBox" class="settings-row-input" inputmode="decimal" autocomplete="off" data-track="trim.trim-in-seconds">
+                <span class="settings-row-unit">s</span>
+              </span>
+            </div>
+            <div class="settings-row row-control trim-point">
+              <label class="settings-row-label" for="trimEndBox">Out</label>
+              <input type="range" id="trimEnd" class="trim-range" min="0" step="0.1" aria-label="Out point" data-track="trim.trim-out">
+              <span class="settings-row-number">
+                <input type="text" id="trimEndBox" class="settings-row-input" inputmode="decimal" autocomplete="off" data-track="trim.trim-out-seconds">
+                <span class="settings-row-unit">s</span>
+              </span>
+            </div>
           </div>
         </div>
         <div class="trim-switch"><span>Cut silence</span><button id="cutSilence" type="button" class="toggle" role="switch" aria-checked="false" aria-label="Cut silence" data-track="trim.cut-silence"><span class="knob"></span><span class="toggle-label">OFF</span></button></div>

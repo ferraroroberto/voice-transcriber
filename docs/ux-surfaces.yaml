@@ -277,14 +277,14 @@ surfaces:
     reach:
       - "Sources: Computer or Both"
     holds:
-      - "the Computer from select: the screen or tab share, or an audio input"
+      - "the Computer select: the screen or tab share, or an audio input"
       - "that a share hears the default output only, and what to pick behind a mixer"
     does:
       - "the pick is saved as it changes"
       - "with an input picked, Record opens that input and no share prompt; one that cannot open, or is the mic itself, is named in a toast and nothing records"
     states:
       - "locked while a take runs"
-      - "a saved input that is not listed: 'Saved input (not found)'"
+      - "a saved input that is not listed: 'Not found'"
     why: a share cannot hear an app that a mixer sends to another output.
   - id: record.computer-silent
     area: record
@@ -743,6 +743,7 @@ surfaces:
     does:
       - "the close button, Escape and the backdrop return to the tab underneath"
       - "opening it refreshes the service values under Info and the Data structure rows"
+      - "Delete all takes, alone below Info, opens its confirmation sheet"
     states:
       - "a setting that fails to save shows a toast and keeps the old value"
       - "a number outside its limits shows the reason under its row and is not saved"
@@ -758,6 +759,8 @@ surfaces:
       - to: settings.data-structure
       - to: settings.updates
       - to: settings.info
+      - to: settings.delete-all-sheet
+        via: Delete all takes
   - id: settings.dictation
     area: settings
     title: Dictation
@@ -819,15 +822,10 @@ surfaces:
       from: settings.page
     holds:
       - "Keep audio for, a number of days"
-      - "Delete all takes"
       - "Send to task-os, a switch"
     does:
       - "Keep audio for sets how long the audio is kept; the text stays"
-      - "Delete all takes opens its confirmation sheet"
       - "Send to task-os adds that row to the take menu"
-    links:
-      - to: settings.delete-all-sheet
-        via: Delete all takes
   - id: settings.display
     area: settings
     title: Display
@@ -973,7 +971,7 @@ surfaces:
       from: settings.page
       trigger: '#cleanAll'
     reach:
-      - "Settings, History, Delete all takes"
+      - "Settings, Delete all takes, below Info"
     holds:
       - "the warning that every saved recording and transcript is removed and cannot be undone"
       - "Delete all takes"

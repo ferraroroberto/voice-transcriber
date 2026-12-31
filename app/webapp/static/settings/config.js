@@ -11,7 +11,7 @@ import { authFetch, promptForPassword, readErrorMessage } from '../api.js';
 import { capitalize, copyText, isOn, renderTextCard, setHeadLine, showToast } from '../ui.js';
 import { renderHistoryHeadLine } from '../history/history.js';
 import { polishModelLabel } from './labels.js';
-import { readNumberRow, showNumberRow } from './number-row.js';
+import { readNumberRow, showNumberRow } from '../_vendored/controls/row-control/number-row.js';
 import { pressedQuality, showQuality } from '../record/quality.js';
 import { showComputerInput } from '../record/computer-input.js';
 

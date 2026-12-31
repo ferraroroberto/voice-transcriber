@@ -388,10 +388,9 @@ html, body {
   white-space: nowrap;
 }
 .mode-item .icon { width: var(--icon-inline); height: var(--icon-inline); }
-/* Language, the one mode that is a choice among many: the vendored
-   select-native, on its own line since beside the switches it would wrap
-   them unevenly. */
-.mode-language { flex-basis: 100%; justify-content: center; }
+/* A picker among the modes is a row of its own, in the vendored hairline
+   group, on a line since beside the switches it would wrap them unevenly. */
+.record-modes .row-control-group { flex-basis: 100%; min-width: 0; text-align: left; }
 .mode-quality { flex-basis: 100%; justify-content: center; }
 .mode-item.mode-capture { flex-basis: 100%; justify-content: center; font-size: 0.875rem; font-weight: 400; }
 .mode-item.mode-capture[hidden] { display: none; }
@@ -423,16 +422,13 @@ body:has(.computer-audio:not([hidden])) > .tabs { margin-top: calc(3 * var(--spa
 #recordSources { flex: 0 0 100%; }
 #twoMicsSegment[hidden] { display: none; }
 /* The second mic's picker and what two devices are good for, under Sources. */
-.two-mics { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.two-mics { flex-basis: 100%; display: flex; flex-direction: column; text-align: center; }
 .two-mics[hidden] { display: none; }
 /* Never wider than the card, whatever the device is called. */
 .two-mics, .computer-from { min-width: 0; max-width: 100%; }
-.two-mics .mode-item, .computer-from .mode-item { max-width: 100%; }
-.two-mics .select-native { min-width: 0; max-width: 14rem; text-overflow: ellipsis; }
 /* Where the computer side comes from, under Sources. */
-.computer-from { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.computer-from { flex-basis: 100%; display: flex; flex-direction: column; text-align: center; }
 .computer-from[hidden] { display: none; }
-.computer-from .select-native { min-width: 0; max-width: 14rem; text-overflow: ellipsis; }
 .computer-silent { margin: 0; color: var(--attention-text); font-size: var(--font-label); text-align: center; }
 .computer-silent[hidden] { display: none; }
 /* Segments as wide as their labels: "Track 2 (computer)" does not fit a third. */
@@ -443,20 +439,12 @@ body:has(.computer-audio:not([hidden])) > .tabs { margin-top: calc(3 * var(--spa
 .download-trim { width: 100%; min-height: 44px; margin-bottom: var(--space-sm); }
 #trimSheet .segmented { margin-bottom: var(--space-md); }
 .trim-wave { display: block; width: 100%; height: 64px; margin-bottom: var(--space-md); }
-.trim-point { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); }
-.trim-point label { width: 2rem; }
+#trimPoints .row-control-group { margin-bottom: var(--space-sm); }
+/* A two-field row is a div, which settings-group leaves ringed: the row's fill
+   is the focus mark here too. */
+.trim-point :focus-visible { outline: none; }
+.trim-point > .settings-row-label { width: 2rem; }
 .trim-range { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--accent); }
-.trim-box {
-  width: 5.5rem;
-  height: 44px;
-  padding: 0 var(--space-sm);
-  background: var(--input-bg);
-  color: var(--ink);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-md);
-  font: inherit;
-  text-align: right;
-}
 .trim-switch { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 
 .peak-meter { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
@@ -488,7 +476,6 @@ body:has(.computer-audio:not([hidden])) > .tabs { margin-top: calc(3 * var(--spa
 .peak-value { text-align: right; }
 .peak-clip { min-height: 44px; min-width: 56px; }
 .peak-clip[aria-pressed="true"] { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--accent-fg); }
-.mode-language .select-native { max-width: 11rem; text-overflow: ellipsis; }
 
 /* ---------- cards ---------- */
 /* The card surface itself is the vendored component (_vendored/surfaces/card/card.css);

@@ -65,8 +65,8 @@ day.
 **Select** (on the first day's heading) turns the list into a picker:
 tapping a row ticks it instead of opening it, and a bar at the bottom
 offers **Copy**, which joins the picked takes' full text oldest first
-with a blank line between them, and **Cancel**. **Settings › History ›
-Delete all takes…** deletes every saved recording after a confirmation
+with a blank line between them, and **Cancel**. **Delete all takes…**,
+at the foot of Settings, deletes every saved recording after a confirmation
 sheet.
 
 Each row follows the fleet's action-row pattern — the time on the left,

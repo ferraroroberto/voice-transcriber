@@ -121,7 +121,7 @@ documented in [webapp-usage.md](webapp-usage.md).
 
 ### History
 Audio auto-cleanup after 30 days and text cleanup after 365 on app start (cron-on-boot pattern), plus a
-"Delete all takes…" action under Settings › History, confirmed in a
+"Delete all takes…" action at the foot of Settings, confirmed in a
 sheet before it runs. Sessions live in
 `archive/YYYY/MM/DD/HH-MM-SS-<id>/` with raw.webm, audio.wav,
 transcript.txt, polished.txt, meta.json, polish_request.json,
