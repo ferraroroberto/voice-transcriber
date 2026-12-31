@@ -277,7 +277,7 @@ surfaces:
     reach:
       - "Sources: Computer or Both"
     holds:
-      - "the Computer from select: the screen or tab share, or an audio input"
+      - "the Computer select: the screen or tab share, or an audio input"
       - "that a share hears the default output only, and what to pick behind a mixer"
     does:
       - "the pick is saved as it changes"

@@ -59,7 +59,7 @@ _FAKE_INPUTS = """() => {
 
 
 def _open(page: Page, base_url: str) -> None:
-    """Load the page with no saved "Computer from" input, whatever this PC has saved."""
+    """Load the page with no saved computer-audio input, whatever this PC has saved."""
 
     def _config(route: Route) -> None:
         if route.request.method != "GET":

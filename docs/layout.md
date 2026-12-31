@@ -105,7 +105,7 @@ voice-transcriber/
 │           │   ├── tracks.js          # the sources inside one take (channels or tracks), for the player and the download sheet
 │           │   ├── devices.js         # which physical input a device id names, aliases resolved
 │           │   ├── channel-watch.js   # warns of a silent source in a computer-audio take, and measures each for the log
-│           │   ├── computer-input.js  # the Computer from picker: the share prompt or an input device
+│           │   ├── computer-input.js  # the Computer row's picker: the share prompt or an input device
 │           │   ├── second-mic.js      # two mics on two devices: opens the pair, records the second as its own track, stamps each start
 │           │   ├── level.js           # VAD auto-stop
 │           │   ├── peak-meter.js      # High/Studio level meter and level check
