@@ -337,6 +337,8 @@
 /* A row that holds one tier button (Delete all takes…) instead of a label
    and value: the button takes the row's full width. */
 .setting-action > .button-tint { flex: 1; }
+/* It has no group label, so it keeps its own distance from Info. */
+.card.settings-group.settings-destructive { margin-top: var(--space-lg); }
 
 .muted { color: var(--muted); }
 .small { font-size: var(--font-caption); }

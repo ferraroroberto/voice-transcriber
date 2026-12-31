@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from 'vitest';
 
-import { parseNumber } from '../settings/number-row.js';
+import { parseNumber } from '../_vendored/controls/row-control/number-row.js';
 
 const WHOLE = { min: 0, max: 24, decimal: false };
 const DECIMAL = { min: 0.2, max: 10, decimal: true };

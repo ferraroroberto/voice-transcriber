@@ -248,7 +248,7 @@ class TestPolishModelLabelParity:
 def styles_css() -> str:
     return "\n".join(
         (STATIC_DIR / name).read_text(encoding="utf-8")
-        for name in ("styles/styles.css", "styles/row-control.css", "styles/styles-views.css")
+        for name in ("styles/styles.css", "styles/styles-views.css")
     )
 
 
@@ -333,13 +333,13 @@ class TestHistoryButtonEmphasis:
     def test_number_fields_have_no_prefix_sign(self, index_html: str):
         """A number field is the field and its unit after it, never a sign before it."""
         assert 'class="settings-row-unit">+<' not in index_html
-        assert index_html.count('class="settings-row-input"') == 3
+        assert index_html.count('class="settings-row-input"') == 5
         assert 'type="number"' not in index_html
 
     def test_every_setting_row_control_ends_in_one_glyph(self, index_html: str):
         """On a settings surface a picker ends in chevron-down and a number in a pencil."""
         rows = re.findall(r'<label class="settings-row row-control">.*?</label>', index_html, re.S)
-        assert len(rows) == 6
+        assert len(rows) == 8
         for row in rows:
             glyph = "#i-chevron-down" if "<select" in row else "#i-pencil"
             assert re.findall(r'settings-row-chevron" aria-hidden="true"><use href="([^"]+)"', row) == [glyph]
