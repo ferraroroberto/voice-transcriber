@@ -41,6 +41,7 @@ from src.runtime.process_supervisor import (
     stop_popen,
     wait_until_ready,
 )
+from src.safe_files.safe_paths import path_inside
 from src.whisper_server.identity import (
     ENGINE_WHISPER_CPP,
     LISTENER_ASR,
@@ -364,7 +365,9 @@ def load_config(config_path: Optional[Path] = None) -> ServerConfig:
         binary_path=_resolve_binary(project_root, str(binary.get("path", "vendor/whisper.cpp/whisper-server"))),
         model_path=(project_root / str(model.get("path", "vendor/whisper.cpp/models/ggml-large-v3-turbo.bin"))).resolve(),
         args=list(raw.get("args", []) or []),
-        pid_file=(project_root / str(raw.get("pid_file", ".whisper_server.pid"))).resolve(),
+        # The app writes and deletes this file (and its .log sibling), so a
+        # value that leads outside the project is refused.
+        pid_file=path_inside(project_root, str(raw.get("pid_file", ".whisper_server.pid"))),
         log_ring_size=int(raw.get("log_ring_size", 1000)),
         startup_timeout_seconds=float(health.get("startup_timeout_seconds", 60)),
         poll_interval_seconds=float(health.get("poll_interval_seconds", 0.5)),
@@ -807,6 +810,7 @@ class WhisperServerManager:
     def _clear_pid_file(self) -> None:
         try:
             if self.config.pid_file.exists():
+                # security-exempt: load_config keeps pid_file inside the project folder; no page or API writes it
                 self.config.pid_file.unlink()
         except OSError as e:
             logger.warning(f"⚠️  Could not remove PID file {self.config.pid_file}: {e}")

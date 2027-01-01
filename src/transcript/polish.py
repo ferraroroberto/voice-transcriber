@@ -167,6 +167,7 @@ class PolishClient:
             "messages": [
                 {
                     "role": "user",
+                    # security-exempt: the instructions are in `system`; this user message holds only the tagged transcript
                     "content": f"<transcript>\n{text}\n</transcript>",
                 }
             ],

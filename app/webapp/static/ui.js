@@ -106,14 +106,14 @@ export async function tryAutoCopy(text, btn) {
 
 function flashCopied(btn) {
   if (!btn || btn.dataset.flashing === '1') return;
-  // Save/restore innerHTML, not textContent — the idle label carries a
+  // Save/restore the child nodes, not textContent — the idle label carries a
   // Lucide sprite icon that a textContent restore would strip.
-  const original = btn.innerHTML;
+  const original = [...btn.childNodes];
   btn.dataset.flashing = '1';
   btn.innerHTML = icon('check') + ' Copied';
   btn.classList.add('copied');
   setTimeout(() => {
-    btn.innerHTML = original;
+    btn.replaceChildren(...original);
     btn.classList.remove('copied');
     delete btn.dataset.flashing;
   }, 1400);
