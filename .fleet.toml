@@ -26,15 +26,10 @@ record = "https://github.com/ferraroroberto/voice-transcriber/issues/262"
 
 [[design.accepted]]
 check  = "vendored-tokens"
-detail = "undefined, component fallback used: row-control --icon-btn-gap (16px) | not in the README token table (fix upstream in project-scaffolding): base reads --row-sm; build-watch reads --bg, --icon-btn-box, --tabbar-bg; empty-state reads --card-off; nav reads --ink, --nav-fade-on, --pill-w, --pill-x; rec-wave reads --rec-wave-height; row-control reads --font-body, --font-body-sm, --hit-min, --icon-btn-box, --icon-btn-gap, --icon-inline, --icon-title, --row-muted-hover, --settings-pad, --space-sm; row-menu reads --card; settings-group reads --icon-btn-box"
+detail = "undefined, component fallback used: row-control --icon-btn-gap (16px) | not in the README token table (fix upstream in project-scaffolding): action-row reads --hit-min; base reads --row-sm; build-watch reads --bg, --icon-btn-box, --tabbar-bg; empty-state reads --card-off; nav reads --ink, --nav-fade-on, --pill-w, --pill-x; rec-wave reads --rec-wave-height; row-control reads --font-body, --font-body-sm, --hit-min, --icon-btn-box, --icon-btn-gap, --icon-inline, --icon-title, --row-muted-hover, --settings-pad, --space-sm; row-menu reads --card; settings-group reads --icon-btn-box"
 reason = "the vendored CSS carries its own fallback; the README token tables are the scaffold's to fix"
 record = "https://github.com/ferraroroberto/project-scaffolding/issues/1540"
 
-[[design.accepted]]
-check  = "token-values"
-detail = "1 design token(s) off the spec (design.md Colors): --muted (dark) is var(--row-muted-hover), colors.fg-muted is #7d8590"
-reason = "settings-group.css and row-control.css lift --muted only on a filled row in dark, for contrast; the theme value is unchanged"
-record = "https://github.com/ferraroroberto/project-scaffolding/issues/1540"
 
 # cert-drift triage verdict (schema: fleet-config's architecture/README.md,
 # "[cert]"). The self-signed cert exists for the loopback secure context
