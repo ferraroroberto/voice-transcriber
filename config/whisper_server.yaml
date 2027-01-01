@@ -65,7 +65,7 @@ args:
   - "--inference-path"
   - "/v1/audio/transcriptions"
 
-# PID file path, relative to project_root. Written when we spawn the server
+# PID file path, relative to project_root and inside it. Written when we spawn the server
 # so a second invocation can tell "is it mine or someone else's?" (it is ours
 # only if the PID is running the configured binary and listening on `port`).
 # The server's stdout/stderr goes to the same path with a `.log` suffix.

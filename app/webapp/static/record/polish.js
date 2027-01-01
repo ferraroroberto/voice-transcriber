@@ -94,9 +94,9 @@ export function onReset() {
 
 export async function onSaveTranscript() {
   if (!state.transcript || state.sessionId) return;
-  // innerHTML, not textContent — the idle label carries a leading <svg>
+  // Child nodes, not textContent — the idle label carries a leading <svg>
   // sprite icon (ui.js's flashCopied does the same for the same reason).
-  const original = els.saveTranscript.innerHTML;
+  const original = [...els.saveTranscript.childNodes];
   els.saveTranscript.disabled = true;
   els.saveTranscript.innerHTML = '…';
   try {
@@ -121,6 +121,6 @@ export async function onSaveTranscript() {
     // Re-enable on success too: Clear then a new paste unhides this same
     // button, and a stuck `disabled` would block every later save.
     els.saveTranscript.disabled = false;
-    els.saveTranscript.innerHTML = original;
+    els.saveTranscript.replaceChildren(...original);
   }
 }
