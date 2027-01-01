@@ -357,12 +357,12 @@ function formatTime(iso) {
 // shows the tick.
 function renderHistoryItem(s) {
   const li = document.createElement('li');
-  li.className = 'take-row';
+  li.className = 'take-row row-hover';
   li.dataset.surface = 'history.take-row';
   li.dataset.sessionId = s.session_id;
   const picked = state.historySelected.has(s.session_id);
-  li.classList.toggle('picked', picked);
-  li.classList.toggle('open', s.session_id === state.historyOpenId);
+  li.classList.toggle('is-selected', picked);
+  li.classList.toggle('is-open', s.session_id === state.historyOpenId);
 
   const lead = document.createElement('span');
   lead.className = 'take-lead';
@@ -376,7 +376,7 @@ function renderHistoryItem(s) {
 
   const main = document.createElement('button');
   main.type = 'button';
-  main.className = 'history-main';
+  main.className = 'history-main row-main';
   main.dataset.track = 'history.take';
   main.dataset.sessionId = s.session_id;
   if (state.historySelecting) {

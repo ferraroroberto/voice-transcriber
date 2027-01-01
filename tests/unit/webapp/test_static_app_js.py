@@ -282,7 +282,7 @@ class TestHistoryButtonEmphasis:
         button strip; in the sheet Copy is the surface tier and Delete comes
         last, below the Info facts, as the outlined destructive button (unfilled at rest), confirmed
         by a second tap rather than the browser's confirm() (#213, #261, #281)."""
-        assert "main.className = 'history-main';" in app_js
+        assert "main.className = 'history-main row-main';" in app_js
         assert "more.className = 'icon-button history-more';" in app_js
         assert "button-ghost compact history-copy" not in app_js
         assert "main.title = 'Copy" not in app_js

@@ -262,7 +262,7 @@ function disarmDelete() {
 // Mark the row whose take the wide layout's detail pane shows.
 function markOpenRow() {
   for (const row of els.historyGroups.querySelectorAll('.take-row')) {
-    row.classList.toggle('open', row.dataset.sessionId === state.historyOpenId);
+    row.classList.toggle('is-open', row.dataset.sessionId === state.historyOpenId);
   }
 }
 

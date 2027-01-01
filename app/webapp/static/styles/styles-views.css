@@ -53,6 +53,7 @@
 /* The overline role (design.md typography.overline): list group headers
    only, in sentence case. */
 .overline {
+  margin: 0;
   color: var(--muted);
   font-size: var(--font-body-sm);
   font-weight: 600;
@@ -75,20 +76,23 @@
    border, which gives 42px; one more pixel a side makes the 44px target. */
 .day-select { margin-left: auto; }
 .day-select::before { inset: -5px 0; }
+/* The rows are the whole card, so the first and last fills meet its corners. */
+.history-card { padding-block: 0; overflow: hidden; }
 .history-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 /* A take is an action-row (design.md): [time] [tap-to-open body] [kebab].
-   Flat rows on a hairline divider inside the day's card. */
+   Flat rows on a hairline divider, as wide as the day's card, so the shared
+   row states (`row-hover`) fill it from edge to edge. */
 .history-list .take-row {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
   min-height: var(--row-md);
-  margin: 0;
-  padding: 0;
+  margin: 0 calc(-1 * var(--space-md));
+  padding: 0 var(--space-md);
 }
 .history-list .take-row + .take-row { border-top: 1px solid var(--line-muted); }
 .take-lead {
@@ -121,8 +125,8 @@
   transform: translateY(-1px) rotate(-45deg);
   opacity: 0;
 }
-.selecting .picked .take-tick { background: var(--accent-fill); box-shadow: none; }
-.selecting .picked .take-tick::before { opacity: 1; }
+.selecting .is-selected .take-tick { background: var(--accent-fill); box-shadow: none; }
+.selecting .is-selected .take-tick::before { opacity: 1; }
 
 /* The row body — the primary action (tap = open; in Select mode, tick). */
 .history-list .history-main {
@@ -143,7 +147,6 @@
   -webkit-user-select: none;
   user-select: none;
 }
-.history-list .history-main:active .preview { color: var(--accent-text); }
 .history-list .preview {
   overflow: hidden;
   white-space: nowrap;
@@ -385,17 +388,4 @@
   }
   .take-detail .detail-card { background: transparent; }
   .take-detail .take-sheet-text { max-height: 50vh; }
-  /* The row whose take the detail pane shows keeps the accent-soft tint, its
-     secondary text in accent-text (fg-muted on the tint is under AA). The tint
-     fills the card's content box, so it sits the card's own padding in from
-     the border; every row carries the same side padding so the text does not
-     shift when a row is picked. */
-  .history-list .take-row { padding: 0 var(--space-sm); }
-  .history-list .take-row.open {
-    background: var(--accent-soft);
-    border-radius: var(--radius-md);
-  }
-  .history-list .take-row.open .take-lead,
-  .history-list .take-row.open .meta { color: var(--accent-text); }
-
 }

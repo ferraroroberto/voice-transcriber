@@ -23,14 +23,12 @@ from tests.e2e._surface import surface
 pytestmark = pytest.mark.smoke
 
 _INSET_JS = """() => {
-  const row = document.querySelector('#historyGroups .take-row.open');
+  const row = document.querySelector('#historyGroups .take-row.is-open');
   const card = row.closest('.card');
-  const latest = getComputedStyle(document.getElementById('latestCard'));
   const c = getComputedStyle(card), r = row.getBoundingClientRect(), b = card.getBoundingClientRect();
   return {
     left: r.left - b.left - parseFloat(c.borderLeftWidth),
     right: b.right - r.right - parseFloat(c.borderRightWidth),
-    latestPadding: parseFloat(latest.paddingLeft),
     tint: getComputedStyle(row).backgroundColor,
   };
 }"""
@@ -138,17 +136,16 @@ def _wide_layout(page: Page, base_url: str) -> None:
 
     rows.first.locator(".history-more").click()
     page.get_by_role("menuitem", name="Open take").click()
-    expect(page.locator("#historyGroups .take-row.open")).to_have_count(1)
+    expect(page.locator("#historyGroups .take-row.is-open")).to_have_count(1)
     for control in ("#takeCopy", "#takeMore", "#takeDelete"):
         expect(detail.locator(control)).to_be_visible()
     _assert_take_sheet_geometry(page)
-    # The picked row's tint fills the day card's content box: as far in from
-    # each border as the Latest take card's own padding, in either theme.
+    # The open row's tint fills the day card from border to border, in either theme.
     for scheme in ("light", "dark"):
         page.evaluate("t => { document.documentElement.dataset.theme = t; }", scheme)
         geometry = page.evaluate(_INSET_JS)
-        assert geometry["left"] == pytest.approx(geometry["latestPadding"], abs=0.6), (scheme, geometry)
-        assert geometry["right"] == pytest.approx(geometry["latestPadding"], abs=0.6), (scheme, geometry)
+        assert geometry["left"] == pytest.approx(0, abs=0.6), (scheme, geometry)
+        assert geometry["right"] == pytest.approx(0, abs=0.6), (scheme, geometry)
         assert geometry["tint"] != "rgba(0, 0, 0, 0)", (scheme, geometry)
     page.evaluate("() => { delete document.documentElement.dataset.theme; }")
 
