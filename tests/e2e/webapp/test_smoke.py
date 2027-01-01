@@ -295,7 +295,7 @@ def test_number_row_checks_on_blur(authed_page: Page, base_url: str) -> None:
         look = page.locator(selector).evaluate(
             """el => {
               const row = el.closest('.row-control'), probe = document.createElement('i');
-              probe.style.background = 'var(--card-2)';
+              probe.style.background = 'var(--state-hover)';
               row.append(probe);
               const fill = getComputedStyle(probe).backgroundColor;
               probe.remove();
