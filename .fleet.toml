@@ -26,7 +26,7 @@ record = "https://github.com/ferraroroberto/voice-transcriber/issues/262"
 
 [[design.accepted]]
 check  = "vendored-tokens"
-detail = "undefined, component fallback used: row-control --icon-btn-gap (16px) | not in the README token table (fix upstream in project-scaffolding): action-row reads --hit-min; base reads --row-sm; build-watch reads --bg, --icon-btn-box, --tabbar-bg; empty-state reads --card-off; nav reads --ink, --nav-fade-on, --pill-w, --pill-x; rec-wave reads --rec-wave-height; row-control reads --font-body, --font-body-sm, --hit-min, --icon-btn-box, --icon-btn-gap, --icon-inline, --icon-title, --row-muted-hover, --settings-pad, --space-sm; row-menu reads --card; settings-group reads --icon-btn-box"
+detail = "undefined, component fallback used: row-control --icon-btn-gap (16px) | not in the README token table (fix upstream in project-scaffolding): action-row reads --hit-min; base reads --row-sm; build-watch reads --bg, --icon-btn-box, --tabbar-bg; empty-state reads --card-off; nav reads --ink, --nav-fade-on, --pill-w, --pill-x; rec-wave reads --rec-wave-height; row-control reads --font-body, --font-body-sm, --hit-min, --icon-btn-box, --icon-btn-gap, --icon-inline, --icon-title, --row-muted-hover, --settings-pad, --space-sm; row-menu reads --card, --neutral-soft; settings-group reads --icon-btn-box"
 reason = "the vendored CSS carries its own fallback; the README token tables are the scaffold's to fix"
 record = "https://github.com/ferraroroberto/project-scaffolding/issues/1540"
 
